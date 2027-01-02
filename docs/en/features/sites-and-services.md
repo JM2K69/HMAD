@@ -97,13 +97,13 @@ Synchronization on the naming contexts (the administrators of the domain have it
 135 and 49152-65535 of each domain controller must be open. A change that crosses several sites goes
 one hop further each time.
 
-[`Sync-PSGPOReplication`](../reference/commands/sync-psgporeplication.md) does the same from
+[`Sync-HMADReplication`](../reference/commands/sync-hmadreplication.md) does the same from
 PowerShell; `Sync-ADObject`, of the name of the command of Microsoft, replicates one object. Each
 domain controller asked is a line of the audit log (`SyncReplication`, event ID 1219).
 
 ```powershell
-Sync-PSGPOReplication | Format-Table Destination, Source, Partition, Status, Message
-Sync-PSGPOReplication -DomainController DC02 -Source DC01 -Partition 'DC=corp,DC=contoso,DC=com'
+Sync-HMADReplication | Format-Table Destination, Source, Partition, Status, Message
+Sync-HMADReplication -DomainController DC02 -Source DC01 -Partition 'DC=corp,DC=contoso,DC=com'
 Sync-ADObject -Object 'CN=John Doe,OU=Users,DC=corp,DC=contoso,DC=com' -Source dc01.corp.contoso.com -Destination dc02.corp.contoso.com
 ```
 
@@ -114,14 +114,14 @@ Sync-ADObject -Object 'CN=John Doe,OU=Users,DC=corp,DC=contoso,DC=com' -Source d
 
 ## Commands
 
-The same from PowerShell: `Get-PSGPOReplicationSite`, `-Subnet`, `-Transport`, `-SiteLink`,
+The same from PowerShell: `Get-HMADReplicationSite`, `-Subnet`, `-Transport`, `-SiteLink`,
 `-SiteLinkBridge`, `-Server`, `-Connection` read the topology; `New-`, `Set-` and `Remove-` change
-the sites, subnets, site links, bridges and connections, `Set-PSGPOReplicationTransport`,
-`Set-PSGPOReplicationServer` (global catalog, preferred bridgehead) and `Move-PSGPOReplicationServer`,
+the sites, subnets, site links, bridges and connections, `Set-HMADReplicationTransport`,
+`Set-HMADReplicationServer` (global catalog, preferred bridgehead) and `Move-HMADReplicationServer`,
 with `-WhatIf` (see [the commands](../reference/commands.md#sites-and-services)).
 
 ```powershell
-New-PSGPOReplicationSite -Name Marseille -SiteLink DEFAULTIPSITELINK
-New-PSGPOReplicationSubnet -Name 10.0.4.0/24 -Site Marseille
-Set-PSGPOReplicationSiteLink -Identity DEFAULTIPSITELINK -Cost 50 -ReplicationInterval 60
+New-HMADReplicationSite -Name Marseille -SiteLink DEFAULTIPSITELINK
+New-HMADReplicationSubnet -Name 10.0.4.0/24 -Site Marseille
+Set-HMADReplicationSiteLink -Identity DEFAULTIPSITELINK -Cost 50 -ReplicationInterval 60
 ```

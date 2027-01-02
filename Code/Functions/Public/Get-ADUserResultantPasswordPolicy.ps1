@@ -49,7 +49,7 @@ function Get-ADUserResultantPasswordPolicy {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-aduserresultantpasswordpolicy/
 
     .LINK
-        Get-PSGPOResultantPasswordPolicy
+        Get-HMADResultantPasswordPolicy
 
     .LINK
         Get-ADFineGrainedPasswordPolicy

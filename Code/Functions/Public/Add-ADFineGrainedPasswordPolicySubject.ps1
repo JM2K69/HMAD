@@ -53,7 +53,7 @@ function Add-ADFineGrainedPasswordPolicySubject {
         https://jm2k69.github.io/HMAD/en/reference/commands/add-adfinegrainedpasswordpolicysubject/
 
     .LINK
-        Add-PSGPOFineGrainedPasswordPolicySubject
+        Add-HMADFineGrainedPasswordPolicySubject
 
     .LINK
         Get-ADFineGrainedPasswordPolicySubject

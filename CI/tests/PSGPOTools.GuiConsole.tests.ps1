@@ -71,7 +71,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Shows the tree of the domain, the domain selected and open, the containers of the advanced view hidden' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $Ui.Window.Title | Should -BeLike 'HMAD - *'
@@ -92,7 +92,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Lists the containers and objects of the selected container, their type and icon, a disabled account greyed' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
                 Wait-ObjectList $Ui
@@ -128,7 +128,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Lists the containers of a container first, and a double-click on one opens it' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
                 & $Ui.OpenContainer 'OU=Paris,OU=Sites,DC=hardenbox,DC=labo'
@@ -145,7 +145,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Shows the containers and objects of the advanced view with Advanced Features' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $null = $Directory.AddObject([GPOToolsObject]@{ Name = 'Hall Printer'; DistinguishedName = "CN=Hall Printer,$Paris"; ObjectClass = 'printQueue'; IsAdvanced = $true })
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -213,10 +213,10 @@ InModuleScope -ModuleName HMAD {
             $script:Again.ContainersRead = $true
             $null = $script:Again.AddContainer($script:Again.GetRootContainer(), 'Users', 'CN=Users,DC=hardenbox,DC=labo', 'Container')
             $null = $script:Again.AddContainer($script:Again.GetRootContainer(), 'New OU', 'OU=New OU,DC=hardenbox,DC=labo', 'OrganizationalUnit')
-            # By name, as Get-PSGPODirectory gives them.
+            # By name, as Get-HMADDirectory gives them.
             $script:Again.SortContainers()
             Mock Read-PSGPOContainerObject { }
-            Mock Get-PSGPODirectory { $script:Again }
+            Mock Get-HMADDirectory { $script:Again }
             Mock Use-PSGPODomainConfiguration { }
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -229,11 +229,11 @@ InModuleScope -ModuleName HMAD {
                 $Ui.containerPathTextBlock.Text | Should -Be 'CN=Users,DC=hardenbox,DC=labo'
                 $Ui.subtitleTextBlock.Text | Should -BeLike 'hardenbox.labo - dc2.hardenbox.labo*'
             }
-            Should -Invoke Get-PSGPODirectory -Times 1 -Exactly -ParameterFilter { $Server -eq 'dc1.hardenbox.labo' }
+            Should -Invoke Get-HMADDirectory -Times 1 -Exactly -ParameterFilter { $Server -eq 'dc1.hardenbox.labo' }
         }
 
         It 'Says why the domain could not be read, and Refresh tries again' {
-            Mock Get-PSGPODirectory { throw 'LDAP connection failed' }
+            Mock Get-HMADDirectory { throw 'LDAP connection failed' }
             Mock Write-PSGPOLogEntry { }
             Start-PSGPOUsersWindow -Directory $null -DirectoryError 'The server is not operational.' -DomainParameters @{ Server = 'dc1.hardenbox.labo' } -OnShown {
                 param($Ui)
@@ -245,11 +245,11 @@ InModuleScope -ModuleName HMAD {
                 Invoke-Click $Ui.refreshButton
                 $Ui.treeEmptyTextBlock.Text | Should -Be 'The domain could not be read: LDAP connection failed'
             }
-            Should -Invoke Get-PSGPODirectory -Times 1 -Exactly -ParameterFilter { $Server -eq 'dc1.hardenbox.labo' }
+            Should -Invoke Get-HMADDirectory -Times 1 -Exactly -ParameterFilter { $Server -eq 'dc1.hardenbox.labo' }
         }
 
         It 'Finds the objects of the selected container and below, lists them with their folder, and goes back to the container' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $WaitSearch = { Invoke-UiLoop -Until { $Ui.Console.Search -and $Ui.Console.Search.Done } }
@@ -300,7 +300,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Opens the container of an object found with Open the folder, the object selected; a double-click shows its properties' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
                 Wait-ObjectList $Ui
@@ -321,7 +321,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Opens the properties of an object with a double-click: its pages on the left, its fields, its options, its groups' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
                 & $Ui.OpenContainer $Paris
@@ -367,7 +367,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Shows a group with the page of every attribute in the advanced view, in French' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             try {
                 Start-PSGPOUsersWindow -Directory $Directory -Language 'fr-FR' -OnShown {
                     param($Ui)
@@ -395,7 +395,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Changes the fields of the properties: Apply writes them, a refusal is said, OK writes and closes; the Attribute Editor' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
                 & $Ui.OpenContainer $Paris
@@ -455,7 +455,7 @@ InModuleScope -ModuleName HMAD {
                 (Get-PSGPOAvaloniaControl $Properties 'propertiesErrorTextBlock').Text | Should -Be "'objectGUID' is kept by the domain controller."
                 $Directory.AttributeSchema = @{ otherTelephone = @{ Name = 'otherTelephone'; IsSingleValued = $false; Syntax = '2.5.5.12'; SystemOnly = $false } }
                 $Editor.Only.IsChecked = $true
-                $null = Set-PSGPOObject -Directory $Directory -Identity $State.DistinguishedName -Replace @{ otherTelephone = '01 02' }
+                $null = Set-HMADObject -Directory $Directory -Identity $State.DistinguishedName -Replace @{ otherTelephone = '01 02' }
                 & $Ui.ShowProperties @($Ui.objectGrid.ItemsSource | Where-Object Name -EQ 'Alice Martin')[0]
                 $Properties = @($Ui.Console.PropertyWindows)[-1]
                 $State = $Properties.Tag
@@ -474,7 +474,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Says why the properties of an object cannot be read, in the list and the technical log' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Mock New-PSGPOPropertySheet { throw 'Insufficient access rights.' }
             Mock Write-PSGPOLogEntry { }
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
@@ -489,7 +489,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Disables and enables an account from the menu of the list, its row greyed, the menu showing what the account needs' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
                 # What the menu of the list shows, as its opening sets it.
@@ -526,7 +526,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Resets a password: the policy of the user said, the passwords checked, a refusal said, a password generated' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
                 & $Ui.OpenContainer 'OU=Admin Accounts,OU=Tier 0,DC=hardenbox,DC=labo'
@@ -565,7 +565,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Makes a user from New of the menu of the list: its names filled as dsa.msc does, a password generated, the user selected in its container' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
                 & $Ui.OpenContainer $Paris
@@ -613,7 +613,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Makes a group, a computer, a contact and an organizational unit from New of the menu of the list, and says a refusal in the window' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $Make = {
@@ -664,7 +664,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Makes nothing for the results of a search, nor in a directory read only' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
                 Wait-ObjectList $Ui
@@ -690,7 +690,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Shows in the menu of the tree New for the container right-clicked (the classes it may hold), Move, Delete and Rename but for the domain' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
                 Wait-ObjectList $Ui
@@ -722,7 +722,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Deletes from the menu of the list: to confirm, again for a container that holds objects, the protection cleared first when asked' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $null = $Directory.NewOrganizationalUnit('OU=Paris,OU=Sites,DC=hardenbox,DC=labo', 'Kept', '', $true)
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -765,7 +765,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Renames and moves from the menus: the name typed, a refusal said, the container chosen in the tree, the container listed following' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
                 & $Ui.OpenContainer $Paris
@@ -801,7 +801,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Adds the objects of the rows selected to the groups chosen from Add to a group, and says a refusal in the window' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Share = 'CN=GL-Paris-Share-RW,OU=Groups,OU=Paris,OU=Sites,DC=hardenbox,DC=labo'
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -845,7 +845,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Adds and removes members in the pages Members and Member Of of the properties, never the primary group' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
                 & $Ui.OpenContainer 'OU=Groups,OU=Paris,OU=Sites,DC=hardenbox,DC=labo'
@@ -900,7 +900,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Shows the resultant password settings of a user or a group from the menu of the list, its groups as they are now' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.IsReadOnly = $true
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -955,7 +955,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Protects an object from accidental deletion, or no longer, from the page Object of its properties; a refusal clears it back' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Staging = 'OU=Staging,DC=hardenbox,DC=labo'
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -991,7 +991,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Greys what the account does not manage, or shows only what it manages, its changes not offered' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.ManagerSids = Get-PSGPOMemoryManagerSid -Directory $Directory -Principal 'GG-Paris-Helpdesk'
             $Domain = 'DC=hardenbox,DC=labo'
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
@@ -1046,12 +1046,12 @@ InModuleScope -ModuleName HMAD {
             $SettingsBefore = $env:PSGPOTOOLS_SETTINGS_PATH
             $env:PSGPOTOOLS_SETTINGS_PATH = Join-Path $TestDrive "settings-$([guid]::NewGuid()).json"
             try {
-                Start-PSGPOUsersWindow -Directory (Import-PSGPODirectory -Path $SamplePath) -OnShown {
+                Start-PSGPOUsersWindow -Directory (Import-HMADDirectory -Path $SamplePath) -OnShown {
                     param($Ui)
                     $Ui.managedToggleButton.IsVisible | Should -BeFalse -Because 'an administrator of the domain manages it all'
                 }
                 # What the account manages is read once for a directory: its groups given first.
-                $Directory = Import-PSGPODirectory -Path $SamplePath
+                $Directory = Import-HMADDirectory -Path $SamplePath
                 $Directory.ManagerSids = Get-PSGPOMemoryManagerSid -Directory $Directory -Principal 'GG-Paris-Helpdesk'
                 Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                     param($Ui)
@@ -1092,7 +1092,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Delegates the control of a container from the menus of the tree and of the list: the users or groups, the tasks' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Domain = 'DC=hardenbox,DC=labo'
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -1129,7 +1129,7 @@ InModuleScope -ModuleName HMAD {
                 Wait-ObjectList $Ui
                 $Ui.objectStatusTextBlock.Text | Should -Be 'The control of Users is delegated.'
                 @($Ui.objectGrid.ItemsSource | Where-Object Name -EQ 'Users')[0].HasDelegation | Should -BeTrue
-                @(Get-PSGPODelegation -Directory $Directory -Identity "OU=Users,OU=Lyon,OU=Sites,$Domain").Task | Should -Be @('ResetUserPasswords', 'UnlockUsers')
+                @(Get-HMADDelegation -Directory $Directory -Identity "OU=Users,OU=Lyon,OU=Sites,$Domain").Task | Should -Be @('ResetUserPasswords', 'UnlockUsers')
 
                 # Not for an object, nor the builtin domain.
                 & $Ui.OpenContainer "OU=Users,OU=Paris,OU=Sites,$Domain"
@@ -1155,7 +1155,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Delegates a role of the domain from the menus of the tree and of the list, the role checked in the window' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Domain = 'DC=hardenbox,DC=labo'
             # No role yet: said in the menu.
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
@@ -1170,8 +1170,8 @@ InModuleScope -ModuleName HMAD {
                 $Items[0].Header | Should -Be 'No role is defined in the domain: Delegation and Roles defines them.'
                 $Items[0].IsEnabled | Should -BeFalse
             }
-            New-PSGPODelegationRole -Directory $Directory -Name 'Helpdesk' -Description 'Passwords and lockouts' -Task ResetUserPasswords, UnlockUsers
-            New-PSGPODelegationRole -Directory $Directory -Name 'Readers' -Task ReadUsers
+            New-HMADDelegationRole -Directory $Directory -Name 'Helpdesk' -Description 'Passwords and lockouts' -Task ResetUserPasswords, UnlockUsers
+            New-HMADDelegationRole -Directory $Directory -Name 'Readers' -Task ReadUsers
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
                 & $Ui.OpenContainer "OU=Lyon,OU=Sites,$Domain"
@@ -1212,7 +1212,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Defines the roles of the domain in the window Delegation of Control, and delegates them' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Domain = 'DC=hardenbox,DC=labo'
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -1252,7 +1252,7 @@ InModuleScope -ModuleName HMAD {
                 $Editor.Ui.roleDescriptionTextBox.Text = 'Passwords and unlocking'
                 Invoke-Click $Editor.Ui.roleOkButton
                 $Editor.Done | Should -BeTrue
-                $Role = Get-PSGPODelegationRole -Directory $Directory -Name 'Helpdesk'
+                $Role = Get-HMADDelegationRole -Directory $Directory -Name 'Helpdesk'
                 $Role.Tasks | Should -Be @('UnlockUsers')
                 $Role.Permissions[0].objectType | Should -Be 'Reset Password'
                 $Role.Permissions[0].inheritedObjectType | Should -Be 'user'
@@ -1280,7 +1280,7 @@ InModuleScope -ModuleName HMAD {
                 @($Editor.Grid.ItemsSource)[0].AppliesTo | Should -Be 'Descendant InetOrgPerson objects'
                 $Editor.Tasks['ResetUserPasswords'].IsChecked = $true
                 Invoke-Click $Editor.Ui.roleOkButton
-                (Get-PSGPODelegationRole -Directory $Directory -Name 'Helpdesk').Tasks | Should -Be @('ResetUserPasswords', 'UnlockUsers')
+                (Get-HMADDelegationRole -Directory $Directory -Name 'Helpdesk').Tasks | Should -Be @('ResetUserPasswords', 'UnlockUsers')
                 Invoke-Click $State.NewRoleMenuItem
                 $Second = $State.RoleWindow.Tag
                 $Second.Ui.roleNameTextBox.Text = 'helpdesk'
@@ -1297,7 +1297,7 @@ InModuleScope -ModuleName HMAD {
                 $State.Principals.Add(@{ Name = 'HARDENBOX\GG-Paris-Helpdesk'; Sid = (Resolve-PSGPOPrincipalSid -Directory $Directory -Principal 'GG-Paris-Helpdesk') })
                 Invoke-Click $State.Ui.delegationOkButton
                 $State.Done | Should -BeTrue
-                $Assigned = @(Get-PSGPORoleAssignment -Directory $Directory -SearchBase "OU=Users,OU=Lyon,OU=Sites,$Domain")
+                $Assigned = @(Get-HMADRoleAssignment -Directory $Directory -SearchBase "OU=Users,OU=Lyon,OU=Sites,$Domain")
                 @($Assigned | ForEach-Object { "$($_.Role) $($_.State)" }) | Should -Be @('Helpdesk Granted', 'Readers Granted') -Because 'the task ReadUsers is the role Readers'
                 $Assigned[0].Principal | Should -Be 'HARDENBOX\GG-Paris-Helpdesk'
 
@@ -1311,8 +1311,8 @@ InModuleScope -ModuleName HMAD {
                 $State.ActionWindow.Tag.Ui.actionMessageTextBlock.Text | Should -Be "Delete the role 'Readers' of the domain? The containers it was given on keep their entries."
                 Invoke-Click $State.ActionWindow.Tag.Ui.actionOkButton
                 @($State.Roles.Keys) | Should -Be @('Helpdesk')
-                @(Get-PSGPODelegationRole -Directory $Directory).Name | Should -Be @('Helpdesk')
-                @(Get-PSGPODelegation -Directory $Directory -Identity "OU=Users,OU=Lyon,OU=Sites,$Domain").Task | Should -Contain 'ReadUsers'
+                @(Get-HMADDelegationRole -Directory $Directory).Name | Should -Be @('Helpdesk')
+                @(Get-HMADDelegation -Directory $Directory -Identity "OU=Users,OU=Lyon,OU=Sites,$Domain").Task | Should -Contain 'ReadUsers'
             }
 
             # Not for an account that is not an administrator of the domain: the roles only checked.
@@ -1333,7 +1333,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Marks the containers that delegate with a shield, keeps only them with Delegated OUs, and shows what they delegate on their page Delegation' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Domain = 'DC=hardenbox,DC=labo'
             $Workstations = "OU=Workstations,OU=Paris,OU=Sites,$Domain"
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
@@ -1387,7 +1387,7 @@ InModuleScope -ModuleName HMAD {
                 $Page.None.IsVisible | Should -BeTrue
                 $Page.None.Text | Should -Be 'This container delegates nothing.'
                 (Find-PSGPOTreeNode -Root $Ui.Console.Tree -DistinguishedName $Workstations).HasDelegation | Should -BeFalse
-                @(Get-PSGPODelegation -Directory $Directory -Identity $Workstations) | Should -BeNullOrEmpty
+                @(Get-HMADDelegation -Directory $Directory -Identity $Workstations) | Should -BeNullOrEmpty
 
                 # Delegate Control... from the page: the window of the delegation, owned by the properties.
                 $null = Update-PSGPOPropertiesDelegationMenu -State $State
@@ -1417,7 +1417,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Speaks French in the shields, Delegated OUs and the page Delegation' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             try {
                 Start-PSGPOUsersWindow -Directory $Directory -Language 'fr-FR' -OnShown {
                     param($Ui)
@@ -1434,7 +1434,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Shows the permissions of an object on its Security page in the advanced view, and changes them from the menu of its list' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Domain = 'DC=hardenbox,DC=labo'
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -1557,7 +1557,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Shows the LAPS password of a computer on the LAPS page of its properties when asked for: shown, copied, expired, its history' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
                 & $Ui.OpenContainer 'OU=Workstations,OU=Paris,OU=Sites,DC=hardenbox,DC=labo'
@@ -1648,7 +1648,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Says on the LAPS page why the password is not read' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.FindObject('PAR-WS-001').LapsData.Password = ''
             Start-PSGPOUsersWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -1681,7 +1681,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Shows the sample as a demonstration, and speaks French' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.IsDemonstration = $true
             try {
                 Start-PSGPOUsersWindow -Directory $Directory -Language 'fr-FR' -OnShown {
@@ -1709,7 +1709,7 @@ InModuleScope -ModuleName HMAD {
                 $script:Opened.Directory.IsDemonstration | Should -BeTrue
                 $script:Opened.Directory.DomainName | Should -Be 'hardenbox.labo'
                 $script:Opened.Language | Should -Be 'fr-FR'
-                Mock Get-PSGPODirectory { throw 'LDAP connection failed' }
+                Mock Get-HMADDirectory { throw 'LDAP connection failed' }
                 Show-UsersAndComputersAvalonia -Server 'dc1.hardenbox.labo' -Language 'en-US'
                 $script:Opened.Directory | Should -BeNullOrEmpty
                 $script:Opened.DirectoryError | Should -Be 'LDAP connection failed'
@@ -1729,7 +1729,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Lists the PSOs by order of priority, the details of the one selected, the policy of the domain, and its menu' {
-            $Directory = Import-PSGPODirectory -Path $PolicySample
+            $Directory = Import-HMADDirectory -Path $PolicySample
             Start-PSGPOPasswordPolicyWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $Ui.Window.Title | Should -BeLike 'HMAD - *'
@@ -1762,7 +1762,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Creates a PSO in its window once its settings are right, then changes it' {
-            $Directory = Import-PSGPODirectory -Path $PolicySample
+            $Directory = Import-HMADDirectory -Path $PolicySample
             Start-PSGPOPasswordPolicyWindow -Directory $Directory -OnShown {
                 param($Ui)
                 Invoke-Click $Ui.policyNewMenuItem
@@ -1817,7 +1817,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Deletes a PSO once confirmed, and keeps one protected from accidental deletion' {
-            $Directory = Import-PSGPODirectory -Path $PolicySample
+            $Directory = Import-HMADDirectory -Path $PolicySample
             Start-PSGPOPasswordPolicyWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $Ui.policiesList.SelectedItem = Get-PolicyRow $Ui 'PSO - Tier 0 Admins'
@@ -1836,7 +1836,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Shows what applies to a user and why, a search of the users and groups' {
-            $Directory = Import-PSGPODirectory -Path $PolicySample
+            $Directory = Import-HMADDirectory -Path $PolicySample
             Start-PSGPOPasswordPolicyWindow -Directory $Directory -Identity bdurand -OnShown {
                 param($Ui)
                 $Ui.resultantView.IsVisible | Should -BeTrue -Because '-Identity opens the Resultant Password Settings view'
@@ -1860,7 +1860,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Changes nothing in a directory read only, shows the sample as a demonstration, says why a domain is not read' {
-            $Directory = Import-PSGPODirectory -Path $PolicySample
+            $Directory = Import-HMADDirectory -Path $PolicySample
             $Directory.IsReadOnly = $true
             $Directory.IsDemonstration = $true
             Start-PSGPOPasswordPolicyWindow -Directory $Directory -OnShown {
@@ -1890,7 +1890,7 @@ InModuleScope -ModuleName HMAD {
         It 'Speaks French' {
             try {
                 $null = Set-PSGPOLanguage -Language 'fr-FR'
-                Start-PSGPOPasswordPolicyWindow -Directory (Import-PSGPODirectory -Path $PolicySample) -Language 'fr-FR' -OnShown {
+                Start-PSGPOPasswordPolicyWindow -Directory (Import-HMADDirectory -Path $PolicySample) -Language 'fr-FR' -OnShown {
                     param($Ui)
                     $Ui.Window.Title | Should -BeLike 'HMAD - *'
                     $Ui.policyNewMenuItem.Header | Should -Be "Nouveaux param`u{E8}tres de mot de passe..."
@@ -1917,11 +1917,11 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Lists the roles of the domain, the details of the one selected and who holds it, and its menu' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            New-PSGPODelegationRole -Directory $Directory -Name 'Helpdesk' -Description 'Passwords and unlocking' -Task ResetUserPasswords, UnlockUsers `
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            New-HMADDelegationRole -Directory $Directory -Name 'Helpdesk' -Description 'Passwords and unlocking' -Task ResetUserPasswords, UnlockUsers `
                 -Permission @{ rights = 'ReadProperty', 'WriteProperty'; objectType = 'mail'; appliesTo = 'Descendants'; inheritedObjectType = 'user' }
-            New-PSGPODelegationRole -Directory $Directory -Name 'Readers' -Task ReadUsers
-            Grant-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Role 'Helpdesk'
+            New-HMADDelegationRole -Directory $Directory -Name 'Readers' -Task ReadUsers
+            Grant-HMADDelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Role 'Helpdesk'
             Start-PSGPODelegationConsole -Directory $Directory -OnShown {
                 param($Ui)
                 $Ui.Window.Title | Should -BeLike 'HMAD - *'
@@ -1986,7 +1986,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Adds the predefined roles the domain has not yet, from the menu of the list of the roles' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPODelegationConsole -Directory $Directory -OnShown {
                 param($Ui)
                 $Ui.rolesEmptyTextBlock.IsVisible | Should -BeTrue
@@ -2006,11 +2006,11 @@ InModuleScope -ModuleName HMAD {
                 & $Ui.UpdateRoleMenu | Should -BeTrue
                 $Ui.rolePredefinedMenuItem.IsVisible | Should -BeFalse -Because 'the domain has them all'
             }
-            @(Get-PSGPODelegationRole -Directory $Directory).Count | Should -Be 16
+            @(Get-HMADDelegationRole -Directory $Directory).Count | Should -Be 16
         }
 
         It 'Lists the roles of OADUC as such, copied in the configuration of HMAD with the first change, or says why not' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.OaducConfigurationBytes = [System.Text.Encoding]::UTF8.GetBytes("@{ Delegation = @{ Roles = @(@{ Name = 'Printers'; Tasks = @('UnlockUsers') }, @{ Name = 'Readers'; Tasks = @('ReadUsers') }) } }")
             Use-PSGPODomainConfiguration -Directory $Directory -Force
             Start-PSGPODelegationConsole -Directory $Directory -OnShown {
@@ -2030,7 +2030,7 @@ InModuleScope -ModuleName HMAD {
                 $Ui.statusTextBlock.Text | Should -BeLike '*The roles and the DHCP servers of OADUC are now in the configuration of HMAD.'
             }
 
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.OaducConfigurationBytes = [System.Text.Encoding]::UTF8.GetBytes('@{ Delegation = ')
             Use-PSGPODomainConfiguration -Directory $Directory -Force
             Start-PSGPODelegationConsole -Directory $Directory -OnShown {
@@ -2040,11 +2040,11 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Says who holds what, the drift of a role, and grants its missing entries again or takes it back' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            New-PSGPODelegationRole -Directory $Directory -Name 'Helpdesk' -Task ResetUserPasswords, UnlockUsers
-            Grant-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Role 'Helpdesk'
-            Grant-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Task ModifyGroupMembership
-            Set-PSGPODelegationRole -Directory $Directory -Name 'Helpdesk' -Task ResetUserPasswords, UnlockUsers, ReadUsers
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            New-HMADDelegationRole -Directory $Directory -Name 'Helpdesk' -Task ResetUserPasswords, UnlockUsers
+            Grant-HMADDelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Role 'Helpdesk'
+            Grant-HMADDelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Task ModifyGroupMembership
+            Set-HMADDelegationRole -Directory $Directory -Name 'Helpdesk' -Task ResetUserPasswords, UnlockUsers, ReadUsers
             Start-PSGPODelegationConsole -Directory $Directory -StartView Assignments -OnShown {
                 param($Ui)
                 $Ui.assignmentsView.IsVisible | Should -BeTrue
@@ -2084,7 +2084,7 @@ InModuleScope -ModuleName HMAD {
                 $Ui.Rbac.ActionWindow.Tag.Ui.actionMessageTextBlock.Text | Should -Be 'Take back Modify the membership of a group from HARDENBOX\GG-Paris-Helpdesk on hardenbox.labo/Sites/Lyon/Users? Its entries are removed from the container.'
                 Invoke-Click $Ui.Rbac.ActionWindow.Tag.Ui.actionOkButton
                 @($Ui.assignmentGrid.ItemsSource | Where-Object Granted -EQ 'Modify the membership of a group').Count | Should -Be 0
-                @(Get-PSGPODelegation -Directory $Directory -Identity $LyonUsers).Task | Should -Not -Contain 'ModifyGroupMembership'
+                @(Get-HMADDelegation -Directory $Directory -Identity $LyonUsers).Task | Should -Not -Contain 'ModifyGroupMembership'
 
                 # Delegate Control on the container of the row.
                 $Ui.assignmentGrid.SelectedItem = @($Ui.assignmentGrid.ItemsSource)[0]
@@ -2107,7 +2107,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Opens on the sample as a demonstration, and speaks French' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.IsDemonstration = $true
             try {
                 Start-PSGPODelegationConsole -Directory $Directory -Language 'fr-FR' -OnShown {
@@ -2126,7 +2126,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'DNS Manager window' -Skip:$AvaloniaMissing {
         It 'Shows the zones of the domain, the folders and records of a zone as the DNS Manager does' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPODnsManagerWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $Ui.Window.Title | Should -BeLike 'HMAD - *'
@@ -2176,8 +2176,8 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Changes the replication scope of a zone from its menu or its properties, and its type to a file and back' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            New-PSGPODnsZone -Directory $Directory -Name 'apps.hardenbox.labo'
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            New-HMADDnsZone -Directory $Directory -Name 'apps.hardenbox.labo'
             Mock Write-PSGPOAuditEntry { }
             Start-PSGPODnsManagerWindow -Directory $Directory -Zone 'apps.hardenbox.labo' -OnShown {
                 param($Ui)
@@ -2204,7 +2204,7 @@ InModuleScope -ModuleName HMAD {
                 $Window.IsVisible | Should -BeFalse
                 $Ui.errorBannerTextBlock.Text | Should -BeLike 'The zone apps.hardenbox.labo is changed: Active Directory-Integrated Primary - All DNS servers in this forest.*'
                 $Ui.nodePathTextBlock.Text | Should -BeLike '*All DNS servers in this forest*'
-                (Get-PSGPODnsZone -Directory $Directory -Name 'apps.hardenbox.labo').Partition | Should -Be 'Forest'
+                (Get-HMADDnsZone -Directory $Directory -Name 'apps.hardenbox.labo').Partition | Should -Be 'Forest'
 
                 # Its properties lead to both windows.
                 Invoke-Click $Ui.treePropertiesMenuItem
@@ -2234,7 +2234,7 @@ InModuleScope -ModuleName HMAD {
                 @([bool]$Storage.storagePartitionPanel.IsVisible, [bool]$Storage.storageFilePanel.IsVisible, [bool]$Storage.storageDomainRadio.IsChecked) | Should -Be @($true, $false, $true)
                 Invoke-Click $Storage.storageOkButton
                 Invoke-UiLoop -Until { -not $Window.IsVisible }
-                (Get-PSGPODnsZone -Directory $Directory -Name 'apps.hardenbox.labo').Partition | Should -Be 'Domain'
+                (Get-HMADDnsZone -Directory $Directory -Name 'apps.hardenbox.labo').Partition | Should -Be 'Domain'
                 & $Shown 'tree' | Should -Be @('NewHost', 'Delegate', 'Scope', 'ZoneType', 'Delete', 'Properties')
 
                 # A zone the domain needs: the box is to be checked.
@@ -2249,12 +2249,12 @@ InModuleScope -ModuleName HMAD {
                 $Storage.storageCriticalCheckBox.IsChecked = $true
                 Invoke-Click $Storage.storageOkButton
                 Invoke-UiLoop -Until { -not $Window.IsVisible }
-                (Get-PSGPODnsZone -Directory $Directory -Name '_msdcs.hardenbox.labo').Partition | Should -Be 'Domain'
+                (Get-HMADDnsZone -Directory $Directory -Name '_msdcs.hardenbox.labo').Partition | Should -Be 'Domain'
             }
         }
 
         It 'Makes, changes and deletes records from the menus where they are clicked, the pointer of a host with it' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPODnsManagerWindow -Directory $Directory -OnShown {
                 param($Ui)
                 # What a menu shows, as its opening sets it.
@@ -2283,7 +2283,7 @@ InModuleScope -ModuleName HMAD {
                 $Window.IsVisible | Should -BeFalse
                 $Ui.errorBannerTextBlock.Text | Should -Be 'Saved: www.hardenbox.labo A 10.0.1.80.'
                 @($Ui.recordGrid.ItemsSource | Where-Object Name -EQ 'www').Data | Should -Be '10.0.1.80'
-                (Get-PSGPODnsRecord -Directory $Directory -Zone '0.10.in-addr.arpa' -Name '80.1').Data | Should -Be 'www.hardenbox.labo.'
+                (Get-HMADDnsRecord -Directory $Directory -Zone '0.10.in-addr.arpa' -Name '80.1').Data | Should -Be 'www.hardenbox.labo.'
 
                 # A refusal stays in the window: an alias would share the name of the host.
                 Invoke-Click $Ui.recordNewAliasMenuItem
@@ -2331,9 +2331,9 @@ InModuleScope -ModuleName HMAD {
                 $Record.recordTtlUpDown.Value = 600
                 $Record.recordPtrCheckBox.IsChecked = $true
                 Invoke-Click $Record.recordOkButton
-                $Www = @(Get-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'www')
+                $Www = @(Get-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'www')
                 @($Www.Count, $Www[0].Data, $Www[0].TimeToLive) | Should -Be @(1, '10.0.1.81', 600)
-                @(Get-PSGPODnsRecord -Directory $Directory -Zone '0.10.in-addr.arpa' -Type PTR | Where-Object Target -EQ 'www.hardenbox.labo').Name | Should -Be '81.1'
+                @(Get-HMADDnsRecord -Directory $Directory -Zone '0.10.in-addr.arpa' -Type PTR | Where-Object Target -EQ 'www.hardenbox.labo').Name | Should -Be '81.1'
 
                 # The SOA is not deleted; the properties of the SOA are those of the zone.
                 $Ui.recordGrid.SelectedItem = @($Ui.recordGrid.ItemsSource | Where-Object { $_.Kind -eq 'Record' -and $_.Item.Type -eq 'SOA' })[0]
@@ -2348,13 +2348,13 @@ InModuleScope -ModuleName HMAD {
                 Invoke-Click $Action.actionOkButton
                 $Ui.errorBannerTextBlock.Text | Should -Be 'Deleted: www.hardenbox.labo A 10.0.1.81.'
                 @($Ui.recordGrid.ItemsSource | Where-Object Name -EQ 'www') | Should -BeNullOrEmpty
-                @(Get-PSGPODnsRecord -Directory $Directory -Zone '0.10.in-addr.arpa' -Type PTR | Where-Object Target -EQ 'www.hardenbox.labo') | Should -BeNullOrEmpty
-                (Get-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Type SOA).SerialNumber | Should -Be 218 -Because 'four changes of the zone'
+                @(Get-HMADDnsRecord -Directory $Directory -Zone '0.10.in-addr.arpa' -Type PTR | Where-Object Target -EQ 'www.hardenbox.labo') | Should -BeNullOrEmpty
+                (Get-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Type SOA).SerialNumber | Should -Be 218 -Because 'four changes of the zone'
             }
         }
 
         It 'Makes a zone, changes its properties and its SOA, deletes it; the zone of the domain kept' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPODnsManagerWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $Root = @($Ui.dnsTreeView.ItemsSource)[0]
@@ -2391,9 +2391,9 @@ InModuleScope -ModuleName HMAD {
                 $Zone.zoneUpdateComboBox.SelectedIndex = 2
                 $Zone.zoneSoaMinimumUpDown.Value = 600
                 Invoke-Click $Zone.zoneOkButton
-                $Changed = @(Get-PSGPODnsZone -Directory $Directory -Name '2.0.10.in-addr.arpa')[0]
+                $Changed = @(Get-HMADDnsZone -Directory $Directory -Name '2.0.10.in-addr.arpa')[0]
                 @($Changed.AgingEnabled, $Changed.NoRefreshInterval, $Changed.DynamicUpdate) | Should -Be @($true, 72, 'None')
-                $Soa = Get-PSGPODnsRecord -Directory $Directory -Zone '2.0.10.in-addr.arpa' -Type SOA
+                $Soa = Get-HMADDnsRecord -Directory $Directory -Zone '2.0.10.in-addr.arpa' -Type SOA
                 @($Soa.SerialNumber, $Soa.MinimumTimeToLive) | Should -Be @(2, 600)
 
                 # The zone of the domain is not deleted here.
@@ -2413,7 +2413,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Delegates the control of a zone, and of the zones of the domain, with the tasks of the DNS only; the console of the delegation says it' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPODnsManagerWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $null = & $Ui.UpdateMenu -Prefix 'tree'
@@ -2442,7 +2442,7 @@ InModuleScope -ModuleName HMAD {
                 $Window.IsVisible | Should -BeFalse
                 $Ui.errorBannerTextBlock.Text | Should -Be 'The control of hardenbox.labo is delegated.'
             }
-            @(Get-PSGPODelegation -Directory $Directory -Identity 'DC=hardenbox.labo,CN=MicrosoftDNS,DC=DomainDnsZones,DC=hardenbox,DC=labo' | ForEach-Object { "$($_.Principal) $($_.Task) $($_.State)" }) | Should -Be @('HARDENBOX\GG-Paris-Helpdesk ManageDnsRecords Granted')
+            @(Get-HMADDelegation -Directory $Directory -Identity 'DC=hardenbox.labo,CN=MicrosoftDNS,DC=DomainDnsZones,DC=hardenbox,DC=labo' | ForEach-Object { "$($_.Principal) $($_.Task) $($_.State)" }) | Should -Be @('HARDENBOX\GG-Paris-Helpdesk ManageDnsRecords Granted')
             Start-PSGPODelegationConsole -Directory $Directory -OnShown {
                 param($Ui)
                 & $Ui.ShowView 'Assignments'
@@ -2452,7 +2452,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Opens on a zone, speaks French, and says when the domain has no zone' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             try {
                 Start-PSGPODnsManagerWindow -Directory $Directory -Zone 'hardenbox.labo' -Language 'fr-FR' -OnShown {
                     param($Ui)
@@ -2468,7 +2468,7 @@ InModuleScope -ModuleName HMAD {
                     $Ui.Dns.EditorWindow.Close()
                 }
             } finally { $null = Set-PSGPOLanguage -Language 'en-US' }
-            $Empty = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'PasswordPolicy.sample.json')
+            $Empty = Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'PasswordPolicy.sample.json')
             Start-PSGPODnsManagerWindow -Directory $Empty -OnShown {
                 param($Ui)
                 @(@($Ui.dnsTreeView.ItemsSource)[0].Children | ForEach-Object { $_.Children.Count }) | Should -Be @(0, 0)
@@ -2484,7 +2484,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Says why the DHCP servers OADUC left in the domain are not there' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.OaducConfigurationBytes = [System.Text.Encoding]::UTF8.GetBytes("@{ Dhcp = @{ Servers = @(@{ Name = 'Kea lab'; Kind = 'Other' }) } }")
             Use-PSGPODomainConfiguration -Directory $Directory -Force
             Start-PSGPODhcpManagerWindow -Directory $Directory -OnShown {
@@ -2498,7 +2498,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Shows the DHCP servers of the domain, their scopes, pools, leases, reservations and options as the DHCP console does' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPODhcpManagerWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $Ui.Window.Title | Should -BeLike 'HMAD - *'
@@ -2563,7 +2563,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Makes a scope, changes it, deactivates and activates it, excludes addresses and deletes it from the menus where they are clicked' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPODhcpManagerWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $Shown = { param($Prefix) $null = & $Ui.UpdateMenu -Prefix $Prefix; @(foreach ($Name in $DhcpActions) { if ($Ui["$Prefix$($Name)MenuItem"].IsVisible) { $Name } }) }
@@ -2650,7 +2650,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Adds a reservation from a lease, changes it, configures the options of each level and deletes them' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPODhcpManagerWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $Shown = { param($Prefix) $null = & $Ui.UpdateMenu -Prefix $Prefix; @(foreach ($Name in $DhcpActions) { if ($Ui["$Prefix$($Name)MenuItem"].IsVisible) { $Name } }) }
@@ -2751,7 +2751,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Makes the policies of a scope and of the server, their options; moves, disables and deletes them; defines an option and a class' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPODhcpManagerWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $Shown = { param($Prefix) $null = & $Ui.UpdateMenu -Prefix $Prefix; @(foreach ($Name in $DhcpActions) { if ($Ui["$Prefix$($Name)MenuItem"].IsVisible) { $Name } }) }
@@ -2960,7 +2960,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Authorizes and unauthorizes a DHCP server of Windows; Kea has neither, nor inactive scopes' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPODhcpManagerWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $Shown = { param($Prefix) $null = & $Ui.UpdateMenu -Prefix $Prefix; @(foreach ($Name in $DhcpActions) { if ($Ui["$Prefix$($Name)MenuItem"].IsVisible) { $Name } }) }
@@ -2973,7 +2973,7 @@ InModuleScope -ModuleName HMAD {
                 Invoke-Click $Field.fieldOkButton
                 $Window.IsVisible | Should -BeFalse
                 $Ui.errorBannerTextBlock.Text | Should -Be 'Authorized: dhcp02.hardenbox.labo (10.0.0.13).'
-                @(Get-PSGPODhcpAuthorizedServer -Directory $Directory | ForEach-Object { "$_" }) | Should -Be @('dhcp01.hardenbox.labo (10.0.0.12)', 'dhcp02.hardenbox.labo (10.0.0.13)')
+                @(Get-HMADDhcpAuthorizedServer -Directory $Directory | ForEach-Object { "$_" }) | Should -Be @('dhcp01.hardenbox.labo (10.0.0.12)', 'dhcp02.hardenbox.labo (10.0.0.13)')
 
                 $null = & $Ui.SelectPath @{ Kind = 'Server'; Server = 'dhcp01.hardenbox.labo' }
                 Invoke-Click $Ui.treeUnauthorizeMenuItem
@@ -2981,7 +2981,7 @@ InModuleScope -ModuleName HMAD {
                 $Action.actionMessageTextBlock.Text | Should -Be 'Do you want to take the authorization of dhcp01.hardenbox.labo (10.0.0.12) out of hardenbox.labo? A DHCP server of Windows not authorized gives no address anymore.'
                 Invoke-Click $Action.actionOkButton
                 $Ui.errorBannerTextBlock.Text | Should -Be 'Unauthorized: dhcp01.hardenbox.labo.'
-                @(Get-PSGPODhcpAuthorizedServer -Directory $Directory | ForEach-Object { "$_" }) | Should -Be @('dhcp02.hardenbox.labo (10.0.0.13)')
+                @(Get-HMADDhcpAuthorizedServer -Directory $Directory | ForEach-Object { "$_" }) | Should -Be @('dhcp02.hardenbox.labo (10.0.0.13)')
                 $null = & $Ui.SelectPath @{ Kind = 'Server'; Server = 'dhcp01.hardenbox.labo' }
                 Invoke-Click $Ui.treeUnauthorizeMenuItem
                 $Ui.Dhcp.ActionWindow | Should -BeNullOrEmpty
@@ -3004,7 +3004,7 @@ InModuleScope -ModuleName HMAD {
         It 'Reads an ISC dhcpd from its dhcpd.conf, its scopes not changed; the key of OMAPI given for the session' {
             $Configuration = Join-Path $TestDrive 'dhcpd.conf'
             [System.IO.File]::WriteAllText($Configuration, "# Workstations`nsubnet 192.168.252.0 netmask 255.255.255.0 {`n    range 192.168.252.100 192.168.252.149;`n}`n")
-            $Isc = Get-PSGPODhcpServer -OmapiHost 127.0.0.1 -ConfigurationPath $Configuration
+            $Isc = Get-HMADDhcpServer -OmapiHost 127.0.0.1 -ConfigurationPath $Configuration
             try {
                 Start-PSGPODhcpManagerWindow -DhcpServer $Isc -OnShown {
                     param($Ui)
@@ -3037,7 +3037,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Speaks French, and says when the domain has no DHCP server' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             try {
                 Start-PSGPODhcpManagerWindow -Directory $Directory -Language 'fr-FR' -OnShown {
                     param($Ui)
@@ -3053,7 +3053,7 @@ InModuleScope -ModuleName HMAD {
                     $Ui.Dhcp.EditorWindow.Close()
                 }
             } finally { $null = Set-PSGPOLanguage -Language 'en-US' }
-            $Empty = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'PasswordPolicy.sample.json')
+            $Empty = Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'PasswordPolicy.sample.json')
             Start-PSGPODhcpManagerWindow -Directory $Empty -OnShown {
                 param($Ui)
                 @(@($Ui.dhcpTreeView.ItemsSource)[0].Children) | Should -BeNullOrEmpty
@@ -3064,7 +3064,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Sites and Services window' -Skip:$AvaloniaMissing {
         It 'Shows the sites of the forest, their transports, subnets, servers and connections as Active Directory Sites and Services does' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOSitesWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $Ui.Window.Title | Should -BeLike 'HMAD - *'
@@ -3117,7 +3117,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Shows in its menus what can be done where they are opened' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOSitesWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $Shown = { param([string]$Prefix) @(foreach ($Name in 'NewSite', 'NewSubnet', 'NewSiteLink', 'NewSiteLinkBridge', 'NewConnection', 'Move', 'Rename', 'Delete', 'Properties') { if ($Ui["$Prefix$($Name)MenuItem"].IsVisible) { $Name } }) }
@@ -3146,7 +3146,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Replicates now from a connection, a domain controller, a site or the sites, and shows what came of it' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Mock Write-PSGPOAuditEntry { }
             Start-PSGPOSitesWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -3201,7 +3201,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Creates a site in its window, changes a site link and its schedule, deletes the site' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Mock Write-PSGPOAuditEntry { }
             Start-PSGPOSitesWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -3216,7 +3216,7 @@ InModuleScope -ModuleName HMAD {
                 $Editor.Ui.siteObjectErrorTextBlock.Text | Should -BeNullOrEmpty
                 @($Ui.siteGrid.ItemsSource | Where-Object Name -EQ 'Marseille').Count | Should -Be 1
                 $Ui.errorBannerTextBlock.Text | Should -Be 'Saved: Marseille.'
-                (Get-PSGPOReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK).Sites | Should -Contain 'Marseille'
+                (Get-HMADReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK).Sites | Should -Contain 'Marseille'
 
                 # A site link: its cost and its schedule, by the editor of the schedule.
                 $null = & $Ui.SelectNode -Key 'Transport|CN=IP,CN=Inter-Site Transports,CN=Sites,CN=Configuration,DC=hardenbox,DC=labo'
@@ -3235,7 +3235,7 @@ InModuleScope -ModuleName HMAD {
                 Invoke-Click $Schedule.Ui.scheduleOkButton
                 $Editor.Controls.Schedule.Children[1].Text | Should -Be '143 hours of 168 a week'
                 Invoke-Click $Editor.Ui.siteObjectOkButton
-                $Link = Get-PSGPOReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK
+                $Link = Get-HMADReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK
                 @($Link.Cost, $Link.Schedule.GetHour(1, 9), $Link.Schedule.GetHour(1, 10)) | Should -Be @(50, 0, 15)
                 Should -Invoke Write-PSGPOAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'SetReplicationSiteLink' -and $Details.Cost -eq 50 -and $Details.Schedule -eq '143 hours of 168' }
 
@@ -3252,7 +3252,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Says in its window why a change is refused, and keeps it open' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOSitesWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $null = & $Ui.SelectNode -Key 'Subnets'
@@ -3267,7 +3267,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Opens on a site, and speaks French' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             try {
                 $null = Set-PSGPOLanguage -Language 'fr-FR'
                 Start-PSGPOSitesWindow -Directory $Directory -Site 'lyon' -Language 'fr-FR' -OnShown {
@@ -3283,7 +3283,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Directory Editor window' -Skip:$AvaloniaMissing {
         It 'Shows the naming contexts of the forest, the children of an entry read when it is opened, as ADSI Edit does' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPODirectoryEditorWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $Configuration = 'CN=Configuration,DC=hardenbox,DC=labo'
@@ -3322,7 +3322,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Unlocks the changes for the session: creates, renames and deletes an entry of the configuration, never the schema' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Mock Write-PSGPOAuditEntry { }
             Start-PSGPODirectoryEditorWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -3384,7 +3384,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Opens on an entry, and speaks French' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             try {
                 $null = Set-PSGPOLanguage -Language 'fr-FR'
                 Start-PSGPODirectoryEditorWindow -Directory $Directory -Path 'CN=Sites,CN=Configuration,DC=hardenbox,DC=labo' -Language 'fr-FR' -OnShown {
@@ -3402,8 +3402,8 @@ InModuleScope -ModuleName HMAD {
         AfterEach { Use-PSGPODomainConfiguration -Directory $null }
 
         It 'Lists the settings of the domain, adds groups chosen in it, and saves them, the roles kept' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            New-PSGPODelegationRole -Directory $Directory -Predefined -Confirm:$false
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            New-HMADDelegationRole -Directory $Directory -Predefined -Confirm:$false
             Start-PSGPOConfigurationConsole -Directory $Directory -OnShown {
                 param($Ui)
                 $Ui.Window.Title | Should -BeLike 'HMAD - *'
@@ -3447,18 +3447,18 @@ InModuleScope -ModuleName HMAD {
             }
             $Saved = ConvertFrom-PSGPOConfigurationByte -Bytes $Directory.ReadConfigurationFile()
             "$($Saved.Password.Kind) $($Saved.View.HideUnmanagedFor) $($Saved.Log.Count)" | Should -Be 'Passphrase GG-Tier1-Admins, GG-Paris-Helpdesk 0'
-            @(Get-PSGPODelegationRole -Directory $Directory).Count | Should -Be 16 -Because 'the roles are kept as they are'
+            @(Get-HMADDelegationRole -Directory $Directory).Count | Should -Be 16 -Because 'the roles are kept as they are'
         }
 
         It 'Saves its changes only: what another tool wrote since, and the settings it does not show, stay' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Save-PSGPODomainConfiguration -Directory $Directory -Values @{ 'Log.Level' = 'Error'; 'Password.Length' = 20 } -AddOns @{ Contoso = @{ Level = 2 } } -Confirm:$false
             Start-PSGPOConfigurationConsole -Directory $Directory -OnShown {
                 param($Ui)
                 # Another tool of the window, with a directory of its own on the same domain.
-                $Other = Import-PSGPODirectory -Path $SamplePath
+                $Other = Import-HMADDirectory -Path $SamplePath
                 $Other.WriteConfigurationFile($Directory.ReadConfigurationFile())
-                New-PSGPODelegationRole -Directory $Other -Predefined -Confirm:$false
+                New-HMADDelegationRole -Directory $Other -Predefined -Confirm:$false
                 $Directory.WriteConfigurationFile($Other.ReadConfigurationFile())
                 $Ui.settingsList.SelectedItem = @($Ui.settingsList.ItemsSource) | Where-Object Key -EQ 'Password.Kind'
                 $Ui.valueComboBox.SelectedItem = 'Passphrase'
@@ -3488,7 +3488,7 @@ InModuleScope -ModuleName HMAD {
             @{ Case = 'the only role and the only DHCP server'; Content = "@{ Delegation = @{ Roles = @(@{ Name = 'Printers'; Tasks = @('ReadUsers') }) }; Dhcp = @{ Servers = @(@{ Name = 'kea1'; Kind = 'Kea'; Uri = 'http://dhcp1.contoso.com:8000/' }) } }"; Expected = 'Printers|kea1' }
             @{ Case = 'the empty lists of roles and of DHCP servers'; Content = '@{ Delegation = @{ Roles = @() }; Dhcp = @{ Servers = @() } }'; Expected = '|' }
         ) {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.WriteConfigurationFile([System.Text.Encoding]::UTF8.GetBytes($Content))
             Start-PSGPOConfigurationConsole -Directory $Directory -OnShown {
                 param($Ui)
@@ -3506,12 +3506,12 @@ InModuleScope -ModuleName HMAD {
             , $Saved.Delegation.Roles | Should -BeOfType [array]
             , $Saved.Dhcp.Servers | Should -BeOfType [array]
             "$($Saved.Delegation.Roles.Name)|$($Saved.Dhcp.Servers.Name)" | Should -Be $Expected
-            New-PSGPODelegationRole -Directory $Directory -Name 'Another' -Task ReadUsers -Confirm:$false
-            @(Get-PSGPODelegationRole -Directory $Directory).Count | Should -Be $(if ($Expected -eq '|') { 1 } else { 2 })
+            New-HMADDelegationRole -Directory $Directory -Name 'Another' -Task ReadUsers -Confirm:$false
+            @(Get-HMADDelegationRole -Directory $Directory).Count | Should -Be $(if ($Expected -eq '|') { 1 } else { 2 })
         }
 
         It 'Asks once more before closing with changes not saved' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOConfigurationConsole -Directory $Directory -OnShown {
                 param($Ui)
                 $Ui.Window.Close()
@@ -3542,7 +3542,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Speaks French: the descriptions of the settings, the button of the groups' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             try {
                 Start-PSGPOConfigurationConsole -Directory $Directory -Language 'fr-FR' -OnShown {
                     param($Ui)

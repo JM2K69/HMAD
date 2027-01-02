@@ -49,109 +49,109 @@ each with the reason.
 
 | Command | HMAD command behind it | Differences |
 | --- | --- | --- |
-| `Get-ADUser` | `Get-PSGPOObject` | Never returns the computers. In a filter, `LockedOut` is read from lockoutTime, which stays until the next logon: `Search-ADAccount -LockedOut` gives the accounts locked out now. `AccountExpirationDate -notlike "*"` finds the accounts that never expire; Microsoft's module may find none. |
-| `New-ADUser` | `New-PSGPOUser` | When an attribute or the password is refused, nothing is left behind; Microsoft's module leaves a disabled user. An enabled user without a password is refused, unless `-PasswordNotRequired $true`. |
-| `Set-ADUser` | `Set-PSGPOObject` | An empty value of a parameter empties its attribute. |
-| `Remove-ADUser` | `Remove-PSGPOObject` | None known. |
-| `Get-ADGroup` | `Get-PSGPOObject` | `-ShowMemberTimeToLive` is an error: the temporary members are not read. |
-| `New-ADGroup` | `New-PSGPOGroup` | When an attribute is refused, the group is deleted again. |
-| `Set-ADGroup` | `Set-PSGPOObject` | An empty value of a parameter empties its attribute. |
-| `Remove-ADGroup` | `Remove-PSGPOObject` | None known. |
-| `Get-ADComputer` | `Get-PSGPOObject` | The LAPS password is not returned: `Get-PSGPOLapsPassword` reads it and writes it to the audit log. The addresses come from the DNS of this computer. |
-| `New-ADComputer` | `New-PSGPOComputer` | When an attribute is refused, the account is deleted again. |
-| `Set-ADComputer` | `Set-PSGPOObject` | An empty value of a parameter empties its attribute. |
-| `Remove-ADComputer` | `Remove-PSGPOObject` | A computer that holds other objects is refused: `Remove-ADObject -Recursive` deletes them with it. |
-| `Add-ADGroupMember` | `Add-PSGPOGroupMember` | `-MemberTimeToLive` is an error: a temporary member is not written. When one member is not found, none is added. |
-| `Remove-ADGroupMember` | `Remove-PSGPOGroupMember` | When one member is not found, none is removed. |
-| `Get-ADGroupMember` | `Get-PSGPOObjectProperty` | A member of another domain is not returned. A well-known identity (`Authenticated Users`) is returned as its object of the domain, named by its SID. `-Recursive` also gives the accounts whose primary group is a nested group: with Microsoft's module, `Users`, which holds `Domain Users`, has none. |
-| `Get-ADPrincipalGroupMembership` | `Get-PSGPOObjectProperty` | The groups of the domain only. |
-| `Add-ADPrincipalGroupMembership` | `Add-PSGPOGroupMember` | When one group is not found, the account is added to none. |
-| `Remove-ADPrincipalGroupMembership` | `Remove-PSGPOGroupMember` | When one group is not found, the account is removed from none. |
-| `Get-ADAccountAuthorizationGroup` | `Get-PSGPOObject` | A group of another domain, or a well-known identity that is no object of the domain (`Everyone`, `Authenticated Users`), is not returned, nor a group the account is in through one. |
+| `Get-ADUser` | `Get-HMADObject` | Never returns the computers. In a filter, `LockedOut` is read from lockoutTime, which stays until the next logon: `Search-ADAccount -LockedOut` gives the accounts locked out now. `AccountExpirationDate -notlike "*"` finds the accounts that never expire; Microsoft's module may find none. |
+| `New-ADUser` | `New-HMADUser` | When an attribute or the password is refused, nothing is left behind; Microsoft's module leaves a disabled user. An enabled user without a password is refused, unless `-PasswordNotRequired $true`. |
+| `Set-ADUser` | `Set-HMADObject` | An empty value of a parameter empties its attribute. |
+| `Remove-ADUser` | `Remove-HMADObject` | None known. |
+| `Get-ADGroup` | `Get-HMADObject` | `-ShowMemberTimeToLive` is an error: the temporary members are not read. |
+| `New-ADGroup` | `New-HMADGroup` | When an attribute is refused, the group is deleted again. |
+| `Set-ADGroup` | `Set-HMADObject` | An empty value of a parameter empties its attribute. |
+| `Remove-ADGroup` | `Remove-HMADObject` | None known. |
+| `Get-ADComputer` | `Get-HMADObject` | The LAPS password is not returned: `Get-HMADLapsPassword` reads it and writes it to the audit log. The addresses come from the DNS of this computer. |
+| `New-ADComputer` | `New-HMADComputer` | When an attribute is refused, the account is deleted again. |
+| `Set-ADComputer` | `Set-HMADObject` | An empty value of a parameter empties its attribute. |
+| `Remove-ADComputer` | `Remove-HMADObject` | A computer that holds other objects is refused: `Remove-ADObject -Recursive` deletes them with it. |
+| `Add-ADGroupMember` | `Add-HMADGroupMember` | `-MemberTimeToLive` is an error: a temporary member is not written. When one member is not found, none is added. |
+| `Remove-ADGroupMember` | `Remove-HMADGroupMember` | When one member is not found, none is removed. |
+| `Get-ADGroupMember` | `Get-HMADObjectProperty` | A member of another domain is not returned. A well-known identity (`Authenticated Users`) is returned as its object of the domain, named by its SID. `-Recursive` also gives the accounts whose primary group is a nested group: with Microsoft's module, `Users`, which holds `Domain Users`, has none. |
+| `Get-ADPrincipalGroupMembership` | `Get-HMADObjectProperty` | The groups of the domain only. |
+| `Add-ADPrincipalGroupMembership` | `Add-HMADGroupMember` | When one group is not found, the account is added to none. |
+| `Remove-ADPrincipalGroupMembership` | `Remove-HMADGroupMember` | When one group is not found, the account is removed from none. |
+| `Get-ADAccountAuthorizationGroup` | `Get-HMADObject` | A group of another domain, or a well-known identity that is no object of the domain (`Everyone`, `Authenticated Users`), is not returned, nor a group the account is in through one. |
 
 ### Accounts
 
 | Command | HMAD command behind it | Differences |
 | --- | --- | --- |
-| `Enable-ADAccount` | `Enable-PSGPOAccount` | None known. |
-| `Disable-ADAccount` | `Disable-PSGPOAccount` | None known. |
-| `Unlock-ADAccount` | `Unlock-PSGPOAccount` | None known. |
-| `Search-ADAccount` | `Find-PSGPOObject` | `-PasswordExpired` gives the accounts whose property `PasswordExpired` is true, those that must change their password at the next logon too. Microsoft's module may return none of them, while its `Get-ADUser` says they are expired: check what a script does with them. An account that never logged on is inactive. Without `-DateTime` nor `-TimeSpan`, 10 days ahead for `-AccountExpiring`, 15 days back for `-AccountInactive`. |
-| `Set-ADAccountPassword` | `Set-PSGPOAccountPassword` | Never asks for a password: without `-NewPassword`, or without `-Reset` nor `-OldPassword`, it is an error. The password goes over an encrypted connection only. |
-| `Set-ADAccountControl` | `Set-PSGPOObject` | None known. |
-| `Set-ADAccountExpiration` | `Set-PSGPOObject` | None known. |
-| `Clear-ADAccountExpiration` | `Set-PSGPOObject` | None known. |
+| `Enable-ADAccount` | `Enable-HMADAccount` | None known. |
+| `Disable-ADAccount` | `Disable-HMADAccount` | None known. |
+| `Unlock-ADAccount` | `Unlock-HMADAccount` | None known. |
+| `Search-ADAccount` | `Find-HMADObject` | `-PasswordExpired` gives the accounts whose property `PasswordExpired` is true, those that must change their password at the next logon too. Microsoft's module may return none of them, while its `Get-ADUser` says they are expired: check what a script does with them. An account that never logged on is inactive. Without `-DateTime` nor `-TimeSpan`, 10 days ahead for `-AccountExpiring`, 15 days back for `-AccountInactive`. |
+| `Set-ADAccountPassword` | `Set-HMADAccountPassword` | Never asks for a password: without `-NewPassword`, or without `-Reset` nor `-OldPassword`, it is an error. The password goes over an encrypted connection only. |
+| `Set-ADAccountControl` | `Set-HMADObject` | None known. |
+| `Set-ADAccountExpiration` | `Set-HMADObject` | None known. |
+| `Clear-ADAccountExpiration` | `Set-HMADObject` | None known. |
 
 ### Objects and organizational units
 
 | Command | HMAD command behind it | Differences |
 | --- | --- | --- |
-| `Get-ADObject` | `Get-PSGPODirectoryEntry` | `-IncludeDeletedObjects` finds the deleted objects; HMAD does not restore them. |
-| `New-ADObject` | `New-PSGPOContact`, `New-PSGPOUser`, `New-PSGPOGroup`… | A user, a group and a computer get the default values of `New-ADUser`, `New-ADGroup` and `New-ADComputer`. |
-| `Set-ADObject` | `Set-PSGPOObject` | The names, the passwords and the schema are refused. |
-| `Remove-ADObject` | `Remove-PSGPOObject` | `-IncludeDeletedObjects` is an error: an object already deleted is not deleted for good. |
-| `Rename-ADObject` | `Rename-PSGPOObject` | None known. |
-| `Move-ADObject` | `Move-PSGPOObject` | `-TargetServer` is an error: an object stays in its domain. |
-| `Get-ADOrganizationalUnit` | `Get-PSGPODirectory` | None known. |
-| `New-ADOrganizationalUnit` | `New-PSGPOOrganizationalUnit` | Protected from accidental deletion by default, as with Microsoft's module. When an attribute is refused, the unit is deleted again. |
-| `Set-ADOrganizationalUnit` | `Set-PSGPOObject` | An empty value of a parameter empties its attribute. |
-| `Remove-ADOrganizationalUnit` | `Remove-PSGPOObject` | None known. |
+| `Get-ADObject` | `Get-HMADDirectoryEntry` | `-IncludeDeletedObjects` finds the deleted objects; HMAD does not restore them. |
+| `New-ADObject` | `New-HMADContact`, `New-HMADUser`, `New-HMADGroup`… | A user, a group and a computer get the default values of `New-ADUser`, `New-ADGroup` and `New-ADComputer`. |
+| `Set-ADObject` | `Set-HMADObject` | The names, the passwords and the schema are refused. |
+| `Remove-ADObject` | `Remove-HMADObject` | `-IncludeDeletedObjects` is an error: an object already deleted is not deleted for good. |
+| `Rename-ADObject` | `Rename-HMADObject` | None known. |
+| `Move-ADObject` | `Move-HMADObject` | `-TargetServer` is an error: an object stays in its domain. |
+| `Get-ADOrganizationalUnit` | `Get-HMADDirectory` | None known. |
+| `New-ADOrganizationalUnit` | `New-HMADOrganizationalUnit` | Protected from accidental deletion by default, as with Microsoft's module. When an attribute is refused, the unit is deleted again. |
+| `Set-ADOrganizationalUnit` | `Set-HMADObject` | An empty value of a parameter empties its attribute. |
+| `Remove-ADOrganizationalUnit` | `Remove-HMADObject` | None known. |
 
 ### Domain, forest and domain controllers
 
 | Command | HMAD command behind it | Differences |
 | --- | --- | --- |
-| `Get-ADRootDSE` | `Get-PSGPODirectory` | The functional levels are texts. `supportedControl` and `supportedCapabilities` have the OIDs without their names. |
-| `Get-ADDomain` | `Get-PSGPODirectory` | `-Current` gives the domain HMAD works with, for the computer and for the user alike. `DomainMode` is a text. |
-| `Get-ADForest` | `Get-PSGPOReplicationSite` | Same for `-Current`. `ForestMode` is a text. `CrossForestReferences` is always empty. |
-| `Get-ADDomainController` | `Get-PSGPOReplicationServer` | `-Discover` chooses among the domain controllers of the directory without asking them whether they answer; `-Service ADWS` is not checked. `-Server` and `-Credential` are accepted with `-Discover` too. |
-| `Move-ADDirectoryServer` | `Move-PSGPOReplicationServer` | Does nothing when the server is in the site already. |
-| `Get-ADDomainControllerPasswordReplicationPolicy` | `Get-PSGPOObject` | A writable domain controller is an error. `-Allowed` is the default. |
-| `Get-ADOptionalFeature` | `Get-PSGPOObject` | None known. |
-| `Get-ADTrust` | `Get-PSGPOObject` | Read from the directory; the trust is not tested. |
-| `Get-ADServiceAccount` | `Get-PSGPOObject` | Never the password of a group managed service account. |
-| `Get-ADComputerServiceAccount` | `Get-PSGPOObject` | The standalone accounts, linked to the computer. The group managed ones are not linked to a computer. |
+| `Get-ADRootDSE` | `Get-HMADDirectory` | The functional levels are texts. `supportedControl` and `supportedCapabilities` have the OIDs without their names. |
+| `Get-ADDomain` | `Get-HMADDirectory` | `-Current` gives the domain HMAD works with, for the computer and for the user alike. `DomainMode` is a text. |
+| `Get-ADForest` | `Get-HMADReplicationSite` | Same for `-Current`. `ForestMode` is a text. `CrossForestReferences` is always empty. |
+| `Get-ADDomainController` | `Get-HMADReplicationServer` | `-Discover` chooses among the domain controllers of the directory without asking them whether they answer; `-Service ADWS` is not checked. `-Server` and `-Credential` are accepted with `-Discover` too. |
+| `Move-ADDirectoryServer` | `Move-HMADReplicationServer` | Does nothing when the server is in the site already. |
+| `Get-ADDomainControllerPasswordReplicationPolicy` | `Get-HMADObject` | A writable domain controller is an error. `-Allowed` is the default. |
+| `Get-ADOptionalFeature` | `Get-HMADObject` | None known. |
+| `Get-ADTrust` | `Get-HMADObject` | Read from the directory; the trust is not tested. |
+| `Get-ADServiceAccount` | `Get-HMADObject` | Never the password of a group managed service account. |
+| `Get-ADComputerServiceAccount` | `Get-HMADObject` | The standalone accounts, linked to the computer. The group managed ones are not linked to a computer. |
 
 ### Password policies
 
 | Command | HMAD command behind it | Differences |
 | --- | --- | --- |
-| `Get-ADDefaultDomainPasswordPolicy` | `Get-PSGPODefaultPasswordPolicy` | Read from the head of the domain. `-Current` gives the domain HMAD works with. |
-| `Set-ADDefaultDomainPasswordPolicy` | `Set-PSGPOObject` | The settings are checked together first. See [below](#the-password-policy-of-the-domain) for what a group policy does with them. |
-| `Get-ADFineGrainedPasswordPolicy` | `Get-PSGPOFineGrainedPasswordPolicy` | An account that may not read the policies gets nothing, and no error. |
-| `New-ADFineGrainedPasswordPolicy` | `New-PSGPOFineGrainedPasswordPolicy` | `ReversibleEncryptionEnabled` is false when it is not given; give it in a script that must do the same with both modules. The settings are checked together first. |
-| `Set-ADFineGrainedPasswordPolicy` | `Set-PSGPOFineGrainedPasswordPolicy` | The settings are checked together first. |
-| `Remove-ADFineGrainedPasswordPolicy` | `Remove-PSGPOFineGrainedPasswordPolicy` | None known. |
-| `Get-ADFineGrainedPasswordPolicySubject` | `Get-PSGPOFineGrainedPasswordPolicy` | None known. |
-| `Add-ADFineGrainedPasswordPolicySubject` | `Add-PSGPOFineGrainedPasswordPolicySubject` | A computer is refused. HMAD warns about a group whose members do not get the policy. |
-| `Remove-ADFineGrainedPasswordPolicySubject` | `Remove-PSGPOFineGrainedPasswordPolicySubject` | None known. |
-| `Get-ADUserResultantPasswordPolicy` | `Get-PSGPOResultantPasswordPolicy` | None known. |
+| `Get-ADDefaultDomainPasswordPolicy` | `Get-HMADDefaultPasswordPolicy` | Read from the head of the domain. `-Current` gives the domain HMAD works with. |
+| `Set-ADDefaultDomainPasswordPolicy` | `Set-HMADObject` | The settings are checked together first. See [below](#the-password-policy-of-the-domain) for what a group policy does with them. |
+| `Get-ADFineGrainedPasswordPolicy` | `Get-HMADFineGrainedPasswordPolicy` | An account that may not read the policies gets nothing, and no error. |
+| `New-ADFineGrainedPasswordPolicy` | `New-HMADFineGrainedPasswordPolicy` | `ReversibleEncryptionEnabled` is false when it is not given; give it in a script that must do the same with both modules. The settings are checked together first. |
+| `Set-ADFineGrainedPasswordPolicy` | `Set-HMADFineGrainedPasswordPolicy` | The settings are checked together first. |
+| `Remove-ADFineGrainedPasswordPolicy` | `Remove-HMADFineGrainedPasswordPolicy` | None known. |
+| `Get-ADFineGrainedPasswordPolicySubject` | `Get-HMADFineGrainedPasswordPolicy` | None known. |
+| `Add-ADFineGrainedPasswordPolicySubject` | `Add-HMADFineGrainedPasswordPolicySubject` | A computer is refused. HMAD warns about a group whose members do not get the policy. |
+| `Remove-ADFineGrainedPasswordPolicySubject` | `Remove-HMADFineGrainedPasswordPolicySubject` | None known. |
+| `Get-ADUserResultantPasswordPolicy` | `Get-HMADResultantPasswordPolicy` | None known. |
 
 ### Sites and replication
 
 | Command | HMAD command behind it | Differences |
 | --- | --- | --- |
-| `Get-ADReplicationSite` | `Get-PSGPOReplicationSite` | Without a parameter, the site of the subnet of this computer, else that of the domain controller. Outside Windows, the schedule is the one of HMAD. |
-| `New-ADReplicationSite` | `New-PSGPOReplicationSite` | When a step is refused, those before it are undone. |
-| `Set-ADReplicationSite` | `Set-PSGPOReplicationSite` | The KCC of Samba reads some of the options only. When a step is refused, those before it are undone. |
-| `Remove-ADReplicationSite` | `Remove-PSGPOReplicationSite` | A site that has domain controllers is refused, and so is the last one. The site is taken out of its site links and its subnets first. |
-| `Get-ADReplicationSubnet` | `Get-PSGPOReplicationSubnet` | None known. |
-| `New-ADReplicationSubnet` | `New-PSGPOReplicationSubnet` | An address that is not the one of its network is refused before it is sent. |
-| `Set-ADReplicationSubnet` | `Set-PSGPOReplicationSubnet` | None known. |
-| `Remove-ADReplicationSubnet` | `Remove-PSGPOReplicationSubnet` | None known. |
-| `Get-ADReplicationSiteLink` | `Get-PSGPOReplicationSiteLink` | Outside Windows, the schedule is the one of HMAD. |
-| `New-ADReplicationSiteLink` | `New-PSGPOReplicationSiteLink` | A link of one site is accepted; a link without a site is refused. |
-| `Set-ADReplicationSiteLink` | `Set-PSGPOReplicationSiteLink` | A link of one site is accepted; a link without a site is refused. |
-| `Remove-ADReplicationSiteLink` | `Remove-PSGPOReplicationSiteLink` | The link is taken out of its bridges first. |
-| `Get-ADReplicationSiteLinkBridge` | `Get-PSGPOReplicationSiteLinkBridge` | None known. |
-| `New-ADReplicationSiteLinkBridge` | `New-PSGPOReplicationSiteLinkBridge` | None known. |
-| `Set-ADReplicationSiteLinkBridge` | `Set-PSGPOReplicationSiteLinkBridge` | None known. |
-| `Remove-ADReplicationSiteLinkBridge` | `Remove-PSGPOReplicationSiteLinkBridge` | None known. |
-| `Get-ADReplicationConnection` | `Get-PSGPOReplicationConnection` | Outside Windows, the schedule is the one of HMAD. |
-| `Set-ADReplicationConnection` | `Set-PSGPOReplicationConnection` | A connection of the KCC becomes one made by hand. Microsoft has no command to make or to delete one: `New-PSGPOReplicationConnection` and `Remove-PSGPOReplicationConnection` do. |
-| `Get-ADReplicationPartnerMetadata` | `Get-PSGPOReplicationConnection` | Read from the attributes repsFrom and repsTo of each domain controller, with the rights of an administrator. `IntersiteTransport` is not given, and `Writable` is false on a Samba domain controller. |
-| `Get-ADReplicationUpToDatenessVectorTable` | `Get-PSGPOReplicationServer` | Read from the attribute replUpToDateVector, with the rights of an administrator. The former domain controllers are in it, without a partner. |
-| `Sync-ADObject` | `Sync-PSGPOReplication` | A domain controller of Samba replicates the whole naming context of the object, not the object alone. `-PasswordOnly` is an error there, and Linux needs python3-samba to ask it. |
+| `Get-ADReplicationSite` | `Get-HMADReplicationSite` | Without a parameter, the site of the subnet of this computer, else that of the domain controller. Outside Windows, the schedule is the one of HMAD. |
+| `New-ADReplicationSite` | `New-HMADReplicationSite` | When a step is refused, those before it are undone. |
+| `Set-ADReplicationSite` | `Set-HMADReplicationSite` | The KCC of Samba reads some of the options only. When a step is refused, those before it are undone. |
+| `Remove-ADReplicationSite` | `Remove-HMADReplicationSite` | A site that has domain controllers is refused, and so is the last one. The site is taken out of its site links and its subnets first. |
+| `Get-ADReplicationSubnet` | `Get-HMADReplicationSubnet` | None known. |
+| `New-ADReplicationSubnet` | `New-HMADReplicationSubnet` | An address that is not the one of its network is refused before it is sent. |
+| `Set-ADReplicationSubnet` | `Set-HMADReplicationSubnet` | None known. |
+| `Remove-ADReplicationSubnet` | `Remove-HMADReplicationSubnet` | None known. |
+| `Get-ADReplicationSiteLink` | `Get-HMADReplicationSiteLink` | Outside Windows, the schedule is the one of HMAD. |
+| `New-ADReplicationSiteLink` | `New-HMADReplicationSiteLink` | A link of one site is accepted; a link without a site is refused. |
+| `Set-ADReplicationSiteLink` | `Set-HMADReplicationSiteLink` | A link of one site is accepted; a link without a site is refused. |
+| `Remove-ADReplicationSiteLink` | `Remove-HMADReplicationSiteLink` | The link is taken out of its bridges first. |
+| `Get-ADReplicationSiteLinkBridge` | `Get-HMADReplicationSiteLinkBridge` | None known. |
+| `New-ADReplicationSiteLinkBridge` | `New-HMADReplicationSiteLinkBridge` | None known. |
+| `Set-ADReplicationSiteLinkBridge` | `Set-HMADReplicationSiteLinkBridge` | None known. |
+| `Remove-ADReplicationSiteLinkBridge` | `Remove-HMADReplicationSiteLinkBridge` | None known. |
+| `Get-ADReplicationConnection` | `Get-HMADReplicationConnection` | Outside Windows, the schedule is the one of HMAD. |
+| `Set-ADReplicationConnection` | `Set-HMADReplicationConnection` | A connection of the KCC becomes one made by hand. Microsoft has no command to make or to delete one: `New-HMADReplicationConnection` and `Remove-HMADReplicationConnection` do. |
+| `Get-ADReplicationPartnerMetadata` | `Get-HMADReplicationConnection` | Read from the attributes repsFrom and repsTo of each domain controller, with the rights of an administrator. `IntersiteTransport` is not given, and `Writable` is false on a Samba domain controller. |
+| `Get-ADReplicationUpToDatenessVectorTable` | `Get-HMADReplicationServer` | Read from the attribute replUpToDateVector, with the rights of an administrator. The former domain controllers are in it, without a partner. |
+| `Sync-ADObject` | `Sync-HMADReplication` | A domain controller of Samba replicates the whole naming context of the object, not the object alone. `-PasswordOnly` is an error there, and Linux needs python3-samba to ask it. |
 
 ## The password policy of the domain
 

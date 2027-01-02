@@ -2,7 +2,7 @@
 
 # The comment of a GPO, as GPMC keeps it (GPO.cmt at the root of its folder, UTF-16 with a byte
 # order mark): its text whatever the encoding of the file, written without changing the version
-# of the GPO, by Set-PSGPO and New-PSGPO, and in the report. The file in a real SYSVOL is tested in
+# of the GPO, by Set-HMADGpo and New-HMADGpo, and in the report. The file in a real SYSVOL is tested in
 # PSGPOTools.Ldap.tests.ps1.
 BeforeDiscovery {
     $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
@@ -38,7 +38,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Comment of a GPO in a directory' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Gpo = @($Directory.Gpos | Where-Object CanEdit)[0]
         }
 
@@ -66,33 +66,33 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Commands' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.IsReadOnly = $false
             $Gpo = @($Directory.Gpos | Where-Object CanEdit)[0]
         }
 
-        It 'Set-PSGPO -Comment sets it, and an empty text removes it' {
-            $Result = Set-PSGPO -Directory $Directory -Name $Gpo.DisplayName -Comment 'CHG-2041' -Confirm:$false
+        It 'Set-HMADGpo -Comment sets it, and an empty text removes it' {
+            $Result = Set-HMADGpo -Directory $Directory -Name $Gpo.DisplayName -Comment 'CHG-2041' -Confirm:$false
             $Result | Should -Be $Gpo
             $Directory.ReadGpoComment($Gpo) | Should -BeExactly 'CHG-2041'
-            Set-PSGPO -Directory $Directory -Name $Gpo.DisplayName -Comment '' -Confirm:$false | Out-Null
+            Set-HMADGpo -Directory $Directory -Name $Gpo.DisplayName -Comment '' -Confirm:$false | Out-Null
             $Directory.ReadGpoComment($Gpo) | Should -BeExactly ''
         }
 
-        It 'Set-PSGPO -Comment changes nothing with -WhatIf, and says what it would do' {
-            Set-PSGPO -Directory $Directory -Name $Gpo.DisplayName -Comment 'never' -WhatIf 6>$null | Should -BeNullOrEmpty
+        It 'Set-HMADGpo -Comment changes nothing with -WhatIf, and says what it would do' {
+            Set-HMADGpo -Directory $Directory -Name $Gpo.DisplayName -Comment 'never' -WhatIf 6>$null | Should -BeNullOrEmpty
             $Directory.ReadGpoComment($Gpo) | Should -BeExactly ''
         }
 
-        It 'New-PSGPO -Comment creates the GPO with its comment' {
-            $New = New-PSGPO -Directory $Directory -Name 'C - Kiosks - Halls' -Comment "Kiosks of the halls`nOwner: workplace" -Confirm:$false
+        It 'New-HMADGpo -Comment creates the GPO with its comment' {
+            $New = New-HMADGpo -Directory $Directory -Name 'C - Kiosks - Halls' -Comment "Kiosks of the halls`nOwner: workplace" -Confirm:$false
             $Directory.ReadGpoComment($New) | Should -BeExactly "Kiosks of the halls`r`nOwner: workplace"
         }
     }
 
     Describe 'Report of a GPO' {
         It 'Has its comment, the lines kept in the HTML page' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Gpo = @($Directory.Gpos | Where-Object CanEdit)[0]
             $Directory.WriteGpoComment($Gpo, "CHG-2041 <kiosks>`nOwner: workplace")
             $Data = Get-PSGPOReportData -Directory $Directory -Gpo $Gpo
@@ -101,7 +101,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Has no comment row without a comment' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Gpo = @($Directory.Gpos | Where-Object CanEdit)[0]
             (Get-PSGPOReportData -Directory $Directory -Gpo $Gpo).Comment | Should -BeExactly ''
             ConvertTo-PSGPOReportHtml -Report (Get-PSGPOReportData -Directory $Directory -Gpo $Gpo) | Should -Not -BeLike '*<td>Comment</td>*'

@@ -9,7 +9,7 @@
       time the console writes there.
     - The log of the system (Log.SystemLog), for a SIEM: each change of the audit log and each error
       of the technical log, in the Windows event log (Application, source HMAD: an event ID per
-      action, Register-PSGPOEventSource once per computer) or in syslog/journald (logger, tag hmad).
+      action, Register-HMADEventSource once per computer) or in syslog/journald (logger, tag hmad).
 
     Writing a log never stops the console: a log that cannot be written is left aside.
 #>
@@ -128,7 +128,7 @@ function Write-PSGPOLogEntry {
 
 # The source the events of the Windows event log are written with: HMAD, or HGPM on a computer where
 # only the source of the module up to 0.5.2 (named HGPM) is registered, so that nothing is lost until
-# an administrator runs Register-PSGPOEventSource there. $null: neither is registered.
+# an administrator runs Register-HMADEventSource there. $null: neither is registered.
 function Get-PSGPOEventSourceName {
     [CmdletBinding()]
     [OutputType([string])]
@@ -171,7 +171,7 @@ function Write-PSGPOSystemLog {
             } catch {
                 # Not registered: only an administrator creates the source.
                 $script:PSGPOLogState.EventSourceMissing = $true
-                Write-PSGPOLogEntry -Level Information -Source 'Event log' -Message 'The event source HMAD is not registered on this computer: nothing goes to the event log until an administrator runs Register-PSGPOEventSource.' -Detail @{ Error = $_.Exception.GetBaseException().Message }
+                Write-PSGPOLogEntry -Level Information -Source 'Event log' -Message 'The event source HMAD is not registered on this computer: nothing goes to the event log until an administrator runs Register-HMADEventSource.' -Detail @{ Error = $_.Exception.GetBaseException().Message }
             }
             return
         }

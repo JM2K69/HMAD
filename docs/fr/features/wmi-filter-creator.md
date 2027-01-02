@@ -44,9 +44,9 @@ filtre** (ou un double-clic) l'ajoute ; la première requête ajoutée nomme un 
 Les mêmes requêtes sont une commande, pour les scripts :
 
 ```powershell
-Get-PSGPOWmiQueryTemplate | Format-Table Category, Id, Query
-$Query = Get-PSGPOWmiQueryTemplate -Id Memory -Value @{ Memory = 16 }
-New-PSGPOWmiFilter -Name '16 Go' -Query $Query.Query -Namespace $Query.Namespace
+Get-HMADWmiQueryTemplate | Format-Table Category, Id, Query
+$Query = Get-HMADWmiQueryTemplate -Id Memory -Value @{ Memory = 16 }
+New-HMADWmiFilter -Name '16 Go' -Query $Query.Query -Namespace $Query.Namespace
 ```
 
 ## Générateur de requête
@@ -78,13 +78,13 @@ chose) ou Fausse (elle ne renvoie rien, ou échoue : une classe ou un espace de 
 l'ordinateur n'a pas), et le filtre est Vrai si chaque requête l'est. Les classes du TPM et de
 BitLocker demandent une session élevée, puisque le système évalue les GPO.
 
-`Test-PSGPOWmiFilter` fait de même en ligne de commande, sur cet ordinateur ou un autre (CIM,
+`Test-HMADWmiFilter` fait de même en ligne de commande, sur cet ordinateur ou un autre (CIM,
 WinRM) :
 
 ```powershell
-Test-PSGPOWmiFilter -Query 'SELECT * FROM Win32_OperatingSystem WHERE ProductType = 1'
-Get-PSGPOWmiFilter -Name 'Windows 11' | Test-PSGPOWmiFilter -ComputerName PC042
-Test-PSGPOWmiFilter -Path C:\Exports\Workstations.mof
+Test-HMADWmiFilter -Query 'SELECT * FROM Win32_OperatingSystem WHERE ProductType = 1'
+Get-HMADWmiFilter -Name 'Windows 11' | Test-HMADWmiFilter -ComputerName PC042
+Test-HMADWmiFilter -Path C:\Exports\Workstations.mof
 ```
 
 ## Exporter, ouvrir, créer
@@ -92,18 +92,18 @@ Test-PSGPOWmiFilter -Path C:\Exports\Workstations.mof
 - **Exporter en .mof** écrit le filtre au format de la GPMC (UTF-16, `MSFT_SomFilter`), par défaut
   dans le dossier Documents, au nom du filtre ; un fichier existant est remplacé après
   confirmation. **Importer...** sur *Filtres WMI* le crée dans un domaine, dans la GPMC comme dans
-  HMAD (`Import-PSGPOWmiFilter`).
+  HMAD (`Import-HMADWmiFilter`).
 - **Ouvrir un .mof...** ouvre un filtre exporté par la GPMC ou HMAD, pour le modifier ou partir de
   lui.
 - **Créer dans le domaine** crée le filtre comme *Nouveau...* sur *Filtres WMI*, avec les droits du
   compte (`-Server`, `-Credential`, sinon le domaine de l'ordinateur, lu à la première création).
   Liez-lui ensuite une GPO dans Gestion de stratégie de groupe.
 
-`Export-PSGPOWmiFilter -InputObject` exporte un filtre écrit sans domaine :
+`Export-HMADWmiFilter -InputObject` exporte un filtre écrit sans domaine :
 
 ```powershell
-$Queries = Get-PSGPOWmiQueryTemplate -Id Laptops, Windows11
-[pscustomobject]@{ Name = 'Portables Windows 11'; Queries = $Queries } | Export-PSGPOWmiFilter -Path C:\Exports
+$Queries = Get-HMADWmiQueryTemplate -Id Laptops, Windows11
+[pscustomobject]@{ Name = 'Portables Windows 11'; Queries = $Queries } | Export-HMADWmiFilter -Path C:\Exports
 ```
 
 ## Bonnes pratiques

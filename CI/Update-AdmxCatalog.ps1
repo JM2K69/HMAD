@@ -3,7 +3,7 @@
     .SYNOPSIS
         Pins the package of Microsoft that holds the ADMX files of Windows, and its files, in HMAD/Resources/PolicyDefinitions.json.
     .DESCRIPTION
-        Install-PSGPOAdmx installs only the package this catalog pins (its address, size and
+        Install-HMADAdmx installs only the package this catalog pins (its address, size and
         SHA-256) and, from it, only the files pinned: for each set (the .admx files, then each
         language folder of .adml files) its number of files and a SHA-256 of their names and
         contents. Run it for a new package of Microsoft (Administrative Templates (.admx) for

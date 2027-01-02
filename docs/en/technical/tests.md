@@ -44,12 +44,12 @@ the files that open the windows, `-Suite Commands` all the others.
 | `PSGPOTools.WindowCode.tests.ps1` | the code of the GPO console read as a syntax tree: each variable it reads is assigned or a control of its XAML |
 | `PSGPOTools.Health.tests.ps1` | the health of the GPOs and their replication between domain controllers (three simulated) |
 | `PSGPOTools.Posture.tests.ps1` | the security posture: the rights too wide in the directory and in SYSVOL, the Tier 0 and its groups, the findings to the log of the system |
-| `PSGPOTools.Inheritance.tests.ps1` | the links of a domain or an OU by link order, and the GPOs that apply there by precedence (`Get-PSGPOInheritance`) |
+| `PSGPOTools.Inheritance.tests.ps1` | the links of a domain or an OU by link order, and the GPOs that apply there by precedence (`Get-HMADInheritance`) |
 | `PSGPOTools.AvaloniaInstall.tests.ps1` | the Avalonia runtime: its pinned packages and files, where they come from, the checks before it is loaded |
 | `PSGPOTools.WellKnownSid.tests.ps1` | the well-known accounts: their table, the names typed in English or French, the suggestions while typing and the completion of the commands |
 | `PSGPOTools.Release.tests.ps1` | the build reproducible, the package of a release (SHA256SUMS, signature, catalog), the rules of the workflows |
 | `PSGPOTools.Public.tests.ps1` | the commands exported |
-| `PSGPOTools.Update.tests.ps1` | the versions of HMAD and `Test-PSGPOUpdate` (the Gallery mocked) |
+| `PSGPOTools.Update.tests.ps1` | the versions of HMAD and `Test-HMADUpdate` (the Gallery mocked) |
 
 ## Against a domain controller
 
@@ -139,8 +139,8 @@ are those of the help.
 
 The repository keeps no file of Microsoft. The tests read the ADMX files of Windows from
 `sources/PolicyDefinitions`, which is not in Git: `CI/Get-AdmxSource.ps1` installs them there with
-`Install-PSGPOAdmx -AllLanguages`, from the package of Microsoft the module pins, kept in
-`sources/package` (the CI caches it). `Install-PSGPOAdmx` installs only the package that
+`Install-HMADAdmx -AllLanguages`, from the package of Microsoft the module pins, kept in
+`sources/package` (the CI caches it). `Install-HMADAdmx` installs only the package that
 `HMAD/Resources/PolicyDefinitions.json` pins (its address, size and SHA-256), and from it only the
 files pinned (each set, the `.admx` files and each language: its number of files and a SHA-256, the
 case of the names aside). For a new package of Microsoft, `CI/Update-AdmxCatalog.ps1 -MsiPath`

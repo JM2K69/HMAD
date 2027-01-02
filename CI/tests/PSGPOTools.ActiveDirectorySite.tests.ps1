@@ -44,7 +44,7 @@ InModuleScope -ModuleName HMAD {
             $Fake = New-TestLdapServer
             Add-TestLdapForest $Fake
             $Ldap = Get-TestLdapDirectory $Fake
-            Mock Get-PSGPODirectory { $Ldap }
+            Mock Get-HMADDirectory { $Ldap }
             Mock New-PSGPODirectoryConnection { New-TestLdapConnection $Fake }
         }
         AfterAll { Clear-PSGPOActiveDirectoryCache }
@@ -258,7 +258,7 @@ InModuleScope -ModuleName HMAD {
             }
 
             It 'Goes on with the others when one domain controller of several does not answer' {
-                Mock Get-PSGPODirectory { if ("$Server" -like 'dc2*') { throw 'No answer.' }; $Ldap }
+                Mock Get-HMADDirectory { if ("$Server" -like 'dc2*') { throw 'No answer.' }; $Ldap }
                 $Found = @(Get-ADReplicationPartnerMetadata -Target dc1.hardenbox.labo, dc2.hardenbox.labo -ErrorAction Continue -ErrorVariable Problem 2>$null)
                 $Found.Count | Should -Be 1
                 @($Problem).Count | Should -BeGreaterOrEqual 1
@@ -295,8 +295,8 @@ InModuleScope -ModuleName HMAD {
 
         Context 'In memory' {
             BeforeEach {
-                $Sample = Import-PSGPODirectory -Path $SamplePath
-                Mock Get-PSGPODirectory { $Sample }
+                $Sample = Import-HMADDirectory -Path $SamplePath
+                Mock Get-HMADDirectory { $Sample }
                 Clear-PSGPOActiveDirectoryCache
             }
 
@@ -323,7 +323,7 @@ InModuleScope -ModuleName HMAD {
 
         Context 'What HMAD was given for these commands' {
             It 'Keeps the rule of two sites in the commands of HMAD' {
-                $Topology = (Import-PSGPODirectory -Path $SamplePath).ReadReplicationTopology()
+                $Topology = (Import-HMADDirectory -Path $SamplePath).ReadReplicationTopology()
                 { Resolve-PSGPOSiteLinkSite -Topology $Topology -Site 'Paris' } | Should -Throw '*two sites*'
                 @(Resolve-PSGPOSiteLinkSite -Topology $Topology -Site 'Paris' -Minimum 1).Count | Should -Be 1
             }

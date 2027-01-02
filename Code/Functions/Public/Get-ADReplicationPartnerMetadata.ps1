@@ -65,7 +65,7 @@ function Get-ADReplicationPartnerMetadata {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-adreplicationpartnermetadata/
 
     .LINK
-        Get-PSGPOReplicationConnection
+        Get-HMADReplicationConnection
 
     .LINK
         Get-ADReplicationUpToDatenessVectorTable

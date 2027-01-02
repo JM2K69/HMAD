@@ -21,13 +21,13 @@
 function Start-PSGPOPasswordPolicyWindow {
     [CmdletBinding()]
     param(
-        # The domain (Get-PSGPODirectory, Import-PSGPODirectory); $null when it could not be read.
+        # The domain (Get-HMADDirectory, Import-HMADDirectory); $null when it could not be read.
         [AllowNull()] [GPOToolsDirectory]$Directory,
 
         # Why the domain could not be read.
         [string]$DirectoryError,
 
-        # Parameters of Get-PSGPODirectory (Server, Credential, UseSsl): what Refresh reads again
+        # Parameters of Get-HMADDirectory (Server, Credential, UseSsl): what Refresh reads again
         # when the domain could not be read.
         [hashtable]$DomainParameters = @{},
 
@@ -255,7 +255,7 @@ function Start-PSGPOPasswordPolicyWindow {
                 foreach ($name in $pso.DomainParameters.Keys) { $read[$name] = $pso.DomainParameters[$name] }
             }
             try {
-                $pso.Directory = Get-PSGPODirectory @read -SkipGpo -ErrorAction Stop -WarningAction SilentlyContinue
+                $pso.Directory = Get-HMADDirectory @read -SkipGpo -ErrorAction Stop -WarningAction SilentlyContinue
                 $pso.DirectoryError = $null
                 Use-PSGPODomainConfiguration -Directory $pso.Directory
             } catch {

@@ -27,11 +27,11 @@ Function Get-GPResultantSetOfPolicy {
     .EXAMPLE
         Get-GPResultantSetOfPolicy -ReportType Xml -Path ./rsop.xml -User 'CONTOSO\anna'
 
-        Get-PSGPOResult -Path ./rsop.xml reads this file.
+        Get-HMADResult -Path ./rsop.xml reads this file.
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/get-gpresultantsetofpolicy/
     .LINK
-        Get-PSGPOResult
+        Get-HMADResult
     #>
     [CmdletBinding(PositionalBinding = $false)]
     [OutputType('PSGPOGpoResult')]
@@ -72,7 +72,7 @@ Function Get-GPResultantSetOfPolicy {
                 $read = @{ Scope = $scope }
                 if ($User) { $read.User = $User }
                 try {
-                    $result = Get-PSGPOResult @read
+                    $result = Get-HMADResult @read
                 } catch {
                     # The -Path the message of HMAD speaks of is not the one of this command.
                     if ($_.Exception.Message -match 'run it as root') { throw 'samba-gpupdate reads the policy with the account of this computer: run the command as root (sudo pwsh).' }

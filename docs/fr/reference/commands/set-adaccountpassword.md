@@ -126,6 +126,6 @@ Changes a password from the old one.
 
 ## Voir aussi
 
-- [Set-PSGPOAccountPassword](set-psgpoaccountpassword.md)
+- [Set-HMADAccountPassword](set-hmadaccountpassword.md)
 - [Unlock-ADAccount](unlock-adaccount.md)
 - [Toutes les commandes](../commands.md)

@@ -83,6 +83,6 @@ The one of each domain of the forest.
 
 ## Related
 
-- [Get-PSGPODefaultPasswordPolicy](get-psgpodefaultpasswordpolicy.md)
+- [Get-HMADDefaultPasswordPolicy](get-hmaddefaultpasswordpolicy.md)
 - [Set-ADDefaultDomainPasswordPolicy](set-addefaultdomainpasswordpolicy.md)
 - [All the commands](../commands.md)

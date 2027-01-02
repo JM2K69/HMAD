@@ -129,7 +129,7 @@ garde pas) et quand le mot de passe a été posé.
 - Un mot de passe Windows LAPS chiffré est déchiffré quand le compte fait partie des lecteurs que
   nomme la stratégie de Windows LAPS : sous Windows par le système, sous Linux par HMAD avec la clé
   que donne le contrôleur de domaine
-  ([`Get-PSGPOLapsPassword`](../reference/commands/get-psgpolapspassword.md) dit comment).
+  ([`Get-HMADLapsPassword`](../reference/commands/get-hmadlapspassword.md) dit comment).
   **Historique des mots de passe** liste les mots de passe gardés avant lui, du plus récent au plus
   ancien.
 - **Expirer maintenant** fixe l'expiration du mot de passe à maintenant : l'ordinateur en pose un
@@ -280,7 +280,7 @@ tâches à déléguer :
 OK pose sur le conteneur les entrées de chaque rôle et de chaque tâche pour chaque compte, comme
 l'assistant de Windows les pose, chacune soumise aux add-ons et écrite dans le journal d'audit ; la
 page [Sécurité](#securite) les montre, et
-[`Get-PSGPODelegation`](../reference/commands/get-psgpodelegation.md) indique quelles tâches un
+[`Get-HMADDelegation`](../reference/commands/get-hmaddelegation.md) indique quelles tâches un
 conteneur délègue, et à qui (accordée, ou partielle quand certaines de ses entrées manquent). Un
 rôle, ce sont des tâches et des autorisations propres sous un nom, défini une fois pour le domaine :
 un administrateur du domaine crée, modifie et supprime les rôles par un clic droit sur leur liste ;
@@ -358,10 +358,10 @@ aux groupes choisis dans la fenêtre Sélectionner. Ceux qui sont déjà membres
   **le domaine d'exemple de HMAD** (`hardenbox.labo`), en démonstration : un bandeau le dit. Ses
   modifications sont gardées en mémoire, jamais écrites dans un domaine. `-Directory` affiche un
   domaine déjà lu, ou un domaine lu depuis un fichier
-  ([`Import-PSGPODirectory`](../reference/commands/import-psgpodirectory.md)).
+  ([`Import-HMADDirectory`](../reference/commands/import-hmaddirectory.md)).
 
 ```powershell
-$sample = Import-PSGPODirectory -Path (Join-Path (Split-Path (Get-Module HMAD).Path) 'Samples' 'UsersAndComputers.sample.json')
+$sample = Import-HMADDirectory -Path (Join-Path (Split-Path (Get-Module HMAD).Path) 'Samples' 'UsersAndComputers.sample.json')
 Show-UsersAndComputersAvalonia -Directory $sample -Language fr-FR
 ```
 
@@ -448,20 +448,20 @@ Chaque action de la console est une commande, pour les scripts :
 
 | Console | Commande |
 |---|---|
-| Les objets d'un conteneur, Rechercher | [`Get-PSGPOObject`](../reference/commands/get-psgpoobject.md), [`Find-PSGPOObject`](../reference/commands/find-psgpoobject.md) |
-| Propriétés | [`Get-PSGPOObjectProperty`](../reference/commands/get-psgpoobjectproperty.md) |
-| Nouveau | [`New-PSGPOUser`](../reference/commands/new-psgpouser.md), [`New-PSGPOGroup`](../reference/commands/new-psgpogroup.md), [`New-PSGPOComputer`](../reference/commands/new-psgpocomputer.md), [`New-PSGPOContact`](../reference/commands/new-psgpocontact.md), [`New-PSGPOOrganizationalUnit`](../reference/commands/new-psgpoorganizationalunit.md) |
-| Activer, désactiver le compte ; déverrouiller | [`Enable-PSGPOAccount`](../reference/commands/enable-psgpoaccount.md), [`Disable-PSGPOAccount`](../reference/commands/disable-psgpoaccount.md), [`Unlock-PSGPOAccount`](../reference/commands/unlock-psgpoaccount.md) |
-| Réinitialiser le mot de passe, Générer | [`Set-PSGPOAccountPassword`](../reference/commands/set-psgpoaccountpassword.md), [`New-PSGPOPassword`](../reference/commands/new-psgpopassword.md), [`Get-PSGPOResultantPasswordPolicy`](../reference/commands/get-psgporesultantpasswordpolicy.md) |
-| Déplacer, supprimer, renommer, la protection | [`Move-PSGPOObject`](../reference/commands/move-psgpoobject.md), [`Remove-PSGPOObject`](../reference/commands/remove-psgpoobject.md), [`Rename-PSGPOObject`](../reference/commands/rename-psgpoobject.md), [`Set-PSGPOObject`](../reference/commands/set-psgpoobject.md) |
-| Ajouter à un groupe, Membres, Membre de | [`Add-PSGPOGroupMember`](../reference/commands/add-psgpogroupmember.md), [`Remove-PSGPOGroupMember`](../reference/commands/remove-psgpogroupmember.md) |
-| Délégation de contrôle | [`Get-PSGPODelegationTask`](../reference/commands/get-psgpodelegationtask.md), [`Grant-PSGPODelegation`](../reference/commands/grant-psgpodelegation.md), [`Revoke-PSGPODelegation`](../reference/commands/revoke-psgpodelegation.md), [`Get-PSGPODelegation`](../reference/commands/get-psgpodelegation.md), [`Get-PSGPODelegationRole`](../reference/commands/get-psgpodelegationrole.md), [`Get-PSGPORoleAssignment`](../reference/commands/get-psgporoleassignment.md) |
-| Sécurité | [`Get-PSGPOObjectSecurity`](../reference/commands/get-psgpoobjectsecurity.md), [`Add-PSGPOObjectPermission`](../reference/commands/add-psgpoobjectpermission.md), [`Remove-PSGPOObjectPermission`](../reference/commands/remove-psgpoobjectpermission.md), [`Set-PSGPOObjectOwner`](../reference/commands/set-psgpoobjectowner.md), [`Disable-PSGPOObjectInheritance`](../reference/commands/disable-psgpoobjectinheritance.md), [`Enable-PSGPOObjectInheritance`](../reference/commands/enable-psgpoobjectinheritance.md) |
-| LAPS : Afficher le mot de passe, Expirer maintenant | [`Get-PSGPOLapsPassword`](../reference/commands/get-psgpolapspassword.md), [`Set-PSGPOLapsPasswordExpiration`](../reference/commands/set-psgpolapspasswordexpiration.md) |
+| Les objets d'un conteneur, Rechercher | [`Get-HMADObject`](../reference/commands/get-hmadobject.md), [`Find-HMADObject`](../reference/commands/find-hmadobject.md) |
+| Propriétés | [`Get-HMADObjectProperty`](../reference/commands/get-hmadobjectproperty.md) |
+| Nouveau | [`New-HMADUser`](../reference/commands/new-hmaduser.md), [`New-HMADGroup`](../reference/commands/new-hmadgroup.md), [`New-HMADComputer`](../reference/commands/new-hmadcomputer.md), [`New-HMADContact`](../reference/commands/new-hmadcontact.md), [`New-HMADOrganizationalUnit`](../reference/commands/new-hmadorganizationalunit.md) |
+| Activer, désactiver le compte ; déverrouiller | [`Enable-HMADAccount`](../reference/commands/enable-hmadaccount.md), [`Disable-HMADAccount`](../reference/commands/disable-hmadaccount.md), [`Unlock-HMADAccount`](../reference/commands/unlock-hmadaccount.md) |
+| Réinitialiser le mot de passe, Générer | [`Set-HMADAccountPassword`](../reference/commands/set-hmadaccountpassword.md), [`New-HMADPassword`](../reference/commands/new-hmadpassword.md), [`Get-HMADResultantPasswordPolicy`](../reference/commands/get-hmadresultantpasswordpolicy.md) |
+| Déplacer, supprimer, renommer, la protection | [`Move-HMADObject`](../reference/commands/move-hmadobject.md), [`Remove-HMADObject`](../reference/commands/remove-hmadobject.md), [`Rename-HMADObject`](../reference/commands/rename-hmadobject.md), [`Set-HMADObject`](../reference/commands/set-hmadobject.md) |
+| Ajouter à un groupe, Membres, Membre de | [`Add-HMADGroupMember`](../reference/commands/add-hmadgroupmember.md), [`Remove-HMADGroupMember`](../reference/commands/remove-hmadgroupmember.md) |
+| Délégation de contrôle | [`Get-HMADDelegationTask`](../reference/commands/get-hmaddelegationtask.md), [`Grant-HMADDelegation`](../reference/commands/grant-hmaddelegation.md), [`Revoke-HMADDelegation`](../reference/commands/revoke-hmaddelegation.md), [`Get-HMADDelegation`](../reference/commands/get-hmaddelegation.md), [`Get-HMADDelegationRole`](../reference/commands/get-hmaddelegationrole.md), [`Get-HMADRoleAssignment`](../reference/commands/get-hmadroleassignment.md) |
+| Sécurité | [`Get-HMADObjectSecurity`](../reference/commands/get-hmadobjectsecurity.md), [`Add-HMADObjectPermission`](../reference/commands/add-hmadobjectpermission.md), [`Remove-HMADObjectPermission`](../reference/commands/remove-hmadobjectpermission.md), [`Set-HMADObjectOwner`](../reference/commands/set-hmadobjectowner.md), [`Disable-HMADObjectInheritance`](../reference/commands/disable-hmadobjectinheritance.md), [`Enable-HMADObjectInheritance`](../reference/commands/enable-hmadobjectinheritance.md) |
+| LAPS : Afficher le mot de passe, Expirer maintenant | [`Get-HMADLapsPassword`](../reference/commands/get-hmadlapspassword.md), [`Set-HMADLapsPasswordExpiration`](../reference/commands/set-hmadlapspasswordexpiration.md) |
 
 ```powershell
-$domain = Get-PSGPODirectory -Server dc.hardenbox.labo
-Find-PSGPOObject -Directory $domain -Name 'martin' -Type User | Disable-PSGPOAccount -Directory $domain -WhatIf
-Set-PSGPOAccountPassword -Directory $domain -Identity amartin -Generate -ChangePasswordAtLogon -Unlock
-Add-PSGPOGroupMember -Directory $domain -Identity 'GL-Paris-Share-RW' -Members amartin, bdurand
+$domain = Get-HMADDirectory -Server dc.hardenbox.labo
+Find-HMADObject -Directory $domain -Name 'martin' -Type User | Disable-HMADAccount -Directory $domain -WhatIf
+Set-HMADAccountPassword -Directory $domain -Identity amartin -Generate -ChangePasswordAtLogon -Unlock
+Add-HMADGroupMember -Directory $domain -Identity 'GL-Paris-Share-RW' -Members amartin, bdurand
 ```

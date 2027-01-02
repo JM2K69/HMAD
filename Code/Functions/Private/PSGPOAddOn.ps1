@@ -4,7 +4,7 @@
 
     An add-on is a module named HMAD.<name> whose manifest tags it HMADAddOn
     (PrivateData.PSData.Tags). It requires HMAD (RequiredModules) and, when it is imported,
-    registers itself with Register-PSGPOAddOn, giving the contract of the add-on points it was
+    registers itself with Register-HMADAddOn, giving the contract of the add-on points it was
     built for ($script:PSGPOAddOnContract) and its hooks.
     How it requires HMAD says how both are updated (Get-PSGPOAddOnCoreRequirement):
       a minimum version (ModuleVersion)  it follows the PowerShell Gallery: HMAD offers its
@@ -45,16 +45,16 @@
       ApprovalNote  param($Directory, $Gpo): lines of text the approval form of a pending GPO
                   shows the approver, below what it approves.
       BeforeApproval  param($Directory, $Gpo): called before a pending GPO is approved (the
-                  console and Approve-PSGPO). Its error refuses the approval, with its message.
+                  console and Approve-HMADGpo). Its error refuses the approval, with its message.
     Their settings for the domain are in AddOns.<name> of the configuration of the domain
-    (Get-PSGPOAddOnConfiguration, Save-PSGPOAddOnConfiguration), and their texts in the language
-    of the interface (Get-PSGPOInterfaceLanguage): public commands, the API of the add-ons
+    (Get-HMADAddOnConfiguration, Save-HMADAddOnConfiguration), and their texts in the language
+    of the interface (Get-HMADInterfaceLanguage): public commands, the API of the add-ons
     besides their hooks, so that an add-on that follows the Gallery never calls the inside of HMAD.
     A hook added to the contract keeps it: an add-on built before the hook works as it did, and
     one that uses it requires the version of HMAD that has it.
 #>
 
-# The contract of the add-on points of this version of the core: what Register-PSGPOAddOn takes
+# The contract of the add-on points of this version of the core: what Register-HMADAddOn takes
 # and what the core asks of an add-on. An add-on built for another contract is not loaded.
 $script:PSGPOAddOnContract = 1
 
@@ -262,10 +262,10 @@ function Initialize-PSGPOAddOn {
                 # Global: its commands are those of the session, as if the user had imported it.
                 Import-Module -Name $module.Path -Global -ErrorAction Stop -WarningAction SilentlyContinue -Verbose:$false
                 if (-not @($script:PSGPOAddOn.Items | Where-Object Name -EQ $module.Name).Count) {
-                    Add-PSGPOAddOnItem -Name $module.Name -Version $module.Version -State Failed -Path $module.ModuleBase -Reason 'It did not register itself (Register-PSGPOAddOn).'
+                    Add-PSGPOAddOnItem -Name $module.Name -Version $module.Version -State Failed -Path $module.ModuleBase -Reason 'It did not register itself (Register-HMADAddOn).'
                 }
             } catch {
-                # A contract refused by Register-PSGPOAddOn keeps its reason.
+                # A contract refused by Register-HMADAddOn keeps its reason.
                 $refused = @($script:PSGPOAddOn.Items | Where-Object { $_.Name -eq $module.Name -and $_.State -eq 'Refused' })
                 if (-not $refused.Count) {
                     Add-PSGPOAddOnItem -Name $module.Name -Version $module.Version -State Failed -Path $module.ModuleBase -Reason $_.Exception.GetBaseException().Message

@@ -9,7 +9,7 @@ Function Invoke-GPUpdate {
         failed; nothing is scheduled. On Windows, gpupdate on this computer; on another one, the command
         of Microsoft when RSAT is there, which schedules it with no delay, else gpupdate through
         PowerShell remoting. On Linux, samba-gpupdate as root, on this computer only, for the computer
-        part: Invoke-PSGPOUpdate -User applies the one of a user.
+        part: Invoke-HMADUpdate -User applies the one of a user.
 
         -RandomDelayInMinutes, -Boot, -LogOff and -Sync are accepted and do nothing, with a warning.
     .PARAMETER Computer
@@ -37,7 +37,7 @@ Function Invoke-GPUpdate {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/invoke-gpupdate/
     .LINK
-        Invoke-PSGPOUpdate
+        Invoke-HMADUpdate
     #>
     [CmdletBinding(DefaultParameterSetName = 'NonSyncSet', SupportsShouldProcess)]
     [OutputType([void], [System.Management.Automation.Job])]
@@ -99,9 +99,9 @@ Function Invoke-GPUpdate {
         try {
             if (-not $IsWindows) {
                 if ($reached) { throw "On Linux the GPOs of this computer only are applied, not those of $reached`: run the command there." }
-                if ($Target -eq 'User') { throw 'samba-gpupdate applies the user part for a user it is told: Invoke-PSGPOUpdate -Target User -User <name>.' }
+                if ($Target -eq 'User') { throw 'samba-gpupdate applies the user part for a user it is told: Invoke-HMADUpdate -Target User -User <name>.' }
             }
-            $rows = @(Invoke-PSGPOUpdate @update)
+            $rows = @(Invoke-HMADUpdate @update)
         } catch {
             $PSCmdlet.WriteError((ConvertTo-PSGPOGpoError -ErrorRecord $_ -Id 'InvokeGpoUpdateFailed' -Target $name))
             return

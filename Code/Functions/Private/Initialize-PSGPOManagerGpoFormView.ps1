@@ -17,7 +17,7 @@ function Initialize-PSGPOManagerGpoFormView {
         $newGpo.Som = $Som
         Reset-PSGPOForm -Form $newGpo.Form
         $newGpoTitleTextBlock.Text = if ($Som) { Get-PSGPOText 'New GPO in {0}, linked to {1}' $Directory.DomainName $Som.Name } else { Get-PSGPOText 'New GPO in {0}' $Directory.DomainName }
-        # What the configuration proposes (Get-PSGPOConfiguration): name, status, groups.
+        # What the configuration proposes (Get-HMADConfiguration): name, status, groups.
         $configuration = (Get-PSGPOConfigurationData).NewGpo
         $newGpo.Groups = $configuration.SecurityFilteringGroups
         $newGpoNameTextBox.Text = $configuration.DefaultName

@@ -17,9 +17,9 @@ need in HMAD: `Uninstall-PSResource -Name OADUC`.
 
 ## The commands
 
-A command keeps its verb and its parameters: `OADUC` is `PSGPO` in its name. `Get-OADUCObject` is
-[`Get-PSGPOObject`](../reference/commands/get-psgpoobject.md), `New-OADUCUser` is
-[`New-PSGPOUser`](../reference/commands/new-psgpouser.md). The consoles have names of their own:
+A command keeps its verb and its parameters: `OADUC` is `HMAD` in its name. `Get-OADUCObject` is
+[`Get-HMADObject`](../reference/commands/get-hmadobject.md), `New-OADUCUser` is
+[`New-HMADUser`](../reference/commands/new-hmaduser.md). The consoles have names of their own:
 
 | OADUC | HMAD |
 |---|---|
@@ -50,8 +50,8 @@ HMAD finds the roles of the delegation and the DHCP servers OADUC wrote in the d
   warning, and the consoles, say why; those of HMAD are used as before.
 
 ```powershell
-(Get-PSGPOConfiguration).Oaduc                             # what HMAD found, or why not
-Get-PSGPODelegationRole | Format-Table Name, Source        # Source: HMAD or OADUC
+(Get-HMADConfiguration).Oaduc                             # what HMAD found, or why not
+Get-HMADDelegationRole | Format-Table Name, Source        # Source: HMAD or OADUC
 ```
 
 The roles already granted in the domain need nothing: they are permissions of the directory, HMAD finds
@@ -65,7 +65,7 @@ The other settings of OADUC (its audit log, its tiers, what a console hides) are
 
 - The changes OADUC wrote are shown with those of HMAD, by [the window of the audit
   log](../features/audit-log.md#the-changes-of-oaduc) and by
-  [`Get-PSGPOAuditLog`](../reference/commands/get-psgpoauditlog.md): **Module** says which of the two
+  [`Get-HMADAuditLog`](../reference/commands/get-hmadauditlog.md): **Module** says which of the two
   wrote a change. HMAD reads them on a share both have in common, and in the folder of OADUC when it has
   its own.
 - [The retention](../features/audit-log.md#retention-and-archives) of HMAD archives the old months of

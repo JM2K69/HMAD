@@ -109,6 +109,6 @@ The trust with a domain.
 
 ## Voir aussi
 
-- [Get-PSGPOObject](get-psgpoobject.md)
+- [Get-HMADObject](get-hmadobject.md)
 - [Get-ADDomain](get-addomain.md)
 - [Toutes les commandes](../commands.md)

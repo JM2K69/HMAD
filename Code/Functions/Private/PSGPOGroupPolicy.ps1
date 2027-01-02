@@ -169,7 +169,7 @@ function Get-PSGPOGpoDirectory {
         if ($asked -ne $netBios) { throw "The domain controller $($found.Server) is in the domain $($found.DomainName), not in $Domain." }
     }
     $read = [datetime]::UtcNow
-    $directory = Get-PSGPODirectory -Server $found.Server
+    $directory = Get-HMADDirectory -Server $found.Server
     if ($directory -is [GPOToolsLdapDirectory] -and -not ($directory.Workflow -and $directory.Workflow.Enabled)) {
         $script:PSGPOGpoDirectories[$key] = @{ Directory = $directory; Usn = $found.Usn; Read = $read; Configuration = $found.Configuration }
     }

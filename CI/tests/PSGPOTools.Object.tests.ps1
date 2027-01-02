@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# The objects of a container (GPOToolsObject.ps1, Get-PSGPOObject): users, groups, computers,
+# The objects of a container (GPOToolsObject.ps1, Get-HMADObject): users, groups, computers,
 # contacts and other objects, read when the container is opened, one level, as the list of Active
 # Directory Users and Computers shows them; the search entries turned into objects without a
 # domain controller, the reading over LDAP mocked (PSGPOTools.Ldap.tests.ps1 reads a real one).
@@ -116,30 +116,30 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Objects of a container' {
         It 'Gives the objects of the sample, by name, not the containers the tree shows' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            $Objects = @(Get-PSGPOObject -Directory $Directory -Container 'OU=Users,OU=Paris,OU=Sites,DC=hardenbox,DC=labo')
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            $Objects = @(Get-HMADObject -Directory $Directory -Container 'OU=Users,OU=Paris,OU=Sites,DC=hardenbox,DC=labo')
             @($Objects.Name) | Should -Be @('Alice Martin', 'Bob Durand', 'Claire Petit', 'Paul Lambert (supplier)')
             ($Objects | Where-Object Name -EQ 'Claire Petit').IsDisabled | Should -BeTrue
             ($Objects | Where-Object Name -EQ 'Bob Durand').LockoutTime | Should -Not -BeNullOrEmpty
-            @(Get-PSGPOObject -Directory $Directory -Container 'OU=Sites,DC=hardenbox,DC=labo') | Should -BeNullOrEmpty -Because 'Paris and Lyon are containers of the tree'
-            $Users = @(Get-PSGPOObject -Directory $Directory -Container 'CN=Users,DC=hardenbox,DC=labo')
+            @(Get-HMADObject -Directory $Directory -Container 'OU=Sites,DC=hardenbox,DC=labo') | Should -BeNullOrEmpty -Because 'Paris and Lyon are containers of the tree'
+            $Users = @(Get-HMADObject -Directory $Directory -Container 'CN=Users,DC=hardenbox,DC=labo')
             ($Users | Where-Object Name -EQ 'Domain Admins').ObjectSid | Should -Be 'S-1-5-21-1004336348-1177238915-682003330-512' -Because 'the SID of the domain and the rid'
             ($Users | Where-Object Name -EQ 'Domain Admins').Scope | Should -Be ([GPOToolsGroupScope]::Global)
-            (Import-PSGPODirectory -Path $SamplePath).GetObjects('CN=Users,DC=hardenbox,DC=labo', $false)[0].ObjectGuid | Should -Be ($Users[0].ObjectGuid) -Because 'the GUID of an object of the sample is the same at each import'
+            (Import-HMADDirectory -Path $SamplePath).GetObjects('CN=Users,DC=hardenbox,DC=labo', $false)[0].ObjectGuid | Should -Be ($Users[0].ObjectGuid) -Because 'the GUID of an object of the sample is the same at each import'
         }
 
         It 'Gives only the types asked, the objects of the containers piped, and those of the advanced view with -Advanced' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            @(Get-PSGPOObject -Directory $Directory -Container 'CN=Users,DC=hardenbox,DC=labo' -Type Group).Name | Should -Be @('Domain Admins', 'Domain Computers', 'Domain Users', 'Enterprise Admins')
-            $All = @($Directory.GetContainers() | Get-PSGPOObject -Directory $Directory)
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            @(Get-HMADObject -Directory $Directory -Container 'CN=Users,DC=hardenbox,DC=labo' -Type Group).Name | Should -Be @('Domain Admins', 'Domain Computers', 'Domain Users', 'Enterprise Admins')
+            $All = @($Directory.GetContainers() | Get-HMADObject -Directory $Directory)
             $All.Count | Should -Be 24
             @($All | Where-Object { $_ -is [GPOToolsComputer] -and $_.IsDomainController }).Name | Should -Be @('DC01', 'DC02')
-            @($Directory.GetContainers() | Get-PSGPOObject -Directory $Directory -Type Contact, Other).Name | Should -Be @('Paul Lambert (supplier)')
+            @($Directory.GetContainers() | Get-HMADObject -Directory $Directory -Type Contact, Other).Name | Should -Be @('Paul Lambert (supplier)')
 
             $Hidden = [GPOToolsObject]@{ Name = 'Hidden Printer'; DistinguishedName = 'CN=Hidden Printer,OU=Paris,OU=Sites,DC=hardenbox,DC=labo'; ObjectClass = 'printQueue'; IsAdvanced = $true }
             $null = $Directory.AddObject($Hidden)
-            @(Get-PSGPOObject -Directory $Directory -Container 'OU=Paris,OU=Sites,DC=hardenbox,DC=labo') | Should -BeNullOrEmpty
-            @(Get-PSGPOObject -Directory $Directory -Container 'OU=Paris,OU=Sites,DC=hardenbox,DC=labo' -Advanced).Name | Should -Be @('Hidden Printer')
+            @(Get-HMADObject -Directory $Directory -Container 'OU=Paris,OU=Sites,DC=hardenbox,DC=labo') | Should -BeNullOrEmpty
+            @(Get-HMADObject -Directory $Directory -Container 'OU=Paris,OU=Sites,DC=hardenbox,DC=labo' -Advanced).Name | Should -Be @('Hidden Printer')
             { $Directory.GetObjects('', $false) } | Should -Throw '*container is required*'
         }
 
@@ -151,13 +151,13 @@ InModuleScope -ModuleName HMAD {
                 (New-TestEntry "CN=Zoe,$SearchBase" @{ name = 'Zoe'; objectClass = @('top', 'person', 'organizationalPerson', 'user') })
                 (New-TestEntry "CN=Admins,$SearchBase" @{ name = 'Admins'; objectClass = @('top', 'group'); groupType = '-2147483646' })
             }
-            $Objects = @(Get-PSGPOObject -Directory $Directory -Container 'OU=Paris,DC=hardenbox,DC=labo')
+            $Objects = @(Get-HMADObject -Directory $Directory -Container 'OU=Paris,DC=hardenbox,DC=labo')
             @($Objects.Name) | Should -Be @('Admins', 'Zoe') -Because 'by name'
             Should -Invoke Invoke-PSGPOLdapSearch -Times 1 -Exactly -ParameterFilter {
                 $SearchBase -eq 'OU=Paris,DC=hardenbox,DC=labo' -and $Scope -eq 'OneLevel' -and $Filter -like '*(!(objectClass=organizationalUnit))*(!(showInAdvancedViewOnly=TRUE))*' -and
                 $BinaryAttribute -contains 'objectGUID' -and $BinaryAttribute -contains 'objectSid' -and $Attribute -contains 'userAccountControl'
             }
-            $null = @(Get-PSGPOObject -Directory $Directory -Container 'OU=Paris,DC=hardenbox,DC=labo' -Advanced)
+            $null = @(Get-HMADObject -Directory $Directory -Container 'OU=Paris,DC=hardenbox,DC=labo' -Advanced)
             Should -Invoke Invoke-PSGPOLdapSearch -Times 1 -Exactly -ParameterFilter { $Filter -notlike '*showInAdvancedViewOnly*' }
         }
 
@@ -167,12 +167,12 @@ InModuleScope -ModuleName HMAD {
             Mock New-PSGPODirectoryConnection { [pscustomobject]@{} | Add-Member -MemberType ScriptMethod -Name Dispose -Value { } -PassThru }
             Mock Invoke-PSGPOLdapSearch { throw 'The server is not operational.' }
             Mock Write-PSGPOLogEntry { }
-            { Get-PSGPOObject -Directory $Directory -Container 'OU=Paris,DC=hardenbox,DC=labo' } | Should -Throw '*not operational*'
+            { Get-HMADObject -Directory $Directory -Container 'OU=Paris,DC=hardenbox,DC=labo' } | Should -Throw '*not operational*'
             Should -Invoke Write-PSGPOLogEntry -Times 1 -Exactly -ParameterFilter { $Level -eq 'Error' -and $Message -like 'The objects of OU=Paris,DC=hardenbox,DC=labo cannot be read from dc1.hardenbox.labo.' }
         }
 
         It 'Builds the tree of the console without a window: the domain open, the containers by name, those of the advanced view on demand' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Root = New-PSGPOContainerTree -Directory $Directory
             $Root.Header | Should -Be 'hardenbox.labo'
             $Root.IsExpanded | Should -BeTrue
@@ -187,7 +187,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Gives the rows of the list without a window: the containers first, the type of each as Active Directory Users and Computers names it' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Paris = $Directory.FindContainer('OU=Paris,OU=Sites,DC=hardenbox,DC=labo')
             $Groups = $Directory.GetObjects('OU=Groups,OU=Paris,OU=Sites,DC=hardenbox,DC=labo', $false)
             $Rows = @(New-PSGPOObjectRow -Container @($Paris.Children) -Object $Groups)
@@ -210,39 +210,39 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Search of the objects' {
         BeforeAll {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
         }
 
         It 'Finds the objects whose name, display name, given name, surname or account begins with the text, in the domain and below' {
-            @(Find-PSGPOObject -Directory $Directory -Name 'martin').Name | Should -Be @('Alice Martin', 'Alice Martin (T0)') -Because 'the surname begins with it'
-            @(Find-PSGPOObject -Directory $Directory -Name 'adm-t0').Name | Should -Be @('Alice Martin (T0)') -Because 'the account begins with it'
-            @(Find-PSGPOObject -Directory $Directory -Name 'Alice Martin').Name | Should -Be @('Alice Martin', 'Alice Martin (T0)') -Because 'given name and surname together'
-            @(Find-PSGPOObject -Directory $Directory -Name 'Martin Alice').Name | Should -Be @('Alice Martin', 'Alice Martin (T0)') -Because 'surname and given name together'
-            @(Find-PSGPOObject -Directory $Directory -Name 'lice') | Should -BeNullOrEmpty -Because 'the beginning only'
-            @(Find-PSGPOObject -Directory $Directory -Name 'PAR-').Name | Should -Be @('PAR-WS-001', 'PAR-WS-002')
+            @(Find-HMADObject -Directory $Directory -Name 'martin').Name | Should -Be @('Alice Martin', 'Alice Martin (T0)') -Because 'the surname begins with it'
+            @(Find-HMADObject -Directory $Directory -Name 'adm-t0').Name | Should -Be @('Alice Martin (T0)') -Because 'the account begins with it'
+            @(Find-HMADObject -Directory $Directory -Name 'Alice Martin').Name | Should -Be @('Alice Martin', 'Alice Martin (T0)') -Because 'given name and surname together'
+            @(Find-HMADObject -Directory $Directory -Name 'Martin Alice').Name | Should -Be @('Alice Martin', 'Alice Martin (T0)') -Because 'surname and given name together'
+            @(Find-HMADObject -Directory $Directory -Name 'lice') | Should -BeNullOrEmpty -Because 'the beginning only'
+            @(Find-HMADObject -Directory $Directory -Name 'PAR-').Name | Should -Be @('PAR-WS-001', 'PAR-WS-002')
         }
 
         It 'Finds only the types asked, in the container given and below it, every object of the types without a text' {
-            @(Find-PSGPOObject -Directory $Directory -Name 'domain' -Type Group).Name | Should -Be @('Domain Admins', 'Domain Computers', 'Domain Users')
-            @(Find-PSGPOObject -Directory $Directory -Name 'domain' -Type User) | Should -BeNullOrEmpty
-            @(Find-PSGPOObject -Directory $Directory -SearchBase 'OU=Sites,DC=hardenbox,DC=labo' -Name 'martin').Name | Should -Be @('Alice Martin') -Because 'Tier 0 is not below Sites'
-            @(Find-PSGPOObject -Directory $Directory -SearchBase 'OU=Sites,DC=hardenbox,DC=labo' -Type Computer).Name | Should -Be @('PAR-WS-001', 'PAR-WS-002')
-            @(Find-PSGPOObject -Directory $Directory -Type Contact).Name | Should -Be @('Paul Lambert (supplier)')
-            @(Find-PSGPOObject -Directory $Directory -First 0).Count | Should -Be 24
+            @(Find-HMADObject -Directory $Directory -Name 'domain' -Type Group).Name | Should -Be @('Domain Admins', 'Domain Computers', 'Domain Users')
+            @(Find-HMADObject -Directory $Directory -Name 'domain' -Type User) | Should -BeNullOrEmpty
+            @(Find-HMADObject -Directory $Directory -SearchBase 'OU=Sites,DC=hardenbox,DC=labo' -Name 'martin').Name | Should -Be @('Alice Martin') -Because 'Tier 0 is not below Sites'
+            @(Find-HMADObject -Directory $Directory -SearchBase 'OU=Sites,DC=hardenbox,DC=labo' -Type Computer).Name | Should -Be @('PAR-WS-001', 'PAR-WS-002')
+            @(Find-HMADObject -Directory $Directory -Type Contact).Name | Should -Be @('Paul Lambert (supplier)')
+            @(Find-HMADObject -Directory $Directory -First 0).Count | Should -Be 24
         }
 
         It 'Gives the first objects found only, and says so' {
-            $Found = @(Find-PSGPOObject -Directory $Directory -First 3 -WarningVariable Said -WarningAction SilentlyContinue)
+            $Found = @(Find-HMADObject -Directory $Directory -First 3 -WarningVariable Said -WarningAction SilentlyContinue)
             $Found.Count | Should -Be 3
             "$Said" | Should -BeLike 'The first 3 objects found are given*'
             { $Directory.FindObjects('', 'x', @(), $false, 0) } | Should -Throw '*container to search is required*'
         }
 
         It 'Finds the objects of the advanced view with -Advanced only' {
-            $Hidden = Import-PSGPODirectory -Path $SamplePath
+            $Hidden = Import-HMADDirectory -Path $SamplePath
             $null = $Hidden.AddObject([GPOToolsUser]@{ Name = 'svc-hidden'; SamAccountName = 'svc-hidden'; ObjectClass = 'user'; DistinguishedName = 'CN=svc-hidden,CN=Users,DC=hardenbox,DC=labo'; IsAdvanced = $true })
-            @(Find-PSGPOObject -Directory $Hidden -Name 'svc') | Should -BeNullOrEmpty
-            @(Find-PSGPOObject -Directory $Hidden -Name 'svc' -Advanced).Name | Should -Be @('svc-hidden')
+            @(Find-HMADObject -Directory $Hidden -Name 'svc') | Should -BeNullOrEmpty
+            @(Find-HMADObject -Directory $Hidden -Name 'svc' -Advanced).Name | Should -Be @('svc-hidden')
         }
 
         It 'Asks the domain controller by ambiguous name resolution: the types, the text escaped, not the advanced view' {
@@ -259,7 +259,7 @@ InModuleScope -ModuleName HMAD {
                 (New-TestEntry 'CN=Zoe Martin,OU=Users,OU=Paris,DC=hardenbox,DC=labo' @{ name = 'Zoe Martin'; objectClass = @('top', 'person', 'organizationalPerson', 'user') })
                 (New-TestEntry 'CN=Alice Martin,OU=Users,OU=Lyon,DC=hardenbox,DC=labo' @{ name = 'Alice Martin'; objectClass = @('top', 'person', 'organizationalPerson', 'user') })
             }
-            @(Find-PSGPOObject -Directory $Ldap -Name 'martin' -SearchBase 'OU=Sites,DC=hardenbox,DC=labo' -Type User -First 50).Name | Should -Be @('Alice Martin', 'Zoe Martin') -Because 'by name'
+            @(Find-HMADObject -Directory $Ldap -Name 'martin' -SearchBase 'OU=Sites,DC=hardenbox,DC=labo' -Type User -First 50).Name | Should -Be @('Alice Martin', 'Zoe Martin') -Because 'by name'
             Should -Invoke Invoke-PSGPOLdapSearch -Times 1 -Exactly -ParameterFilter {
                 $SearchBase -eq 'OU=Sites,DC=hardenbox,DC=labo' -and $Scope -eq 'Subtree' -and $Filter -like '*(anr=martin)*' -and $Filter -like '*(objectClass=user)*' -and $First -eq 50 -and $BinaryAttribute -contains 'objectSid'
             }

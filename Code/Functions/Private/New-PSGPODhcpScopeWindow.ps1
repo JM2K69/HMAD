@@ -4,7 +4,7 @@
     mask from the start address and the length, for a new scope; not changed once made), the
     addresses excluded, its lease duration and its state (Windows and the servers in memory; the
     scopes of Kea and ISC dhcpd are always active). OK checks the scope, then makes or changes it on
-    its server (New-PSGPODhcpScope, Set-PSGPODhcpScope: the add-ons, the audit log); the window
+    its server (New-HMADDhcpScope, Set-HMADDhcpScope: the add-ons, the audit log); the window
     stays open with the reason when it is refused.
 #>
 
@@ -201,13 +201,13 @@ function Invoke-PSGPODhcpScopeWindowOk {
     try {
         if ($State.Scope) {
             if ($ui.scopeActiveCheckBox.IsVisible) { $common.State = if ($active) { 'Active' } else { 'Inactive' } }
-            $State.Saved = Set-PSGPODhcpScope -Scope $State.Scope @common -PassThru
+            $State.Saved = Set-HMADDhcpScope -Scope $State.Scope @common -PassThru
         } else {
             if (-not $common.Name) { throw (Get-PSGPOText 'The name of the scope is required.') }
             $length = & $number $ui.scopeLengthUpDown
             $network = Get-PSGPODhcpScopeWindowNetwork -Start $common.StartRange -Mask (Get-PSGPODhcpSubnetMask -PrefixLength $length)
             if (-not $network) { throw (Get-PSGPOText 'The start and end addresses of the range are required.') }
-            $State.Saved = New-PSGPODhcpScope -DhcpServer $State.DhcpServer -ScopeId $network -PrefixLength $length @common -Inactive:(-not $active)
+            $State.Saved = New-HMADDhcpScope -DhcpServer $State.DhcpServer -ScopeId $network -PrefixLength $length @common -Inactive:(-not $active)
         }
     } catch {
         $ui.scopeErrorTextBlock.Text = Get-PSGPOText 'Not saved: {0}' $_.Exception.GetBaseException().Message

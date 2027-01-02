@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# The links of a domain or OU and the GPOs that apply there by inheritance (Get-PSGPOInheritance),
+# The links of a domain or OU and the GPOs that apply there by inheritance (Get-HMADInheritance),
 # as the Linked Group Policy Objects and Group Policy Inheritance tabs of GPMC, on the sample
 # directory.
 BeforeDiscovery {
@@ -10,15 +10,15 @@ BeforeDiscovery {
 }
 
 InModuleScope -ModuleName HMAD {
-    Describe 'Get-PSGPOInheritance' {
+    Describe 'Get-HMADInheritance' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
+            $Directory = Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
             $Domain = 'DC=hardenbox,DC=labo'
             $Workstations = "OU=Workstations,OU=Lyon,OU=Sites,$Domain"
         }
 
         It 'Gives the links of an OU by link order, and the GPOs that apply there by precedence, as GPMC' {
-            $Result = Get-PSGPOInheritance -Target $Workstations -Directory $Directory
+            $Result = Get-HMADInheritance -Target $Workstations -Directory $Directory
             $Result.PSObject.TypeNames | Should -Contain 'PSGPOTools.GpoInheritance'
             $Result.Name | Should -Be 'Workstations'
             $Result.ContainerType | Should -Be 'OrganizationalUnit'
@@ -45,23 +45,23 @@ InModuleScope -ModuleName HMAD {
 
         It 'Lists a GPO whose settings are all disabled with its status, as GPMC; the analysis of what applies leaves it out' {
             $Directory.FindGpo('C - All - Defender Antivirus').Flags = 3
-            $Inherited = (Get-PSGPOInheritance -Target $Workstations -Directory $Directory).InheritedGpoLinks
+            $Inherited = (Get-HMADInheritance -Target $Workstations -Directory $Directory).InheritedGpoLinks
             ($Inherited | Where-Object DisplayName -EQ 'C - All - Defender Antivirus').Status | Should -Be 'All settings disabled'
             @(Get-PSGPOSomPrecedence -Som $Directory.FindSom($Workstations) | ForEach-Object { $_.Gpo.DisplayName }) | Should -Not -Contain 'C - All - Defender Antivirus'
         }
 
         It 'Says when an OU blocks the inheritance: the enforced links of its parents only, then its own' {
-            $Result = Get-PSGPOInheritance -Target "OU=Kiosks,OU=Workstations,OU=Paris,OU=Sites,$Domain" -Directory $Directory
+            $Result = Get-HMADInheritance -Target "OU=Kiosks,OU=Workstations,OU=Paris,OU=Sites,$Domain" -Directory $Directory
             $Result.GpoInheritanceBlocked | Should -BeTrue
             @($Result.InheritedGpoLinks.DisplayName) | Should -Be @('C - All - LAPS', 'C - Workstations - Security Baseline Windows 11', 'C - Kiosks - Assigned Access')
         }
 
         It 'Finds the domain by its name and several targets from the pipeline, and refuses one the domain does not have' {
-            $Results = @(@('hardenbox.labo', $Workstations) | Get-PSGPOInheritance -Directory $Directory)
+            $Results = @(@('hardenbox.labo', $Workstations) | Get-HMADInheritance -Directory $Directory)
             $Results.Count | Should -Be 2
             $Results[0].ContainerType | Should -Be 'Domain'
             @($Results[0].GpoLinks).Count | Should -Be 4
-            { Get-PSGPOInheritance -Target "OU=Nowhere,$Domain" -Directory $Directory } | Should -Throw
+            { Get-HMADInheritance -Target "OU=Nowhere,$Domain" -Directory $Directory } | Should -Throw
         }
     }
 }

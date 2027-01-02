@@ -220,7 +220,7 @@ function New-ADUser {
         https://jm2k69.github.io/HMAD/en/reference/commands/new-aduser/
 
     .LINK
-        New-PSGPOUser
+        New-HMADUser
 
     .LINK
         Set-ADUser

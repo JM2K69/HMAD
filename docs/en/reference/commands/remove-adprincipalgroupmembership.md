@@ -108,6 +108,6 @@ Removes a user from two groups without asking.
 
 ## Related
 
-- [Remove-PSGPOGroupMember](remove-psgpogroupmember.md)
+- [Remove-HMADGroupMember](remove-hmadgroupmember.md)
 - [Get-ADPrincipalGroupMembership](get-adprincipalgroupmembership.md)
 - [All the commands](../commands.md)

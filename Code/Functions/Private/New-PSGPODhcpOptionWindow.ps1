@@ -5,7 +5,7 @@
     defines (Router, DNS Servers, DNS Domain Name... and those of its administrator), the type of
     its value and its values, one per line. The options set there are shown with their values; the
     lease (option 51) is the lease duration of the scope or of the policy, not an option here. OK
-    writes the option (Set-PSGPODhcpOption: the add-ons, the audit log); the window stays open with
+    writes the option (Set-HMADDhcpOption: the add-ons, the audit log); the window stays open with
     the reason when it is refused.
 #>
 
@@ -231,7 +231,7 @@ function Invoke-PSGPODhcpOptionWindowOk {
     if ($definition.VendorClass) { $level.VendorClass = $definition.VendorClass }
     if ($user) { $level.UserClass = $user }
     try {
-        $saved = Set-PSGPODhcpOption @level -OptionId $definition.OptionId -Value $values -PassThru -ErrorAction Stop -Confirm:$false
+        $saved = Set-HMADDhcpOption @level -OptionId $definition.OptionId -Value $values -PassThru -ErrorAction Stop -Confirm:$false
     } catch {
         $ui.optionErrorTextBlock.Text = Get-PSGPOText 'Not saved: {0}' $_.Exception.GetBaseException().Message
         Write-PSGPOLogEntry -Level Error -Source 'DHCP' -Message "The option $($definition.OptionId) is not saved." -ErrorRecord $_

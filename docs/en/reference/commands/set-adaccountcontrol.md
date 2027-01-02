@@ -196,6 +196,6 @@ Asks for the Kerberos preauthentication again.
 
 ## Related
 
-- [Set-PSGPOObject](set-psgpoobject.md)
+- [Set-HMADObject](set-hmadobject.md)
 - [Set-ADUser](set-aduser.md)
 - [All the commands](../commands.md)

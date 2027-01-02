@@ -7,15 +7,15 @@ are replaced.
 
 ## The backups
 
-`Import-PSGPO` and **Import Settings...** read two kinds of backups:
+`Import-HMADGpo` and **Import Settings...** read two kinds of backups:
 
 - **GPMC**: `Backup-GPO`, or **Back Up...** in GPMC. A folder holds one folder per backup, named by
   its ID, with `bkupInfo.xml` (the GPO, its domain, when), `Backup.xml` (its accounts with their
   SID, name, type and domain, and its client-side extensions) and `DomainSysvol\GPO` (its files).
-- **HMAD**: `Backup-PSGPO` or the History tab; the newest backup of each GPO.
+- **HMAD**: `Backup-HMADGpo` or the History tab; the newest backup of each GPO.
 
 ```powershell
-Get-PSGPOGpmcBackup -Path C:\backupGPO
+Get-HMADGpmcBackup -Path C:\backupGPO
 ```
 
 ## The migration table
@@ -40,9 +40,9 @@ console opens in the Migration Table Editor.
 
 ```powershell
 # As "Populate from Backup" of the editor: an entry per reference, to edit before the import.
-New-PSGPOMigrationTable -Path C:\backupGPO\production.migtable -BackupPath C:\backupGPO -MapByRelativeName
-Get-PSGPOMigrationEntry -Path C:\backupGPO | Format-Table Type, Source, Gpos
-Get-PSGPOMigrationTable -Path C:\backupGPO\production.migtable
+New-HMADMigrationTable -Path C:\backupGPO\production.migtable -BackupPath C:\backupGPO -MapByRelativeName
+Get-HMADMigrationEntry -Path C:\backupGPO | Format-Table Type, Source, Gpos
+Get-HMADMigrationTable -Path C:\backupGPO\production.migtable
 ```
 
 ## What is migrated
@@ -75,9 +75,9 @@ imports nothing: **Import** again imports them as they are. The commands import 
 ![Import Settings](../assets/screenshots/26-import-settings.png)
 
 ```powershell
-Import-PSGPO -Path C:\backupGPO -SourceName 'C - Servers - Baseline' -TargetName 'C - Servers - Baseline' `
+Import-HMADGpo -Path C:\backupGPO -SourceName 'C - Servers - Baseline' -TargetName 'C - Servers - Baseline' `
     -MigrationTable C:\backupGPO\production.migtable
-Import-PSGPO -Path C:\backupGPO -SourceName TEST -TargetName 'C - Test' -CreateIfNeeded -WhatIf
+Import-HMADGpo -Path C:\backupGPO -SourceName TEST -TargetName 'C - Test' -CreateIfNeeded -WhatIf
 ```
 
 The GPO is backed up first, in the folder of the History tab (`-BackupPath`, or none with

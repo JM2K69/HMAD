@@ -18,9 +18,9 @@ It is linked again to its OUs that still exist, when its security filtering was 
 Users and its links were enabled; otherwise the console says what to set before linking it.
 
 ```powershell
-Remove-PSGPO -Server dc.hardenbox.labo -Name 'Demo - Printers' -BackupPath /srv/gpo-backups
-Get-PSGPOBackup -Server dc.hardenbox.labo -Path /srv/gpo-backups -Deleted |
-    Where-Object DisplayName -EQ 'Demo - Printers' | Restore-PSGPO -Server dc.hardenbox.labo -RestoreLink
+Remove-HMADGpo -Server dc.hardenbox.labo -Name 'Demo - Printers' -BackupPath /srv/gpo-backups
+Get-HMADBackup -Server dc.hardenbox.labo -Path /srv/gpo-backups -Deleted |
+    Where-Object DisplayName -EQ 'Demo - Printers' | Restore-HMADGpo -Server dc.hardenbox.labo -RestoreLink
 ```
 
 ## Start new GPOs from a template
@@ -35,6 +35,6 @@ status, security filtering groups and link are those of the form. A template can
 another domain: a test domain prepares the baselines of production.
 
 ```powershell
-$Template = Get-PSGPOBackup -Path /srv/gpo-backups -Template -Name 'Template - Servers' | Select-Object -First 1
-New-PSGPO -Server dc.hardenbox.labo -Name 'T1 - Servers - Lyon' -Template $Template
+$Template = Get-HMADBackup -Path /srv/gpo-backups -Template -Name 'Template - Servers' | Select-Object -First 1
+New-HMADGpo -Server dc.hardenbox.labo -Name 'T1 - Servers - Lyon' -Template $Template
 ```

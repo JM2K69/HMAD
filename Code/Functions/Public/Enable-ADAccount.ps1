@@ -45,7 +45,7 @@ function Enable-ADAccount {
         https://jm2k69.github.io/HMAD/en/reference/commands/enable-adaccount/
 
     .LINK
-        Enable-PSGPOAccount
+        Enable-HMADAccount
 
     .LINK
         Disable-ADAccount
@@ -73,6 +73,6 @@ function Enable-ADAccount {
     process {
         Use-PSGPOActiveDirectoryCallerPreference -Cmdlet $PSCmdlet
         $target = Resolve-PSGPOActiveDirectoryTarget -Cmdlet $PSCmdlet -BoundParameters $PSBoundParameters -Identity $Identity -Type Account
-        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Enable')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Enable-PSGPOAccount -PassThru:$PassThru }
+        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Enable')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Enable-HMADAccount -PassThru:$PassThru }
     }
 }

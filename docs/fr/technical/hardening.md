@@ -98,7 +98,7 @@ La configuration du domaine (`SYSVOL\<domaine>\PSGPOTools\Configuration.psd1`) r
 d'approbation, les rôles, le journal d'audit central et les sauvegardes du Tier 0. Sans elle, les
 valeurs par défaut s'appliquent, et celle de `Workflow.Enabled` est `$false` : aucune GPO n'attend
 d'approbation. Le domaine délègue pourtant toujours la création de GPO aux créateurs
-(`Initialize-PSGPOWorkflow`) : une GPO qu'ils créent s'appliquerait tout de suite. Jusqu'à 0.1.13,
+(`Initialize-HMADWorkflow`) : une GPO qu'ils créent s'appliquerait tout de suite. Jusqu'à 0.1.13,
 une console retombait sur les valeurs par défaut quand la configuration :
 
 - ne pouvait pas être lue, ou contenait une valeur fausse ;
@@ -178,7 +178,7 @@ octet ; `tiers1`, un créateur, après chaque changement :
 - **Le contenu examiné est le contenu approuvé** : le formulaire d'approbation prend un SHA-256 de
   la GPO à son ouverture (`Get-PSGPOReviewStamp`) : les attributs qui la font appliquer
   (`versionNumber`, `flags`, les extensions côté client, le filtre WMI, `gPCFileSysPath`), relus
-  dans le domaine, et chaque fichier de son dossier SYSVOL. `Approve-PSGPO` le prend avant sa
+  dans le domaine, et chaque fichier de son dossier SYSVOL. `Approve-HMADGpo` le prend avant sa
   confirmation. L'approbation donne d'abord le dossier SYSVOL au Tier 0, pour que le créateur ne
   puisse plus l'écrire, puis le reprend : s'il diffère, *la GPO a changé depuis son examen*, elle
   n'est pas approuvée et reste en attente, son dossier donné au Tier 0. L'approbateur l'examine
@@ -186,7 +186,7 @@ octet ; `tiers1`, un créateur, après chaque changement :
 - **Les groupes proposés** : `APPLY_<GPO>` et `DENY_<GPO>` ne sont proposés que si un approbateur
   ou un administrateur du domaine en est propriétaire. Sinon le formulaire dit à qui il
   appartient, ne propose personne (pas Authenticated Users à sa place) et ne les crée pas ;
-  `Approve-PSGPO` refuse sans `-ApplyTo`.
+  `Approve-HMADGpo` refuse sans `-ApplyTo`.
 - **Les rôles** : la configuration refuse un groupe dans les deux rôles, et un groupe de tous les
   comptes (par son nom) ; le circuit les vérifie à nouveau par SID une fois trouvés dans le
   domaine, avec le propriétaire des GPO approuvées, qui doit être un approbateur ou un
@@ -216,7 +216,7 @@ les deux labs, `tiers1` (créateur) et l'administrateur (approbateur) :
 | `tiers1` crée une GPO, l'administrateur ouvre son approbation (l'empreinte) | oui | oui |
 | `tiers1` la modifie ensuite (son Registry.pol) | permis | permis |
 | L'administrateur l'approuve avec l'empreinte de son examen | **refusé** : *a changé depuis son examen*, toujours en attente | **refusé** : *a changé depuis son examen*, toujours en attente |
-| Un groupe `APPLY_<GPO>` dont `tiers1` est propriétaire | pas proposé, `Approve-PSGPO` refuse | pas proposé, `Approve-PSGPO` refuse |
+| Un groupe `APPLY_<GPO>` dont `tiers1` est propriétaire | pas proposé, `Approve-HMADGpo` refuse | pas proposé, `Approve-HMADGpo` refuse |
 | Le groupe supprimé, la GPO examinée à nouveau et approuvée | approuvée, propriété de Domain Admins | approuvée, propriété de Domain Admins |
 | `GPO-Tier1-Admins` dans les deux rôles : `tiers1` | *le circuit d'approbation est inconnu* : aucune GPO créée | *le circuit d'approbation est inconnu* : aucune GPO créée |
 | La configuration restaurée | les mêmes octets | les mêmes octets |
@@ -241,10 +241,10 @@ les deux labs, `tiers1` (créateur) et l'administrateur (approbateur) :
   de la GPO qu'aucun de ses lecteurs ne lit (par sa taille et son SHA-256 ; ni ses commentaires ni
   les modèles ADM copiés là, qui n'appliquent rien). Dans l'onglet **Paramètres**, dans un cadre à
   part ; dans les détails de la GPO (*Non interprété*, d'après ses extensions, sans lire SYSVOL) ;
-  dans son rapport (`Get-PSGPOReport`, *Enregistrer le rapport...*) ; dans une comparaison de deux
+  dans son rapport (`Get-HMADReport`, *Enregistrer le rapport...*) ; dans une comparaison de deux
   sauvegardes, pour les extensions.
 - **L'approbation le demande** : le formulaire d'approbation les liste, et n'approuve qu'une fois
-  *J'ai vérifié ces paramètres avec GPMC, ou dans les fichiers de la GPO* cochée ; `Approve-PSGPO`
+  *J'ai vérifié ces paramètres avec GPMC, ou dans les fichiers de la GPO* cochée ; `Approve-HMADGpo`
   les cite dans un avertissement et dans sa confirmation. Ils viennent de la même lecture du
   dossier que l'empreinte de l'examen ([l'approbation](#approval)).
 - **Les scripts sont lus** : chaque script de démarrage, d'arrêt, d'ouverture et de fermeture de
@@ -272,12 +272,12 @@ Redirection de dossiers à sa GPO en attente, l'administrateur l'approuve :
 | Relus depuis le domaine, le rapport (objet, HTML, XML) | les 4 scripts, leurs fichiers et SHA-256 | de même |
 | `gpupdate` sur l'ordinateur membre | (pas de membre Windows) | l'ordinateur enregistre les deux scripts de démarrage, le PowerShell en premier (`PSScriptOrder=2`) |
 | `Get-GPOReport` de GPMC | | l'extension *Scripts* des deux configurations, les 3 scripts, `RunPSFirst` |
-| Le fichier d'un script changé entre deux sauvegardes | `Compare-PSGPOBackup` : *Changed*, sa taille et son SHA-256 | de même |
+| Le fichier d'un script changé entre deux sauvegardes | `Compare-HMADBackup` : *Changed*, sa taille et son SHA-256 | de même |
 | `tiers1` ajoute la Redirection de dossiers (`fdeploy1.ini`) à sa GPO en attente | listés : l'extension et le fichier | de même |
-| `Approve-PSGPO -WhatIf`, puis l'approbation | l'avertissement et la confirmation citent les deux ; approuvée | de même |
+| `Approve-HMADGpo -WhatIf`, puis l'approbation | l'avertissement et la confirmation citent les deux ; approuvée | de même |
 | Nettoyé | les deux GPO supprimées | les deux GPO supprimées, `gpupdate` : plus aucun script de démarrage |
 
-`Approve-PSGPO -WhatIf` sous Linux ne lisait pas la GPO avant (le dossier temporaire de sa copie
+`Approve-HMADGpo -WhatIf` sous Linux ne lisait pas la GPO avant (le dossier temporaire de sa copie
 n'était pas créé sous `-WhatIf`) : corrigé, avec un test.
 
 ## Le journal d'audit { #audit-log }
@@ -321,7 +321,7 @@ importées marquées `ImportedBy`.
   fichier de son nom créé par quelqu'un d'autre : un fichier d'un nouveau nom (sous Windows aussi) ;
 - le propriétaire d'un fichier ne fait qu'ajouter (`0x12019d`), `Unassigned` est pour Domain Users.
 
-Sur les deux labs, après `Initialize-PSGPOAuditShare` (les fichiers déjà là passés en ajout seul
+Sur les deux labs, après `Initialize-HMADAuditShare` (les fichiers déjà là passés en ajout seul
 aussi), `tiers1` sur son propre fichier du mois :
 
 | Étape | hardenbox.labo (Samba AD) | powershell.labo (Active Directory) |
@@ -421,13 +421,13 @@ valeur qui n'est pas celle de l'annuaire) :
 
 ### Ce que fait la console
 
-- **`Get-PSGPOReplicationStatus`** : chaque contrôleur de domaine du domaine est lu, son annuaire
+- **`Get-HMADReplicationStatus`** : chaque contrôleur de domaine du domaine est lu, son annuaire
   et son SYSVOL (une seule liste de `Policies` ; sous Linux, les `GPT.INI` de toutes les GPO en un
   seul `smbclient`), et comparé à la référence, le contrôleur depuis lequel le domaine a été lu
   (son émulateur PDC) : une ligne par GPO et par contrôleur, *InSync*, *DirectoryDiffers*,
   *SysvolDiffers*, *Missing*, *Extra*, *OrphanFolder* ou *Unreachable*, avec ses versions et ce
   qu'elle signifie.
-- **`Test-PSGPOHealth`** : sur la référence, une GPO redirigée, sans son dossier ou son `GPT.INI`,
+- **`Test-HMADHealth`** : sur la référence, une GPO redirigée, sans son dossier ou son `GPT.INI`,
   ou dont les versions diffèrent (erreurs) ; un fichier de paramètres (`Registry.pol` avec des
   entrées, `GptTmpl.inf`, `audit.csv`, `scripts.ini`, les préférences) dont la GPO ne déclare pas
   l'extension, un dossier sans GPO, une liaison vers une GPO du domaine qui n'existe pas, un
@@ -465,7 +465,7 @@ déclarée ; une GPO sans `GPT.INI` ; un dossier de `Policies` sans GPO :
 | La GPO sans `GPT.INI` | *Error, Folder* : *the folder of the GPO has no GPT.INI* | de même |
 | Le dossier sans GPO | *Warning, OrphanFolder* | de même |
 | Autre chose | rien | rien |
-| `Get-PSGPOReplicationStatus` | les deux GPO *SysvolDiffers*, le dossier *OrphanFolder* | de même |
+| `Get-HMADReplicationStatus` | les deux GPO *SysvolDiffers*, le dossier *OrphanFolder* | de même |
 | Nettoyé | les GPO et le dossier supprimés, plus aucun problème | de même |
 
 Les permissions des dossiers : une GPO de test dont le dossier donne le contrôle total à `tiers1`,
@@ -495,7 +495,7 @@ sa GPO non (les DACL lues en une recherche, les dossiers en une connexion sous L
 
 ### Ce que fait la console
 
-- **`Test-PSGPOSecurityPosture`** lit le propriétaire et la DACL de `CN=Policies`, de chaque GPO,
+- **`Test-HMADSecurityPosture`** lit le propriétaire et la DACL de `CN=Policies`, de chaque GPO,
   du domaine et de chaque UO, les membres de Group Policy Creator Owners, et les ACL du dossier
   `Policies`, du magasin central et de la configuration de HMAD dans SYSVOL. Il dit ce qu'un compte
   hors du Tier 0 peut y faire (*High*) : créer des GPO hors des créateurs, modifier une GPO qui
@@ -509,10 +509,10 @@ sa GPO non (les DACL lues en une recherche, les dossiers en une connexion sous L
   le lance, un gMSA dans une [tâche quotidienne](../getting-started/production.md#the-posture-each-day).
 - **`-SystemLog`** : un résumé (événement 4000) et chaque constat *High* (événement 4001) dans le
   [journal du système](../features/audit-log.md#le-journal-du-systeme-pour-un-siem), pour un SIEM.
-- **`Initialize-PSGPOWorkflow`** ne donne rien aux créateurs tant que le magasin central manque :
+- **`Initialize-HMADWorkflow`** ne donne rien aux créateurs tant que le magasin central manque :
   il s'arrête, et dit pourquoi (un script qui délègue s'arrête aussi). Il ne le crée pas : un
   magasin central vide cache les modèles d'administration de GPMC
-  (`Install-PSGPOAdmx -CentralStore` le remplit). Sa dernière ligne dit si le Tier 0 en est
+  (`Install-HMADAdmx -CentralStore` le remplit). Sa dernière ligne dit si le Tier 0 en est
   propriétaire, et sinon comment le reprendre.
 
 ### Testé
@@ -532,8 +532,8 @@ Sur les deux labs, des problèmes faits exprès, puis défaits :
 | Étape | hardenbox.labo (Samba AD) | powershell.labo (Active Directory) |
 |---|---|---|
 | Le domaine tel qu'il est | *Medium, CentralStore* : pas de magasin central alors que les créateurs créent des dossiers (0,5 s ; la même chose avec `tiers2`, un compte d'aucun autre groupe) | aucun constat (0,5 s) : le magasin central existe, à Administrators |
-| `Initialize-PSGPOWorkflow` | le magasin central *Missing*, et pourquoi | le magasin central *Present* [Administrators] |
-| `tiers1` crée le magasin central | *High, CentralStore* [tiers1] ; `Initialize-PSGPOWorkflow` : *Missing* [tiers1], et comment le reprendre | (le magasin central existe : aucun technicien ne peut le créer) |
+| `Initialize-HMADWorkflow` | le magasin central *Missing*, et pourquoi | le magasin central *Present* [Administrators] |
+| `tiers1` crée le magasin central | *High, CentralStore* [tiers1] ; `Initialize-HMADWorkflow` : *Missing* [tiers1], et comment le reprendre | (le magasin central existe : aucun technicien ne peut le créer) |
 | Domain Users peut modifier une GPO | *High, GpoEditableByAll* [Domain Users] | la même chose |
 | `GPO-Tier1-Admins` peut lier des GPO à l'UO des contrôleurs de domaine | *High, Tier0Link* [GPO-Tier1-Admins] | la même chose |
 | `tiers1` dans Group Policy Creator Owners | *High, GroupPolicyCreatorOwners* [tiers1] | la même chose |
@@ -639,9 +639,9 @@ La même revue les a trouvées, elles ne sont pas encore corrigées :
 - sous Samba, le propriétaire d'un fichier du journal d'audit central peut encore y écrire avec un
   outil qui l'ouvre en ajout : la chaîne montre une ligne modifiée, pas un fichier entier réécrit
   avec une nouvelle chaîne. Le journal du système (SIEM) garde une copie de chaque modification ;
-- `Test-PSGPOSecurityPosture` lit les groupes d'un compte (`tokenGroups`) : un groupe qu'il ne
+- `Test-HMADSecurityPosture` lit les groupes d'un compte (`tokenGroups`) : un groupe qu'il ne
   peut pas lire compte comme hors du Tier 0 (un constat à vérifier, jamais un constat manqué) ;
-- `Test-PSGPOHealth` compare les contrôleurs de domaine à la référence, il ne les réplique pas : un
+- `Test-HMADHealth` compare les contrôleurs de domaine à la référence, il ne les réplique pas : un
   contrôleur en retard le reste jusqu'à ce que la réplication (ou une copie de SYSVOL avec Samba)
   le rattrape ;
 - une modification faite avec un autre outil que HMAD n'est pas dans son journal d'audit : l'écart

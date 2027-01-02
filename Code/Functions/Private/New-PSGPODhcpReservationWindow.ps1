@@ -3,7 +3,7 @@
     in the DHCP console of Windows: its name, its IP address, the MAC address of its client, its
     description and the clients it answers (DHCP, BOOTP or both: Windows). From a lease (Add to
     Reservation), its address, client and name are those of the lease. OK checks the reservation,
-    then adds or changes it on its server (Add-PSGPODhcpReservation, Set-PSGPODhcpReservation: the
+    then adds or changes it on its server (Add-HMADDhcpReservation, Set-HMADDhcpReservation: the
     add-ons, the audit log); the window stays open with the reason when it is refused.
 #>
 
@@ -135,8 +135,8 @@ function Invoke-PSGPODhcpReservationWindowOk {
         ErrorAction = 'Stop'; Confirm = $false
     }
     try {
-        if ($State.Reservation) { $null = Set-PSGPODhcpReservation -Reservation $State.Reservation @values }
-        else { Add-PSGPODhcpReservation -Scope $State.Scope @values }
+        if ($State.Reservation) { $null = Set-HMADDhcpReservation -Reservation $State.Reservation @values }
+        else { Add-HMADDhcpReservation -Scope $State.Scope @values }
     } catch {
         $ui.reservationErrorTextBlock.Text = Get-PSGPOText 'Not saved: {0}' $_.Exception.GetBaseException().Message
         Write-PSGPOLogEntry -Level Error -Source 'DHCP' -Message "The reservation $($values.IPAddress) is not saved." -ErrorRecord $_

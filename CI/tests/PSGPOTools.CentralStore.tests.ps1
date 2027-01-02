@@ -56,7 +56,7 @@ InModuleScope -ModuleName HMAD {
             $Directory.IsReadOnly = $true
             Get-PSGPOCentralStoreState -Directory $Directory -Source $NoStore | Should -Be 'None'
             Get-PSGPOCentralStoreState -Directory $null -Source $NoStore | Should -Be 'None'
-            $Sample = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
+            $Sample = Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
             Get-PSGPOCentralStoreState -Directory $Sample -Source $NoStore | Should -Be 'None'
             Should -Invoke Test-PSGPOAdmxCentralStore -Times 0 -Exactly
         }
@@ -124,7 +124,7 @@ InModuleScope -ModuleName HMAD {
         It 'Lists Windows first, then the products of the module, those in the store marked' {
             $Products = @(Get-PSGPOCentralStoreProduct)
             $Products[0].Name | Should -Be 'Windows'
-            @($Products | Select-Object -Skip 1).Name | Should -Be @((Get-PSGPOProductAdmx).Name)
+            @($Products | Select-Object -Skip 1).Name | Should -Be @((Get-HMADProductAdmx).Name)
             @($Products | Where-Object { $_.Size -le 0 -or $_.Installed }) | Should -BeNullOrEmpty
             $Products = @(Get-PSGPOCentralStoreProduct -Present 'Windows.admx', 'firefox.admx', 'mozilla.admx')
             @($Products | Where-Object Installed).Name | Should -Be @('Windows', 'Firefox')
@@ -213,8 +213,8 @@ InModuleScope -ModuleName HMAD {
 </policyDefinitionResources>
 '@
             Mock Use-PSGPODomainConfiguration { }
-            Mock Install-PSGPOAdmx { [pscustomobject]@{ Path = '\\dc\SYSVOL'; Languages = $UICulture; Files = 540; Package = 'Windows' } }
-            Mock Install-PSGPOProductAdmx { [pscustomobject]@{ Path = '\\dc\SYSVOL'; Languages = $UICulture; Files = 4; Package = "$Name" } }
+            Mock Install-HMADAdmx { [pscustomobject]@{ Path = '\\dc\SYSVOL'; Languages = $UICulture; Files = 540; Package = 'Windows' } }
+            Mock Install-HMADProductAdmx { [pscustomobject]@{ Path = '\\dc\SYSVOL'; Languages = $UICulture; Files = 4; Package = "$Name" } }
             Mock Get-PSGPOAdmxStartSource { @{ Path = $script:Store; UICulture = 'en-US'; CentralStore = @($script:Store); StoreProblem = $null } }
         }
 
@@ -236,12 +236,12 @@ InModuleScope -ModuleName HMAD {
                 $Before = $StoreUi.storeSizeTextBlock.Text
                 (Get-Product $centralStore 'Edge').IsChecked = $true
                 $StoreUi.storeSizeTextBlock.Text | Should -Not -Be $Before
-                Should -Invoke Install-PSGPOAdmx -Times 0 -Exactly
+                Should -Invoke Install-HMADAdmx -Times 0 -Exactly
 
                 Invoke-Click $StoreUi.storeCreateButton
                 Invoke-UiLoop -Until { -not $centralStore.Running }
-                Should -Invoke Install-PSGPOAdmx -Times 1 -Exactly -ParameterFilter { $CentralStore -and $Directory.DomainName -eq 'hardenbox.labo' -and "$UICulture" -eq 'en-US fr-FR' -and -not $Force }
-                Should -Invoke Install-PSGPOProductAdmx -Times 1 -Exactly -ParameterFilter { $CentralStore -and "$Name" -eq 'Edge' -and "$UICulture" -eq 'en-US fr-FR' }
+                Should -Invoke Install-HMADAdmx -Times 1 -Exactly -ParameterFilter { $CentralStore -and $Directory.DomainName -eq 'hardenbox.labo' -and "$UICulture" -eq 'en-US fr-FR' -and -not $Force }
+                Should -Invoke Install-HMADProductAdmx -Times 1 -Exactly -ParameterFilter { $CentralStore -and "$Name" -eq 'Edge' -and "$UICulture" -eq 'en-US fr-FR' }
                 @($StoreUi.storeStepPanel.Children).Count | Should -Be 2
                 $StoreUi.storeStepPanel.Children[0].Text | Should -BeLike '*540 fichiers*'
                 $StoreUi.storeCreateButton.IsVisible | Should -BeFalse
@@ -251,7 +251,7 @@ InModuleScope -ModuleName HMAD {
                 & $Ui.OpenGpoEditor -Gpo $null
                 Invoke-UiLoop -Until { -not $Ui.Admx.Loading -and -not $Ui.Admx.Source }
                 @([GPOToolsUtility]::Policies).Count | Should -Be 1
-                $Ui.breadcrumbTextBlock.Text | Should -Not -BeLike '*Initialize-PSGPOAdmx*' -Because 'they are loaded now'
+                $Ui.breadcrumbTextBlock.Text | Should -Not -BeLike '*Initialize-HMADAdmx*' -Because 'they are loaded now'
                 Invoke-Click $StoreUi.storeLaterButton
                 $StoreUi.Window.IsVisible | Should -BeFalse
                 $script:PSGPOCentralStoreLater.Count | Should -Be 0 -Because 'it was created'
@@ -260,7 +260,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Says what failed, goes on with the others, and tries again what failed only' {
             $script:Broken = $true
-            Mock Install-PSGPOProductAdmx { throw 'The remote server returned an error: (404) Not Found.' } -ParameterFilter { $script:Broken -and "$Name" -eq 'Office' }
+            Mock Install-HMADProductAdmx { throw 'The remote server returned an error: (404) Not Found.' } -ParameterFilter { $script:Broken -and "$Name" -eq 'Office' }
             Start-PSGPOManagerWindow -Directory (New-TestAdministeredDirectory) -ProposeCentralStore -OnShown {
                 param($Ui)
                 $centralStore = $Ui.CentralStore
@@ -269,7 +269,7 @@ InModuleScope -ModuleName HMAD {
                 Invoke-Click $centralStore.Ui.storeCreateButton
                 Invoke-UiLoop -Until { -not $centralStore.Running }
                 $centralStore.Failed.Product.Name | Should -Be 'Office'
-                Should -Invoke Install-PSGPOProductAdmx -Times 1 -Exactly -ParameterFilter { "$Name" -eq 'Firefox' }
+                Should -Invoke Install-HMADProductAdmx -Times 1 -Exactly -ParameterFilter { "$Name" -eq 'Firefox' }
                 @($centralStore.Ui.storeStepPanel.Children.Text) -like '*404*' | Should -HaveCount 1
                 $centralStore.Ui.storeCreateButton.Content | Should -Be 'Try again'
 
@@ -277,14 +277,14 @@ InModuleScope -ModuleName HMAD {
                 Invoke-Click $centralStore.Ui.storeCreateButton
                 Invoke-UiLoop -Until { -not $centralStore.Running }
                 $centralStore.Failed.Count | Should -Be 0
-                Should -Invoke Install-PSGPOAdmx -Times 1 -Exactly
-                Should -Invoke Install-PSGPOProductAdmx -Times 1 -Exactly -ParameterFilter { "$Name" -eq 'Office' -and $Force }
+                Should -Invoke Install-HMADAdmx -Times 1 -Exactly
+                Should -Invoke Install-HMADProductAdmx -Times 1 -Exactly -ParameterFilter { "$Name" -eq 'Office' -and $Force }
                 $centralStore.Ui.storeCreateButton.IsVisible | Should -BeFalse
             }
         }
 
         It 'Installs nothing without the templates of Windows' {
-            Mock Install-PSGPOAdmx { throw 'No such host is known.' }
+            Mock Install-HMADAdmx { throw 'No such host is known.' }
             Start-PSGPOManagerWindow -Directory (New-TestAdministeredDirectory) -ProposeCentralStore -OnShown {
                 param($Ui)
                 $centralStore = $Ui.CentralStore
@@ -292,7 +292,7 @@ InModuleScope -ModuleName HMAD {
                 (Get-Product $centralStore 'Edge').IsChecked = $true
                 Invoke-Click $centralStore.Ui.storeCreateButton
                 Invoke-UiLoop -Until { -not $centralStore.Running }
-                Should -Invoke Install-PSGPOProductAdmx -Times 0 -Exactly
+                Should -Invoke Install-HMADProductAdmx -Times 0 -Exactly
                 $centralStore.Failed.Product.Name | Should -Be @('Windows', 'Edge')
                 $centralStore.Ui.storeStatusTextBlock.Text | Should -BeLike '*-MsiPath*'
                 $Ui.admxMissingBanner.IsVisible | Should -BeTrue
@@ -322,15 +322,15 @@ InModuleScope -ModuleName HMAD {
                 (Get-Product $centralStore 'Chrome').IsChecked = $true
                 Invoke-Click $centralStore.Ui.storeCreateButton
                 Invoke-UiLoop -Until { -not $centralStore.Running }
-                Should -Invoke Install-PSGPOAdmx -Times 0 -Exactly
-                Should -Invoke Install-PSGPOProductAdmx -Times 1 -Exactly -ParameterFilter { "$Name" -eq 'Chrome' -and $Force }
+                Should -Invoke Install-HMADAdmx -Times 0 -Exactly
+                Should -Invoke Install-HMADProductAdmx -Times 1 -Exactly -ParameterFilter { "$Name" -eq 'Chrome' -and $Force }
             }
         }
 
         It 'Takes the folder chosen instead of the store, not the one of the last time' {
             $script:Old = Join-Path $TestDrive 'Old'
             Set-PSGPOUserSetting -Values @{ PolicyDefinitions = $script:Old } -Confirm:$false
-            Mock Show-PSGPOAdmxWindow { Initialize-PSGPOAdmx -Path $script:Store -UICulture 'en-US' -WarningAction SilentlyContinue; $true }
+            Mock Show-PSGPOAdmxWindow { Initialize-HMADAdmx -Path $script:Store -UICulture 'en-US' -WarningAction SilentlyContinue; $true }
             Start-PSGPOManagerWindow -Directory (New-TestAdministeredDirectory) -AdmxSource @{ Path = $script:Old; UICulture = 'en-US' } -ProposeCentralStore -OnShown {
                 param($Ui)
                 $centralStore = $Ui.CentralStore

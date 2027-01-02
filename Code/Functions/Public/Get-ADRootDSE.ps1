@@ -41,7 +41,7 @@ function Get-ADRootDSE {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-adrootdse/
 
     .LINK
-        Get-PSGPODirectory
+        Get-HMADDirectory
 
     .LINK
         Get-ADDomain

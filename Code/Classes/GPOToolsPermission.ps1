@@ -49,7 +49,7 @@ class GPOToolsObjectSecurity {
 }
 
 # A task of the delegation of control, as the Delegation of Control Wizard of Active Directory
-# Users and Computers lists them (Get-PSGPODelegationTask).
+# Users and Computers lists them (Get-HMADDelegationTask).
 class GPOToolsDelegationTask {
     # Its name for the commands: ResetUserPasswords, ReadLapsPasswords...
     [string]$Name
@@ -66,7 +66,7 @@ class GPOToolsDelegationTask {
     [string] ToString() { return $this.Name }
 }
 
-# A task a container delegates to an account (Get-PSGPODelegation): Granted when all its entries
+# A task a container delegates to an account (Get-HMADDelegation): Granted when all its entries
 # are set on the container, Partial when some of them are.
 class GPOToolsDelegation {
     [string]$DistinguishedName
@@ -83,13 +83,13 @@ class GPOToolsDelegation {
 }
 
 # A role of the delegation of control, as the configuration of the domain defines it
-# (Delegation.Roles): tasks of Get-PSGPODelegationTask and permissions of its own, under a name.
+# (Delegation.Roles): tasks of Get-HMADDelegationTask and permissions of its own, under a name.
 class GPOToolsDelegationRole {
     [string]$Name
     [string]$Description
     # The names of its tasks: ResetUserPasswords, ReadLapsPasswords...
     [string[]]$Tasks = @()
-    # Its own entries, as Add-PSGPOObjectPermission takes them: @{ rights; objectType; appliesTo;
+    # Its own entries, as Add-HMADObjectPermission takes them: @{ rights; objectType; appliesTo;
     # inheritedObjectType; type }, for the account it is given to
     [object[]]$Permissions = @()
     # HGPM (a role of HMAD, which was named HGPM: the name is kept in the data), or OADUC: read in the
@@ -99,7 +99,7 @@ class GPOToolsDelegationRole {
     [string] ToString() { return $this.Name }
 }
 
-# A role a container gives an account (Get-PSGPORoleAssignment): Granted when all its entries are
+# A role a container gives an account (Get-HMADRoleAssignment): Granted when all its entries are
 # set on the container, Partial when some of them are (the drift from the role).
 class GPOToolsRoleAssignment {
     [string]$Role

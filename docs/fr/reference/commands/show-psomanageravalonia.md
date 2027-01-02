@@ -62,7 +62,7 @@ LDAPS (port 636): the certificate of the server must be trusted by the system.
 
 ### -Directory
 
-The domain (Get-PSGPODirectory, Import-PSGPODirectory), already read.
+The domain (Get-HMADDirectory, Import-HMADDirectory), already read.
 
 | Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
 |---|---|---|---|---|
@@ -117,7 +117,7 @@ Show-PSOManagerAvalonia -Identity adm-t0-amartin -Language fr-FR
 
 ## Voir aussi
 
-- [Get-PSGPOFineGrainedPasswordPolicy](get-psgpofinegrainedpasswordpolicy.md)
-- [Get-PSGPOResultantPasswordPolicy](get-psgporesultantpasswordpolicy.md)
+- [Get-HMADFineGrainedPasswordPolicy](get-hmadfinegrainedpasswordpolicy.md)
+- [Get-HMADResultantPasswordPolicy](get-hmadresultantpasswordpolicy.md)
 - [Start-HMAD](start-hmad.md)
 - [Toutes les commandes](../commands.md)

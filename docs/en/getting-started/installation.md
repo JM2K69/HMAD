@@ -110,11 +110,11 @@ it takes the central store of the domain it shows whenever it holds ADMX files (
 SYSVOL share mounted, else copied through SMB: [the central store on Linux](#central-store-linux)); a
 folder chosen in its window is read when there is no central store. **Administrative Templates** in the
 tree of the editor says where they come from: its folder is blue when they come from the central store,
-and its tooltip and its details give the folder. `Initialize-PSGPOAdmx` without `-Path` takes the central
+and its tooltip and its details give the folder. `Initialize-HMADAdmx` without `-Path` takes the central
 store too. The files of a folder are parsed once, then read from a cache of the user while they keep their names, sizes and dates (`%LOCALAPPDATA%\PSGPOTools\Admx`
 on Windows; `$XDG_CACHE_HOME/PSGPOTools/Admx`, else `~/.cache/PSGPOTools/Admx` elsewhere;
 `-NoCache` parses them). Where there are none (a
-Linux computer, a domain without a central store), `Install-PSGPOAdmx` installs those of Windows
+Linux computer, a domain without a central store), `Install-HMADAdmx` installs those of Windows
 from the package of Microsoft, *Administrative Templates (.admx) for Windows 11* (an `.msi` of
 download.microsoft.com: 236 `.admx` files, their `.adml` files in 22 languages). HMAD neither ships
 nor redistributes them: they are the files of Microsoft, under its terms. The command extracts the
@@ -125,11 +125,11 @@ files (the `.admx` files, each language): a package or files that differ are ref
 anything is written.
 
 ```powershell
-Install-PSGPOAdmx                                    # en-US and the language of the session, next to the module
-Install-PSGPOAdmx -UICulture en-US, fr-FR            # the languages chosen
-Install-PSGPOAdmx -AllLanguages -Path ~/PolicyDefinitions
-Install-PSGPOAdmx -CentralStore -Server dc.hardenbox.labo -UICulture en-US, fr-FR   # the central store of the domain
-Install-PSGPOAdmx -MsiPath './Administrative Templates (.admx) for Windows 11 Sep 2026 Update.msi'   # without internet
+Install-HMADAdmx                                    # en-US and the language of the session, next to the module
+Install-HMADAdmx -UICulture en-US, fr-FR            # the languages chosen
+Install-HMADAdmx -AllLanguages -Path ~/PolicyDefinitions
+Install-HMADAdmx -CentralStore -Server dc.hardenbox.labo -UICulture en-US, fr-FR   # the central store of the domain
+Install-HMADAdmx -MsiPath './Administrative Templates (.admx) for Windows 11 Sep 2026 Update.msi'   # without internet
 ```
 
 Without `-Path`, the files go next to the module when it can be written to, else into the data
@@ -169,7 +169,7 @@ computer: HMAD and GPMC then edit the GPOs with the same templates, on every com
 **Central Store (ADMX)...**, in the menu of the domain (right click), opens the same window at any
 time: it creates the store, or adds to it the files of other products and languages. The files of the
 same name are replaced, the others are kept. The commands do the same, from a script or without
-internet: `Install-PSGPOAdmx -CentralStore`, above, and `Install-PSGPOProductAdmx -CentralStore`,
+internet: `Install-HMADAdmx -CentralStore`, above, and `Install-HMADProductAdmx -CentralStore`,
 below. On Linux, the packages need `msitools` (Windows) and `cabextract` (Office, Edge), and the write
 `smbclient` ([Linux](#linux)).
 
@@ -177,8 +177,8 @@ below. On Linux, the packages need `msitools` (Windows) and `cabextract` (Office
 
 The policies of other products than Windows come with their own ADMX files, which an
 administrator adds to the central store for GPMC: the console reads them from there as well, in
-the same folder as those of Windows. `Install-PSGPOProductAdmx` installs those of seven products
-from their publishers, as `Install-PSGPOAdmx` those of Windows, into a folder or the central store:
+the same folder as those of Windows. `Install-HMADProductAdmx` installs those of seven products
+from their publishers, as `Install-HMADAdmx` those of Windows, into a folder or the central store:
 
 | Product (`-Name`) | Publisher | Package | ADMX files |
 |---|---|---|---|
@@ -189,11 +189,11 @@ from their publishers, as `Install-PSGPOAdmx` those of Windows, into a folder or
 | `Chrome`, `GoogleUpdate` | Google | `policy_templates.zip`, `googleupdateadmx.zip` | `chrome.admx`, `GoogleUpdate.admx`, and `google.admx` they share |
 
 ```powershell
-Get-PSGPOProductAdmx | Format-Table Name, Publisher, Version, Languages   # the products and the version pinned
-Install-PSGPOProductAdmx -Name Office, Firefox -CentralStore -Server dc.hardenbox.labo -UICulture en-US, fr-FR
-Install-PSGPOProductAdmx -Name Edge, Chrome, GoogleUpdate     # next to those of Windows (Install-PSGPOAdmx)
-Install-PSGPOProductAdmx -Name Office -PackagePath ./admintemplates_x64_5568_1000_en-us.exe   # without internet
-Install-PSGPOProductAdmx -SourcePath ~/Downloads/Zoom/PolicyDefinitions -CentralStore -Server dc.hardenbox.labo
+Get-HMADProductAdmx | Format-Table Name, Publisher, Version, Languages   # the products and the version pinned
+Install-HMADProductAdmx -Name Office, Firefox -CentralStore -Server dc.hardenbox.labo -UICulture en-US, fr-FR
+Install-HMADProductAdmx -Name Edge, Chrome, GoogleUpdate     # next to those of Windows (Install-HMADAdmx)
+Install-HMADProductAdmx -Name Office -PackagePath ./admintemplates_x64_5568_1000_en-us.exe   # without internet
+Install-HMADProductAdmx -SourcePath ~/Downloads/Zoom/PolicyDefinitions -CentralStore -Server dc.hardenbox.labo
 ```
 
 As for Windows, the module pins the package of each product (`HMAD/Resources/AdmxProducts.json`:
@@ -228,7 +228,7 @@ product.
 
 ### The central store on Linux { #central-store-linux }
 
-On Windows, the console and `Initialize-PSGPOAdmx` read the central store of the domain through its
+On Windows, the console and `Initialize-HMADAdmx` read the central store of the domain through its
 share, `\\<domain>\SYSVOL\<domain>\Policies\PolicyDefinitions`, as GPMC does. Linux has no path to a
 share. HMAD reads the central store, in this order:
 
@@ -246,7 +246,7 @@ share. HMAD reads the central store, in this order:
 Nothing to mount and no root: a central store created from Linux is read at once by every console,
 on Windows and on Linux. When it cannot be read through SMB (no ticket, no `smbclient`, the rights
 of the account), the ADMX window says why and what to do, and so does the warning of the console;
-meanwhile the console reads the copy made last, if there is one. `Initialize-PSGPOAdmx` without
+meanwhile the console reads the copy made last, if there is one. `Initialize-HMADAdmx` without
 `-Path` takes the mount, the disk, or the copy the console made last.
 
 **1. Create the central store**, from Linux, with the Kerberos ticket of an account that writes
@@ -259,9 +259,9 @@ kinit administrator@HARDENBOX.LABO
 ```
 
 ```powershell
-$domain = Get-PSGPODirectory -Server dc.hardenbox.labo
-Install-PSGPOAdmx -CentralStore -Directory $domain -UICulture en-US, fr-FR                     # Windows
-Install-PSGPOProductAdmx -Name Office, Firefox, Edge -CentralStore -Directory $domain -UICulture en-US, fr-FR
+$domain = Get-HMADDirectory -Server dc.hardenbox.labo
+Install-HMADAdmx -CentralStore -Directory $domain -UICulture en-US, fr-FR                     # Windows
+Install-HMADProductAdmx -Name Office, Firefox, Edge -CentralStore -Directory $domain -UICulture en-US, fr-FR
 ```
 
 ```bash
@@ -288,10 +288,10 @@ ls /mnt/sysvol/hardenbox.labo/Policies/PolicyDefinitions
 **3. Nothing to choose**: the console finds the store (in the mount, else its copy through SMB),
 before any folder chosen before, and reads it at each start, from [the cache](#admx-cache) while
 its files do not change; its **Administrative Templates** are blue, the folder of the store in
-their tooltip. `Initialize-PSGPOAdmx` without `-Path` takes it too:
+their tooltip. `Initialize-HMADAdmx` without `-Path` takes it too:
 
 ```powershell
-Initialize-PSGPOAdmx -UICulture fr-FR            # /mnt/sysvol/hardenbox.labo/Policies/PolicyDefinitions
+Initialize-HMADAdmx -UICulture fr-FR            # /mnt/sysvol/hardenbox.labo/Policies/PolicyDefinitions
 ```
 
 On the Samba lab, the store of Windows and of seven products (258 `.admx` files, 11,699 policies)
@@ -312,7 +312,7 @@ and language (`%LOCALAPPDATA%\PSGPOTools\Admx` on Windows; `$XDG_CACHE_HOME/PSGP
   the GPO console the first time it needs the policies (the editor, the **Settings** and
   **History** tabs, a report; never for the links, the delegation or the approval), or before it
   opens with `-PolicyDefinitions`; the editor alone (`-NoDirectory`) and Policy Analyzer when they
-  start; **Load** in the ADMX window; `Initialize-PSGPOAdmx`. It is written aside, then renamed: a
+  start; **Load** in the ADMX window; `Initialize-HMADAdmx`. It is written aside, then renamed: a
   console opening meanwhile reads the former file or the new one, never half of one.
 - **When it is read**: while the `.admx` files, and the `.adml` files of the language and of en-US,
   keep their names, sizes and dates, with the same version of HMAD. A file added, changed or
@@ -361,7 +361,7 @@ The [Debian package](#the-module) installs all of this, except `cifs-utils` and 
 | Kerberos client | the ticket the console uses | `apt install krb5-user` | `dnf install krb5-workstation` |
 | `smbclient` | read and write SYSVOL | `apt install smbclient` | `dnf install samba-client` |
 | `samba-tool`, Samba Python bindings | create and delete GPOs, SYSVOL permissions; write the audit log on a share; reach the DHCP and DNS servers of Windows; force the replication (**Replicate Now**), move a DNS zone | `apt install python3-samba samba-common-bin` | `dnf install samba-tools python3-samba` |
-| `msitools`, `cabextract` | install the ADMX files: of Windows (`Install-PSGPOAdmx`), of Office and Edge (`Install-PSGPOProductAdmx`) | `apt install msitools cabextract` | `dnf install msitools cabextract` |
+| `msitools`, `cabextract` | install the ADMX files: of Windows (`Install-HMADAdmx`), of Office and Edge (`Install-HMADProductAdmx`) | `apt install msitools cabextract` | `dnf install msitools cabextract` |
 | `cifs-utils`, `keyutils` | optional: read the central store in place, the SYSVOL share mounted; without it, `smbclient` copies it ([the central store on Linux](#central-store-linux)) | `apt install cifs-utils keyutils` | `dnf install cifs-utils keyutils` |
 | A graphical session | the window (X11 or Wayland with XWayland) | | |
 
@@ -401,7 +401,7 @@ The zones integrated in Active Directory and their records are read and written 
 ```powershell
 Import-Module HMAD
 Get-Command -Module HMAD        # the public commands
-Get-PSGPODirectory -Server dc.hardenbox.labo | Select-Object DomainName, Account, Source
+Get-HMADDirectory -Server dc.hardenbox.labo | Select-Object DomainName, Account, Source
 ```
 
 The status bar of the window also says what the console found: this computer, its domain, the
@@ -434,26 +434,26 @@ The command is the one of what installed HMAD:
 | the Debian package of a release, without the APT repository | the page of the release, opened in the browser |
 | an archive, or the repository | `Install-PSResource -Name HMAD` |
 
-`Test-PSGPOUpdate` tells whether a newer version of HMAD is published on the PowerShell Gallery,
+`Test-HMADUpdate` tells whether a newer version of HMAD is published on the PowerShell Gallery,
 and gives the command that installs it. It compares the version loaded with the latest of the
 Gallery as semantic versions: `0.1.4-alpha` comes before `0.1.4-beta`, itself before `0.1.4`. The
 prereleases count when the version loaded is one (or with `-Prerelease`).
 
 ```powershell
-Test-PSGPOUpdate
+Test-HMADUpdate
 # Name             : HMAD
 # InstalledVersion : 1.0.0
 # LatestVersion    : 1.0.1
 # UpdateAvailable  : True
 # UpdateCommand    : Update-PSResource -Name HMAD
 
-if (Test-PSGPOUpdate -Quiet) { Update-PSResource -Name HMAD }
+if (Test-HMADUpdate -Quiet) { Update-PSResource -Name HMAD }
 ```
 
 The [add-ons](../technical/add-ons.md#versions) installed from the Gallery are updated with HMAD:
-the command names them (`Update-PSResource -Name HMAD, HMAD.Contoso`), and `Test-PSGPOUpdate`
+the command names them (`Update-PSResource -Name HMAD, HMAD.Contoso`), and `Test-HMADUpdate`
 gives their versions in `AddOns`. With an add-on whose package brings HMAD, HMAD is updated with
-that package: neither the import nor the consoles offer the Gallery, and `Test-PSGPOUpdate` names
+that package: neither the import nor the consoles offer the Gallery, and `Test-HMADUpdate` names
 the add-on in `Package`.
 
 ### Update HMAD

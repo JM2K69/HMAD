@@ -1,7 +1,7 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
 # Get-GPResultantSetOfPolicy and Invoke-GPUpdate, named as those of the GroupPolicy module of Microsoft
-# (Code/HMAD): the arguments they give to gpresult, samba-gpupdate and Invoke-PSGPOUpdate, mocked, and
+# (Code/HMAD): the arguments they give to gpresult, samba-gpupdate and Invoke-HMADUpdate, mocked, and
 # the report written from a result of Samba (Fixtures/Rsop).
 BeforeDiscovery {
     $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
@@ -47,7 +47,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Writes an XML the reader of gpresult takes back: the same GPOs in the same order' {
-            $Result = Get-PSGPOResult -Path (Join-Path $Fixtures 'rsop-computer.txt') -Scope Computer
+            $Result = Get-HMADResult -Path (Join-Path $Fixtures 'rsop-computer.txt') -Scope Computer
             $Result.Computer = 'dc1 & "co"'
             $Xml = ConvertTo-PSGPORsopXml -Result $Result
             $Read = ConvertFrom-PSGPOGpresultXml -Xml $Xml
@@ -59,7 +59,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Writes a page with the GPOs and their settings, its texts escaped' {
-            $Result = Get-PSGPOResult -Path (Join-Path $Fixtures 'rsop-computer.txt') -Scope Computer
+            $Result = Get-HMADResult -Path (Join-Path $Fixtures 'rsop-computer.txt') -Scope Computer
             $Result.Computer = 'dc1'
             $Result.ComputerGpos[0].Name = '<b>GPO</b>'
             $Html = ConvertTo-PSGPORsopHtml -Result $Result
@@ -70,7 +70,7 @@ InModuleScope -ModuleName HMAD {
 
         Describe 'On Linux' -Skip:$IsWindows {
             BeforeEach {
-                Mock Get-PSGPOResult {
+                Mock Get-HMADResult {
                     # As the command does: this computer is named whatever the part asked.
                     $Read = @{ Computer = 'dc1'; User = $User }
                     if ($Scope -ne 'User') { $Read.ComputerLine = Get-Content -LiteralPath (Join-Path $Fixtures 'rsop-computer.txt') }
@@ -92,7 +92,7 @@ InModuleScope -ModuleName HMAD {
                 $Read = ConvertFrom-PSGPOGpresultXml -Xml (Get-Content -LiteralPath $File -Raw)
                 $Read.User | Should -Be 'CONTOSO\anna'
                 $Read.Computer | Should -BeNullOrEmpty -Because '-User alone is the user part'
-                Should -Invoke Get-PSGPOResult -Times 1 -Exactly -ParameterFilter { $Scope -eq 'User' -and $User -eq 'CONTOSO\anna' }
+                Should -Invoke Get-HMADResult -Times 1 -Exactly -ParameterFilter { $Scope -eq 'User' -and $User -eq 'CONTOSO\anna' }
             }
 
             It 'Gives both parts for this computer and a user, and the computer part without a user, with a warning' {
@@ -110,7 +110,7 @@ InModuleScope -ModuleName HMAD {
                 $Problem = Get-CommandError { Get-GPResultantSetOfPolicy -ReportType Xml -Path $File -Computer PC-NOT-ME }
                 $Problem[0].FullyQualifiedErrorId | Should -BeLike 'GetGpoResultFailed*'
                 $Problem[0].Exception.Message | Should -BeLike '*this computer only*'
-                Mock Get-PSGPOResult { throw 'samba-gpupdate needs root: run it as root (sudo pwsh), or give -Path.' }
+                Mock Get-HMADResult { throw 'samba-gpupdate needs root: run it as root (sudo pwsh), or give -Path.' }
                 (Get-CommandError { Get-GPResultantSetOfPolicy -ReportType Xml -Path $File -Computer localhost })[0].Exception.Message | Should -Not -BeLike '*-Path*'
                 Test-Path -LiteralPath $File | Should -BeFalse
             }
@@ -127,13 +127,13 @@ InModuleScope -ModuleName HMAD {
     }
 
     Describe 'Invoke-GPUpdate' {
-        BeforeEach { Mock Invoke-PSGPOUpdate { [pscustomobject]@{ Computer = 'here'; Target = $Target; Succeeded = $true; Output = 'done' } } }
+        BeforeEach { Mock Invoke-HMADUpdate { [pscustomobject]@{ Computer = 'here'; Target = $Target; Succeeded = $true; Output = 'done' } } }
 
         It 'Applies the GPOs of this computer, and gives nothing as Microsoft' {
             Invoke-GPUpdate | Should -BeNullOrEmpty
-            Should -Invoke Invoke-PSGPOUpdate -Times 1 -Exactly -ParameterFilter { $Target -eq 'All' -and -not $Force -and -not $ComputerName }
+            Should -Invoke Invoke-HMADUpdate -Times 1 -Exactly -ParameterFilter { $Target -eq 'All' -and -not $Force -and -not $ComputerName }
             Invoke-GPUpdate -Computer localhost -Target Computer -Force
-            Should -Invoke Invoke-PSGPOUpdate -Times 1 -Exactly -ParameterFilter { $Target -eq 'Computer' -and $Force -and -not $ComputerName }
+            Should -Invoke Invoke-HMADUpdate -Times 1 -Exactly -ParameterFilter { $Target -eq 'Computer' -and $Force -and -not $ComputerName }
         }
 
         It 'Warns once about what it does not honour' {
@@ -146,7 +146,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Gives the failure of a computer as an error' {
-            Mock Invoke-PSGPOUpdate { [pscustomobject]@{ Computer = 'here'; Target = 'All'; Succeeded = $false; Output = 'no domain controller' } }
+            Mock Invoke-HMADUpdate { [pscustomobject]@{ Computer = 'here'; Target = 'All'; Succeeded = $false; Output = 'no domain controller' } }
             $Problem = Get-CommandError { Invoke-GPUpdate }
             $Problem[0].FullyQualifiedErrorId | Should -BeLike 'InvokeGpoUpdateFailed*'
             $Problem[0].Exception.Message | Should -BeLike '*no domain controller*'
@@ -154,21 +154,21 @@ InModuleScope -ModuleName HMAD {
 
         It 'Applies nothing with -WhatIf' {
             Invoke-GPUpdate -WhatIf
-            Should -Invoke Invoke-PSGPOUpdate -Times 0
+            Should -Invoke Invoke-HMADUpdate -Times 0
         }
 
         It 'Refuses another computer and the user part alone on Linux' -Skip:$IsWindows {
             $Problem = Get-CommandError { [pscustomobject]@{ DNSHostName = 'pc-not-me.contoso.com' } | Invoke-GPUpdate }
             $Problem[0].Exception.Message | Should -BeLike '*pc-not-me.contoso.com*run the command there*'
-            (Get-CommandError { Invoke-GPUpdate -Target User })[0].Exception.Message | Should -BeLike '*Invoke-PSGPOUpdate -Target User -User*'
-            Should -Invoke Invoke-PSGPOUpdate -Times 0
+            (Get-CommandError { Invoke-GPUpdate -Target User })[0].Exception.Message | Should -BeLike '*Invoke-HMADUpdate -Target User -User*'
+            Should -Invoke Invoke-HMADUpdate -Times 0
         }
 
         It 'Gives a job for each computer with -AsJob, whose error is the one of the command' -Skip:$IsWindows {
             $Jobs = @('pc-1.contoso.com', 'pc-2.contoso.com' | Invoke-GPUpdate -AsJob)
             $Jobs.Count | Should -Be 2
             $Jobs[0] | Should -BeOfType ([System.Management.Automation.Job])
-            Should -Invoke Invoke-PSGPOUpdate -Times 0
+            Should -Invoke Invoke-HMADUpdate -Times 0
             $null = $Jobs | Wait-Job -Timeout 60
             $Problem = Get-CommandError { $Jobs | Receive-Job }
             $Problem.Count | Should -Be 2
@@ -178,7 +178,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Reaches the computers of the pipeline on Windows' -Skip:(-not $IsWindows) {
             [pscustomobject]@{ DNSHostName = 'pc-not-me.contoso.com' } | Invoke-GPUpdate
-            Should -Invoke Invoke-PSGPOUpdate -Times 1 -Exactly -ParameterFilter { $ComputerName -eq 'pc-not-me.contoso.com' }
+            Should -Invoke Invoke-HMADUpdate -Times 1 -Exactly -ParameterFilter { $ComputerName -eq 'pc-not-me.contoso.com' }
         }
     }
 }

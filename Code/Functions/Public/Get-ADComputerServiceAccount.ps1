@@ -48,7 +48,7 @@ function Get-ADComputerServiceAccount {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-adcomputerserviceaccount/
 
     .LINK
-        Get-PSGPOObject
+        Get-HMADObject
 
     .LINK
         Get-ADServiceAccount

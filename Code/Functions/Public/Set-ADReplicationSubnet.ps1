@@ -71,7 +71,7 @@ function Set-ADReplicationSubnet {
         https://jm2k69.github.io/HMAD/en/reference/commands/set-adreplicationsubnet/
 
     .LINK
-        Set-PSGPOReplicationSubnet
+        Set-HMADReplicationSubnet
 
     .LINK
         Get-ADReplicationSubnet

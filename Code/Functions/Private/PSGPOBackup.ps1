@@ -7,7 +7,7 @@
     - Files/: the files of its SYSVOL folder, as they are (GPT.INI, Registry.pol, GptTmpl.inf,
       scripts, preferences...).
     - notes.json, when the backup has notes: its comment and labels, written with the backup or
-      later (Set-PSGPOBackup, History tab); the manifest and the files never change.
+      later (Set-HMADBackup, History tab); the manifest and the files never change.
     The GUID keeps the history of a GPO that is renamed. A backup is written only when the GPO
     changed since the last one (its files or its properties), as Backup-GPO by date of change.
 
@@ -309,7 +309,7 @@ function ConvertTo-PSGPOBackupEntry {
 
 # Writes a backup of the GPO in $Path, unless the last one is the same (Result 'Unchanged'), with
 # a comment and labels. When the GPO did not change, the last backup is the GPO as it is: it gets
-# the labels, not the comment (Set-PSGPOBackup changes it). -Link: see Get-PSGPOBackupProperty.
+# the labels, not the comment (Set-HMADBackup changes it). -Link: see Get-PSGPOBackupProperty.
 function Save-PSGPOBackup {
     [CmdletBinding()]
     param(

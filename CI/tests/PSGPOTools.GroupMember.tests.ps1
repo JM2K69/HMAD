@@ -1,7 +1,7 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
 # The members of a group (PSGPOGroupMember.ps1, AddGroupMember and RemoveGroupMember of the
-# directory, Add- and Remove-PSGPOGroupMember): the scopes of the groups, the primary group, in
+# directory, Add- and Remove-HMADGroupMember): the scopes of the groups, the primary group, in
 # memory on the sample and over LDAP mocked (PSGPOTools.Ldap.tests.ps1 changes the groups of the test OU
 # of a real domain controller).
 BeforeDiscovery {
@@ -34,7 +34,7 @@ InModuleScope -ModuleName HMAD {
     }
 
     Describe 'Members of a group in memory' {
-        BeforeEach { $Directory = Import-PSGPODirectory -Path $SamplePath }
+        BeforeEach { $Directory = Import-HMADDirectory -Path $SamplePath }
 
         It 'Adds members: their groups, the page Members, those already members left' {
             $Group = $Directory.FindObject($Share)
@@ -42,7 +42,7 @@ InModuleScope -ModuleName HMAD {
             $Added = $Directory.AddGroupMember($Group, @($Bob, $Directory.FindObject('amartin')))
             @($Added.Name) | Should -Be @('Bob Durand') -Because 'Alice Martin is a member already'
             $Bob.MemberOf | Should -Contain $Share
-            @((Get-PSGPOObjectProperty -Directory $Directory -DistinguishedName $Share).GetPage('Members').Items.Name) | Should -Be @('Alice Martin', 'Bob Durand')
+            @((Get-HMADObjectProperty -Directory $Directory -DistinguishedName $Share).GetPage('Members').Items.Name) | Should -Be @('Alice Martin', 'Bob Durand')
             @($Directory.AddGroupMember($Group, @($Bob))) | Should -BeNullOrEmpty
             @($Directory.AddGroupMember($Group, @())) | Should -BeNullOrEmpty
         }
@@ -128,19 +128,19 @@ InModuleScope -ModuleName HMAD {
     }
 
     Describe 'Commands' {
-        BeforeEach { $Directory = Import-PSGPODirectory -Path $SamplePath }
+        BeforeEach { $Directory = Import-HMADDirectory -Path $SamplePath }
 
         It 'Adds and removes members by their names, -WhatIf changing nothing' {
-            Add-PSGPOGroupMember -Directory $Directory -Identity 'GL-Paris-Share-RW' -Members bdurand, cpetit -WhatIf
+            Add-HMADGroupMember -Directory $Directory -Identity 'GL-Paris-Share-RW' -Members bdurand, cpetit -WhatIf
             $Directory.FindObject('bdurand').MemberOf | Should -Not -Contain $Share
-            @(Add-PSGPOGroupMember -Directory $Directory -Identity 'GL-Paris-Share-RW' -Members bdurand, cpetit, amartin -PassThru).Name | Should -Be @('Bob Durand', 'Claire Petit')
-            Get-PSGPOObject -Directory $Directory -Container "OU=Groups,OU=Paris,OU=Sites,$Domain" -Type Group | Where-Object Name -EQ 'GL-Paris-Share-RW' |
-                Remove-PSGPOGroupMember -Directory $Directory -Members bdurand -Confirm:$false
+            @(Add-HMADGroupMember -Directory $Directory -Identity 'GL-Paris-Share-RW' -Members bdurand, cpetit, amartin -PassThru).Name | Should -Be @('Bob Durand', 'Claire Petit')
+            Get-HMADObject -Directory $Directory -Container "OU=Groups,OU=Paris,OU=Sites,$Domain" -Type Group | Where-Object Name -EQ 'GL-Paris-Share-RW' |
+                Remove-HMADGroupMember -Directory $Directory -Members bdurand -Confirm:$false
             $Directory.FindObject('bdurand').MemberOf | Should -Not -Contain $Share
             $Directory.FindObject('cpetit').MemberOf | Should -Contain $Share
-            Add-PSGPOGroupMember -Directory $Directory -Identity 'Domain Admins' -Members 'GL-Paris-Share-RW' -ErrorVariable Refused -ErrorAction SilentlyContinue
+            Add-HMADGroupMember -Directory $Directory -Identity 'Domain Admins' -Members 'GL-Paris-Share-RW' -ErrorVariable Refused -ErrorAction SilentlyContinue
             "$Refused" | Should -BeLike '*a global group holds users, computers and global groups*'
-            Add-PSGPOGroupMember -Directory $Directory -Identity 'GL-Paris-Share-RW' -Members nobody -ErrorVariable Missing -ErrorAction SilentlyContinue
+            Add-HMADGroupMember -Directory $Directory -Identity 'GL-Paris-Share-RW' -Members nobody -ErrorVariable Missing -ErrorAction SilentlyContinue
             "$Missing" | Should -BeLike "*No object 'nobody'*"
         }
     }

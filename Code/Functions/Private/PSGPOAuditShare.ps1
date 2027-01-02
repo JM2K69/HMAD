@@ -1,5 +1,5 @@
 <#
-    The share of the central audit log, prepared by Initialize-PSGPOAuditShare: a folder per tier,
+    The share of the central audit log, prepared by Initialize-HMADAuditShare: a folder per tier,
     and the permissions of the roles, added to those already there (the share can be the one of
     OADUC, whose permissions stay; the same entry is not doubled). The DACLs are protected: nothing
     is inherited from the share.
@@ -69,7 +69,7 @@ function Get-PSGPOAuditShareSddl {
     # The retention writes its own changes there (a gMSA is no user of the domain).
     $purgersWrite = ($purgers | ForEach-Object { "(A;;$($right.Create);;;$_)" }) -join ''
     [pscustomobject]@{ Folder = 'Unassigned'; Sddl = "D:P$admins$readAll$purge(A;;$($right.Create);;;$domainUsers)$purgersWrite$owner" }
-    # The archives of the old months (Invoke-PSGPOAuditRetention): written by the retention, read
+    # The archives of the old months (Invoke-HMADAuditRetention): written by the retention, read
     # by Tier 0 and the readers.
     [pscustomobject]@{ Folder = 'Archive'; Sddl = "D:P$admins$readAll" + (($purgers | ForEach-Object { "(A;OICI;$($right.Modify);;;$_)" }) -join '') }
 }

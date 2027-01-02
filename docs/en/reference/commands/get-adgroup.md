@@ -150,6 +150,6 @@ The group Domain Admins and the distinguished names of its members.
 
 ## Related
 
-- [Get-PSGPOObject](get-psgpoobject.md)
+- [Get-HMADObject](get-hmadobject.md)
 - [Get-ADGroupMember](get-adgroupmember.md)
 - [All the commands](../commands.md)

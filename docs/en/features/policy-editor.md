@@ -117,8 +117,8 @@ filtering and the approval of a GPO, the account is written by its name.
 A name typed is found in English or French (`Admins du domaine`, `BUILTIN\Administrateurs`), and a
 well-known account of the domain by its RID when the domain names it in another language: the
 default roles of the configuration (`Domain Admins`) work on a French domain controller. The
-commands complete the well-known accounts with Tab: `Approve-PSGPO -ApplyTo` and `-DenyTo`,
-`Set-PSGPOPermission -Account`, `Set-PSGPOWmiFilterPermission -Account`.
+commands complete the well-known accounts with Tab: `Approve-HMADGpo -ApplyTo` and `-DenyTo`,
+`Set-HMADPermission -Account`, `Set-HMADWmiFilterPermission -Account`.
 
 ### Public key policies
 

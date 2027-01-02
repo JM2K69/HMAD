@@ -59,7 +59,7 @@ says what was tested, on Samba AD and on Active Directory. In short:
   (for a SIEM) gets each change first.
 - **The backups** are checked against their SHA-256, and their paths must stay in the GPO folder.
   The hash is written by whoever writes the backup: whoever can write the backup folder can change
-  a backup. Keep it where only Tier 0 writes (`Backup.Path`, `Initialize-PSGPOBackupShare`).
+  a backup. Keep it where only Tier 0 writes (`Backup.Path`, `Initialize-HMADBackupShare`).
 - **The Avalonia runtime** is downloaded from nuget.org (or an internal feed) on the first opening,
   each package checked against the SHA-512 pinned in `Resources/AvaloniaPackages.json`, and each
   file against its pinned SHA-256 each time the console loads it.

@@ -1,7 +1,7 @@
 <#
     The backups of GPOs in the format of GPMC, written so that GPMC and the GroupPolicy module of
     Microsoft read them, and what Import-GPO and Restore-GPO read: these backups, and those of HMAD
-    (Backup-PSGPO).
+    (Backup-HMADGpo).
 
     A folder of backups holds manifest.xml, the list of its backups, and a folder {BACKUPID} for each:
       bkupInfo.xml          its entry of manifest.xml
@@ -389,7 +389,7 @@ function Remove-PSGPOGpmcBackup {
     Save-PSGPOGpmcManifest -Path $file -Document $document
 }
 
-# The backups of a folder, of GPMC and of HMAD, the newest first, in the form Import-PSGPO reads them
+# The backups of a folder, of GPMC and of HMAD, the newest first, in the form Import-HMADGpo reads them
 # (Get-PSGPOImportSource, which gives the newest one of HMAD for each GPO only). -BackupId: the ID of a
 # backup of GPMC, or the name of the folder of one of HMAD; -GpoId and -Name: those of a GPO, its exact
 # name.

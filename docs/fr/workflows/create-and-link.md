@@ -24,8 +24,8 @@ pourquoi : sans son filtrage de sécurité, elle s'appliquerait à tous les ordi
 ## En ligne de commande
 
 ```powershell
-$Directory = Get-PSGPODirectory -Server dc.hardenbox.labo
-$Gpo = New-PSGPO -Directory $Directory -Name 'T1 - Servers - Proxy' -Status ComputerOnly
+$Directory = Get-HMADDirectory -Server dc.hardenbox.labo
+$Gpo = New-HMADGpo -Directory $Directory -Name 'T1 - Servers - Proxy' -Status ComputerOnly
 $Groups = $Directory.NewFilteringGroups($Gpo, '')          # le conteneur de la configuration
 $Link = $Directory.NewLink($Directory.FindSom('OU=Tier 1,DC=hardenbox,DC=labo'), $Gpo)
 ```

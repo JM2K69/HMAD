@@ -5,7 +5,7 @@
     msLAPS-EncryptedPassword (DPAPI-NG), its expiration in msLAPS-PasswordExpirationTime; legacy
     Microsoft LAPS in ms-Mcs-AdmPwd and ms-Mcs-AdmPwdExpirationTime. The passwords are confidential
     attributes: an account without the right reads nothing, as if the computer had none. The
-    expirations are not: they are read with the computers (Get-PSGPOObject).
+    expirations are not: they are read with the computers (Get-HMADObject).
 
     A read that gives a password goes to the audit log (ReadLapsPassword), and a new expiration
     (SetLapsPasswordExpiration); never the password.

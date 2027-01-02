@@ -77,10 +77,10 @@ Les consoles ouvertes prennent la configuration enregistrée quand elles relisen
 
 ## Quand elle est lue
 
-Avec le domaine (`Get-PSGPODirectory`), à l'ouverture de la fenêtre ou de la fenêtre Settings, et
-par chaque commande à laquelle on donne un annuaire. `Get-PSGPOConfiguration` montre d'où elle
+Avec le domaine (`Get-HMADDirectory`), à l'ouverture de la fenêtre ou de la fenêtre Settings, et
+par chaque commande à laquelle on donne un annuaire. `Get-HMADConfiguration` montre d'où elle
 vient :
 
 ```powershell
-Get-PSGPOConfiguration -Server dc.hardenbox.labo | Format-List DefaultPath, Domain, DomainPath, DomainFileExists, Problem
+Get-HMADConfiguration -Server dc.hardenbox.labo | Format-List DefaultPath, Domain, DomainPath, DomainFileExists, Problem
 ```

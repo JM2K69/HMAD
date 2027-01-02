@@ -214,6 +214,6 @@ Makes a policy whose passwords never expire, then applies it to a group.
 
 ## Voir aussi
 
-- [New-PSGPOFineGrainedPasswordPolicy](new-psgpofinegrainedpasswordpolicy.md)
+- [New-HMADFineGrainedPasswordPolicy](new-hmadfinegrainedpasswordpolicy.md)
 - [Add-ADFineGrainedPasswordPolicySubject](add-adfinegrainedpasswordpolicysubject.md)
 - [Toutes les commandes](../commands.md)

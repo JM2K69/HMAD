@@ -542,6 +542,6 @@ Makes a user for each line of a file, whose columns have the names of the parame
 
 ## Voir aussi
 
-- [New-PSGPOUser](new-psgpouser.md)
+- [New-HMADUser](new-hmaduser.md)
 - [Set-ADUser](set-aduser.md)
 - [Toutes les commandes](../commands.md)

@@ -53,6 +53,6 @@ Tmds.DBus.Protocol, Tom Deseyn; SkiaSharp and HarfBuzzSharp, Copyright (c) 2015-
 Xamarin, Inc., Copyright (c) 2017-2018 Microsoft Corporation, with the third-party
 material of THIRD-PARTY-NOTICES.txt, in the same folder.
 
-Neither shipped nor kept in the repository: the ADMX files of Windows. Install-PSGPOAdmx
+Neither shipped nor kept in the repository: the ADMX files of Windows. Install-HMADAdmx
 downloads them from Microsoft (Administrative Templates (.admx) for Windows 11, on
 download.microsoft.com) on the computer of the user, under the terms of Microsoft.

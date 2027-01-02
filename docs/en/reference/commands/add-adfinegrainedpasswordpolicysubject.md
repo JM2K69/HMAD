@@ -110,6 +110,6 @@ Applies the policy to several groups.
 
 ## Related
 
-- [Add-PSGPOFineGrainedPasswordPolicySubject](add-psgpofinegrainedpasswordpolicysubject.md)
+- [Add-HMADFineGrainedPasswordPolicySubject](add-hmadfinegrainedpasswordpolicysubject.md)
 - [Get-ADFineGrainedPasswordPolicySubject](get-adfinegrainedpasswordpolicysubject.md)
 - [All the commands](../commands.md)

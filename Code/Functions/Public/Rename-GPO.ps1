@@ -24,7 +24,7 @@ Function Rename-GPO {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/rename-gpo/
     .LINK
-        Set-PSGPO
+        Set-HMADGpo
     #>
     [CmdletBinding(DefaultParameterSetName = 'RenameByGUID', SupportsShouldProcess)]
     [OutputType('PSGPOGpo')]

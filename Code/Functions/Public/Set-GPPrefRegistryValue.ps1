@@ -43,7 +43,7 @@ Function Set-GPPrefRegistryValue {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/set-gpprefregistryvalue/
     .LINK
-        Get-PSGPOPolicyRuleSet
+        Get-HMADPolicyRuleSet
     #>
     [CmdletBinding(DefaultParameterSetName = 'ByGUID', SupportsShouldProcess)]
     [OutputType('PSGPOGpo')]

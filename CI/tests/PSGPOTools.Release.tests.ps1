@@ -48,8 +48,8 @@ Describe 'Build of the module' {
         # Classes, then the private functions, then the public ones, each by name.
         $Text.IndexOf('class GPOToolsDirectory') | Should -BeLessThan $Text.IndexOf('function Get-PSGPOHealthData')
         $Text.IndexOf('function Get-PSGPOHealthData') | Should -BeLessThan $Text.IndexOf('function Get-PSGPOSysvolLocation')
-        $Text.IndexOf('function Get-PSGPOSysvolLocation') | Should -BeLessThan $Text.IndexOf('function Approve-PSGPO')
-        $Text.IndexOf('function Approve-PSGPO') | Should -BeLessThan $Text.IndexOf('function Test-PSGPOHealth')
+        $Text.IndexOf('function Get-PSGPOSysvolLocation') | Should -BeLessThan $Text.IndexOf('function Approve-HMADGpo')
+        $Text.IndexOf('function Approve-HMADGpo') | Should -BeLessThan $Text.IndexOf('function Test-HMADHealth')
     }
 }
 

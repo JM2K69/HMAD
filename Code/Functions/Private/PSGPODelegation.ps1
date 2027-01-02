@@ -140,7 +140,7 @@ function Get-PSGPOMemorySchemaGuid {
     New-PSGPOSchemaGuidName -Entry $entries.ToArray()
 }
 
-# The tasks of the delegation, as Get-PSGPODelegationTask gives them: their name, their text in the
+# The tasks of the delegation, as Get-HMADDelegationTask gives them: their name, their text in the
 # language of the interface, whether they are of LAPS.
 function Get-PSGPODelegationTaskList {
     [CmdletBinding()]

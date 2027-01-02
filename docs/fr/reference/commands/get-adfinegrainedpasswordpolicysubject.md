@@ -74,6 +74,6 @@ The users a policy is applied to one by one.
 
 ## Voir aussi
 
-- [Get-PSGPOFineGrainedPasswordPolicy](get-psgpofinegrainedpasswordpolicy.md)
+- [Get-HMADFineGrainedPasswordPolicy](get-hmadfinegrainedpasswordpolicy.md)
 - [Add-ADFineGrainedPasswordPolicySubject](add-adfinegrainedpasswordpolicysubject.md)
 - [Toutes les commandes](../commands.md)

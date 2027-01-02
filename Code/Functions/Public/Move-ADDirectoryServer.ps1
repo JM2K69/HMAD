@@ -44,7 +44,7 @@ function Move-ADDirectoryServer {
         https://jm2k69.github.io/HMAD/en/reference/commands/move-addirectoryserver/
 
     .LINK
-        Move-PSGPOReplicationServer
+        Move-HMADReplicationServer
 
     .LINK
         Get-ADDomainController
@@ -72,6 +72,6 @@ function Move-ADDirectoryServer {
         Use-PSGPOActiveDirectoryCallerPreference -Cmdlet $PSCmdlet
         $target = Resolve-PSGPOReplicationMove -Cmdlet $PSCmdlet -BoundParameters $PSBoundParameters -Identity $Identity -Site $Site
         if (-not $target -or $target.DistinguishedName.EndsWith(",CN=Servers,$($target.Site)", [System.StringComparison]::OrdinalIgnoreCase)) { return }
-        if ($PSCmdlet.ShouldProcess($target.DistinguishedName, "Move to $($target.Site)")) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Move-PSGPOReplicationServer -Parameter @{ Site = $target.Site } }
+        if ($PSCmdlet.ShouldProcess($target.DistinguishedName, "Move to $($target.Site)")) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Move-HMADReplicationServer -Parameter @{ Site = $target.Site } }
     }
 }

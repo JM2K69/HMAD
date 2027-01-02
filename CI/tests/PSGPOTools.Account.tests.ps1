@@ -1,7 +1,7 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
 # The actions on an account (PSGPOAccount.ps1, the methods of the directory, Enable-, Disable-,
-# Unlock-PSGPOAccount, Set-PSGPOAccountPassword): in memory on the sample, the password checked as a
+# Unlock-HMADAccount, Set-HMADAccountPassword): in memory on the sample, the password checked as a
 # domain controller would; over LDAP mocked, the requests and the audit log (PSGPOTools.Ldap.tests.ps1
 # changes an account of the test OU of a real domain controller).
 BeforeDiscovery {
@@ -37,7 +37,7 @@ InModuleScope -ModuleName HMAD {
     }
 
     Describe 'Accounts of a directory in memory' {
-        BeforeEach { $Directory = Import-PSGPODirectory -Path $SamplePath }
+        BeforeEach { $Directory = Import-HMADDirectory -Path $SamplePath }
 
         It 'Finds an account by its DN, its account name, its user principal name or its name' {
             $Directory.FindAccount('amartin').DistinguishedName | Should -Be $Alice
@@ -214,37 +214,37 @@ InModuleScope -ModuleName HMAD {
     }
 
     Describe 'Commands' {
-        BeforeEach { $Directory = Import-PSGPODirectory -Path $SamplePath }
+        BeforeEach { $Directory = Import-HMADDirectory -Path $SamplePath }
 
         It 'Disables, enables and unlocks accounts, -WhatIf changing nothing' {
-            Disable-PSGPOAccount -Directory $Directory -Identity amartin -WhatIf
+            Disable-HMADAccount -Directory $Directory -Identity amartin -WhatIf
             $Directory.FindAccount('amartin').IsDisabled | Should -BeFalse
-            (Disable-PSGPOAccount -Directory $Directory -Identity amartin -PassThru).IsDisabled | Should -BeTrue
-            Get-PSGPOObject -Directory $Directory -Container 'OU=Users,OU=Paris,OU=Sites,DC=hardenbox,DC=labo' -Type User | Disable-PSGPOAccount -Directory $Directory
-            @(Get-PSGPOObject -Directory $Directory -Container 'OU=Users,OU=Paris,OU=Sites,DC=hardenbox,DC=labo' -Type User | Where-Object { -not $_.IsDisabled }) | Should -BeNullOrEmpty
-            Enable-PSGPOAccount -Directory $Directory -Identity 'HARDENBOX\amartin'
+            (Disable-HMADAccount -Directory $Directory -Identity amartin -PassThru).IsDisabled | Should -BeTrue
+            Get-HMADObject -Directory $Directory -Container 'OU=Users,OU=Paris,OU=Sites,DC=hardenbox,DC=labo' -Type User | Disable-HMADAccount -Directory $Directory
+            @(Get-HMADObject -Directory $Directory -Container 'OU=Users,OU=Paris,OU=Sites,DC=hardenbox,DC=labo' -Type User | Where-Object { -not $_.IsDisabled }) | Should -BeNullOrEmpty
+            Enable-HMADAccount -Directory $Directory -Identity 'HARDENBOX\amartin'
             $Directory.FindAccount('amartin').IsDisabled | Should -BeFalse
             $Directory.FindAccount('amartin').LockoutTime = [datetime]::UtcNow
-            (Unlock-PSGPOAccount -Directory $Directory -Identity amartin -PassThru).LockoutTime | Should -BeNullOrEmpty
-            Disable-PSGPOAccount -Directory $Directory -Identity nobody -ErrorVariable Problem -ErrorAction SilentlyContinue
+            (Unlock-HMADAccount -Directory $Directory -Identity amartin -PassThru).LockoutTime | Should -BeNullOrEmpty
+            Disable-HMADAccount -Directory $Directory -Identity nobody -ErrorVariable Problem -ErrorAction SilentlyContinue
             "$Problem" | Should -BeLike "*No user or computer 'nobody'*"
         }
 
         It 'Resets a password typed, or generated as long as the policy of the user asks, given once' {
-            Set-PSGPOAccountPassword -Directory $Directory -Identity amartin -NewPassword (ConvertTo-TestSecureString 'Kp7#Wq2@xyzQ') -ChangePasswordAtLogon
+            Set-HMADAccountPassword -Directory $Directory -Identity amartin -NewPassword (ConvertTo-TestSecureString 'Kp7#Wq2@xyzQ') -ChangePasswordAtLogon
             $Directory.FindAccount('amartin').PasswordLastSet | Should -BeNullOrEmpty
-            $Generated = Set-PSGPOAccountPassword -Directory $Directory -Identity adm-t0-amartin -Generate -Unlock
+            $Generated = Set-HMADAccountPassword -Directory $Directory -Identity adm-t0-amartin -Generate -Unlock
             $Generated.PSObject.TypeNames[0] | Should -Be 'PSGPOTools.GeneratedPassword'
             $Generated.Password.Length | Should -BeGreaterOrEqual 20 -Because 'PSO - Tier 0 Admins'
             $Generated.MustChangePassword | Should -BeFalse
             $Directory.FindAccount('adm-t0-amartin').PasswordLastSet | Should -Not -BeNullOrEmpty
-            (Set-PSGPOAccountPassword -Directory $Directory -Identity amartin -Generate -Kind Passphrase).Password | Should -MatchExactly '^([A-Z][a-z]+-){5}[A-Z][a-z]+\d$'
+            (Set-HMADAccountPassword -Directory $Directory -Identity amartin -Generate -Kind Passphrase).Password | Should -MatchExactly '^([A-Z][a-z]+-){5}[A-Z][a-z]+\d$'
             $Before = $Directory.FindAccount('bdurand').PasswordLastSet
-            Set-PSGPOAccountPassword -Directory $Directory -Identity bdurand -Generate -WhatIf | Should -BeNullOrEmpty
+            Set-HMADAccountPassword -Directory $Directory -Identity bdurand -Generate -WhatIf | Should -BeNullOrEmpty
             $Directory.FindAccount('bdurand').PasswordLastSet | Should -Be $Before
-            Set-PSGPOAccountPassword -Directory $Directory -Identity amartin -NewPassword (ConvertTo-TestSecureString 'short') -ErrorVariable Refused -ErrorAction SilentlyContinue
+            Set-HMADAccountPassword -Directory $Directory -Identity amartin -NewPassword (ConvertTo-TestSecureString 'short') -ErrorVariable Refused -ErrorAction SilentlyContinue
             "$Refused" | Should -BeLike '*asks 10 characters at least*'
-            { Set-PSGPOAccountPassword -Directory $Directory -Server 'dc1' -Identity amartin -Generate } | Should -Throw '*not both*'
+            { Set-HMADAccountPassword -Directory $Directory -Server 'dc1' -Identity amartin -Generate } | Should -Throw '*not both*'
         }
     }
 }

@@ -13,7 +13,7 @@ Show-AuditLogAvalonia -Directory <GPOToolsDirectory> [-Path <string>] [-Language
 
 ## Description
 
-The audit log of HMAD (Get-PSGPOAuditLog) in a window: each change the domain accepted, from a console or a command, newest first, with when, which account, from which computer, on which domain controller, what and on what (a GPO, a container, the configuration).
+The audit log of HMAD (Get-HMADAuditLog) in a window: each change the domain accepted, from a console or a command, newest first, with when, which account, from which computer, on which domain controller, what and on what (a GPO, a container, the configuration).
 
 - Filters: the period (the last 24 hours, 7 days, 30 days, everything), the domain, the
 action, a search in every text of a change (account, GPO, computer, details).
@@ -39,7 +39,7 @@ Folder of the audit log, instead of Audit.Path of the configuration of the domai
 
 ### -Directory
 
-The domain (Get-PSGPODirectory), already read: its configuration gives the folder of the log.
+The domain (Get-HMADDirectory), already read: its configuration gives the folder of the log.
 
 | Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
 |---|---|---|---|---|
@@ -101,5 +101,5 @@ Show-AuditLogAvalonia -Server dc.hardenbox.labo
 
 ## Voir aussi
 
-- [Get-PSGPOAuditLog](get-psgpoauditlog.md)
+- [Get-HMADAuditLog](get-hmadauditlog.md)
 - [Toutes les commandes](../commands.md)

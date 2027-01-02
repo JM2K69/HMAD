@@ -234,5 +234,5 @@ function Resolve-PSGPOCommandDirectory {
     if ($Directory) { return $Directory }
     $read = @{}
     foreach ($name in 'Server', 'Credential', 'UseSsl') { if ($BoundParameters.ContainsKey($name)) { $read[$name] = $BoundParameters[$name] } }
-    Get-PSGPODirectory @read -SkipGpo -ErrorAction Stop
+    Get-HMADDirectory @read -SkipGpo -ErrorAction Stop
 }

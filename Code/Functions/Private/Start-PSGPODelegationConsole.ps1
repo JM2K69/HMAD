@@ -7,7 +7,7 @@
     Delegation of Control). The Who holds what view: each role and task the containers give, to whom,
     where, and whether all its entries are there (a role changed since it was granted, or an entry
     removed by hand, is partial: the drift); Add the predefined roles writes those of HMAD the
-    domain has not yet (New-PSGPODelegationRole -Predefined); the menu of a right-click on a row: Grant the missing
+    domain has not yet (New-HMADDelegationRole -Predefined); the menu of a right-click on a row: Grant the missing
     entries again, Take back (once confirmed), Delegate Control; what the account does not manage is
     greyed, without its actions. Refresh (F5) reads the domain again.
 
@@ -25,13 +25,13 @@
 function Start-PSGPODelegationConsole {
     [CmdletBinding()]
     param(
-        # The domain (Get-PSGPODirectory, Import-PSGPODirectory); $null when it could not be read.
+        # The domain (Get-HMADDirectory, Import-HMADDirectory); $null when it could not be read.
         [AllowNull()] [GPOToolsDirectory]$Directory,
 
         # Why the domain could not be read.
         [string]$DirectoryError,
 
-        # Parameters of Get-PSGPODirectory (Server, Credential, UseSsl): what Refresh reads again
+        # Parameters of Get-HMADDirectory (Server, Credential, UseSsl): what Refresh reads again
         # when the domain could not be read.
         [hashtable]$DomainParameters = @{},
 
@@ -356,7 +356,7 @@ function Start-PSGPODelegationConsole {
                 foreach ($name in $rbac.DomainParameters.Keys) { $read[$name] = $rbac.DomainParameters[$name] }
             }
             try {
-                $rbac.Directory = Get-PSGPODirectory @read -SkipGpo -ErrorAction Stop -WarningAction SilentlyContinue
+                $rbac.Directory = Get-HMADDirectory @read -SkipGpo -ErrorAction Stop -WarningAction SilentlyContinue
                 $rbac.DirectoryError = $null
                 Use-PSGPODomainConfiguration -Directory $rbac.Directory
             } catch {

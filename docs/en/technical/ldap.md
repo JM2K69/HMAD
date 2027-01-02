@@ -18,7 +18,7 @@ GSSAPI module missing, an IP address given instead of a name, a server unreachab
 
 ## What is read
 
-`Get-PSGPODirectory` reads, in a few paged searches:
+`Get-HMADDirectory` reads, in a few paged searches:
 
 | Object | Attributes |
 |---|---|
@@ -34,7 +34,7 @@ included).
 
 ## The containers
 
-`Get-PSGPODirectory` also reads the containers of the consoles of the objects: those Active Directory Users and Computers shows, with the filter
+`Get-HMADDirectory` also reads the containers of the consoles of the objects: those Active Directory Users and Computers shows, with the filter
 `(|(objectClass=organizationalUnit)(objectClass=builtinDomain)(&(objectClass=container)(!(showInAdvancedViewOnly=TRUE))))`:
 the organizational units, the builtin domain, and the containers not kept for the advanced view
 (`CN=System` and what is in it are not read).

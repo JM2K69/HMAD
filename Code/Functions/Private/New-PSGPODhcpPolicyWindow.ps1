@@ -5,7 +5,7 @@
     relay agent adds; each equal to one of its values or to none of them, all of them or one of them
     holding), its ranges of addresses in its scope and the lease duration of its clients. The client
     classes of Kea are its policies; one HMAD did not write keeps its test, shown. OK writes the
-    policy (New-PSGPODhcpPolicy, Set-PSGPODhcpPolicy: the add-ons, the audit log); the window stays
+    policy (New-HMADDhcpPolicy, Set-HMADDhcpPolicy: the add-ons, the audit log); the window stays
     open with the reason when it is refused.
 #>
 
@@ -231,11 +231,11 @@ function Invoke-PSGPODhcpPolicyWindowOk {
         }
         if ($policy) {
             if ($name -and $name -cne $policy.Name) { $common.NewName = $name }
-            $State.Saved = Set-PSGPODhcpPolicy -Policy $policy -Enabled $enabled @common
+            $State.Saved = Set-HMADDhcpPolicy -Policy $policy -Enabled $enabled @common
         } else {
             if (-not $name) { throw (Get-PSGPOText 'The name of the policy is required.') }
             $level = if ($State.Scope) { @{ Scope = $State.Scope } } else { @{ DhcpServer = $State.DhcpServer } }
-            $State.Saved = New-PSGPODhcpPolicy @level -Name $name -Disabled:(-not $enabled) @common
+            $State.Saved = New-HMADDhcpPolicy @level -Name $name -Disabled:(-not $enabled) @common
         }
     } catch {
         $ui.policyErrorTextBlock.Text = Get-PSGPOText 'Not saved: {0}' $_.Exception.GetBaseException().Message

@@ -150,6 +150,6 @@ Makes a container below System.
 
 ## Voir aussi
 
-- [New-PSGPOContact](new-psgpocontact.md)
+- [New-HMADContact](new-hmadcontact.md)
 - [Set-ADObject](set-adobject.md)
 - [Toutes les commandes](../commands.md)

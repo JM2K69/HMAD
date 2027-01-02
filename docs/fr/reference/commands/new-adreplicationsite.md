@@ -260,6 +260,6 @@ Makes a site whose domain controllers keep the universal groups, and returns it.
 
 ## Voir aussi
 
-- [New-PSGPOReplicationSite](new-psgporeplicationsite.md)
+- [New-HMADReplicationSite](new-hmadreplicationsite.md)
 - [Set-ADReplicationSiteLink](set-adreplicationsitelink.md)
 - [Toutes les commandes](../commands.md)

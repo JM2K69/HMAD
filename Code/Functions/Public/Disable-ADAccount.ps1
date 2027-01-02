@@ -44,7 +44,7 @@ function Disable-ADAccount {
         https://jm2k69.github.io/HMAD/en/reference/commands/disable-adaccount/
 
     .LINK
-        Disable-PSGPOAccount
+        Disable-HMADAccount
 
     .LINK
         Enable-ADAccount
@@ -72,6 +72,6 @@ function Disable-ADAccount {
     process {
         Use-PSGPOActiveDirectoryCallerPreference -Cmdlet $PSCmdlet
         $target = Resolve-PSGPOActiveDirectoryTarget -Cmdlet $PSCmdlet -BoundParameters $PSBoundParameters -Identity $Identity -Type Account
-        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Disable')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Disable-PSGPOAccount -PassThru:$PassThru }
+        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Disable')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Disable-HMADAccount -PassThru:$PassThru }
     }
 }

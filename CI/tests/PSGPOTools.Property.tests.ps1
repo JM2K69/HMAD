@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# The properties of an object (PSGPOProperty.ps1, Get-PSGPOObjectProperty): its attributes read
+# The properties of an object (PSGPOProperty.ps1, Get-HMADObjectProperty): its attributes read
 # when they are asked for, turned into the pages Active Directory Users and Computers shows for its
 # kind; the pages built without a domain controller, the sample read in memory, the reading over
 # LDAP mocked (PSGPOTools.Ldap.tests.ps1 reads a real one).
@@ -255,8 +255,8 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Reads the properties of an object of the sample: its pages, its primary group, the members of a group' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            $Sheet = Get-PSGPOObjectProperty -Directory $Directory -DistinguishedName "CN=Alice Martin,$Users"
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            $Sheet = Get-HMADObjectProperty -Directory $Directory -DistinguishedName "CN=Alice Martin,$Users"
             $Sheet | Should -BeOfType ([GPOToolsPropertySheet])
             $Sheet.Name | Should -Be 'Alice Martin'
             "$Sheet" | Should -Be 'Alice Martin'
@@ -269,44 +269,44 @@ InModuleScope -ModuleName HMAD {
             @($MemberOf.Items | Where-Object IsPrimary).Name | Should -Be @('Domain Users') -Because 'the RID of its primaryGroupID in the domain of its SID'
             $Sheet.GetPage('Security') | Should -BeNullOrEmpty -Because 'the advanced view only'
             $Sheet.Pages[-1].Name | Should -Be 'Attributes'
-            $Group = Get-PSGPOObjectProperty -Directory $Directory -DistinguishedName "CN=GL-Paris-Share-RW,OU=Groups,OU=Paris,OU=Sites,$Domain" -Advanced
+            $Group = Get-HMADObjectProperty -Directory $Directory -DistinguishedName "CN=GL-Paris-Share-RW,OU=Groups,OU=Paris,OU=Sites,$Domain" -Advanced
             @($Group.GetPage('Members').Items.Name) | Should -Contain 'Alice Martin' -Because 'the objects whose memberOf has it'
             $Group.Pages[-1].Name | Should -Be 'Attributes'
-            (Get-PSGPOObjectProperty -Directory $Directory -DistinguishedName "OU=Paris,OU=Sites,$Domain").ObjectClass | Should -Be 'organizationalUnit'
+            (Get-HMADObjectProperty -Directory $Directory -DistinguishedName "OU=Paris,OU=Sites,$Domain").ObjectClass | Should -Be 'organizationalUnit'
         }
 
         It 'Reads whether an object of the sample is protected from accidental deletion, not for the domain' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Staging = "OU=Staging,$Domain"
-            (Get-TestField (Get-PSGPOObjectProperty -Directory $Directory -DistinguishedName $Staging).Pages 'Object' 'Protect object from accidental deletion').Checked | Should -BeFalse
+            (Get-TestField (Get-HMADObjectProperty -Directory $Directory -DistinguishedName $Staging).Pages 'Object' 'Protect object from accidental deletion').Checked | Should -BeFalse
             $Directory.SetDeletionProtection($Directory.FindObject($Staging), $true)
-            (Get-TestField (Get-PSGPOObjectProperty -Directory $Directory -DistinguishedName $Staging).Pages 'Object' 'Protect object from accidental deletion').Checked | Should -BeTrue
-            (Get-TestField (Get-PSGPOObjectProperty -Directory $Directory -DistinguishedName "CN=Alice Martin,$Users").Pages 'Object' 'Protect object from accidental deletion').IsFlag | Should -BeTrue -Because 'an object too'
-            Get-TestField (Get-PSGPOObjectProperty -Directory $Directory -DistinguishedName $Domain).Pages 'Object' 'Protect object from accidental deletion' | Should -BeNullOrEmpty -Because 'the domain is never deleted'
+            (Get-TestField (Get-HMADObjectProperty -Directory $Directory -DistinguishedName $Staging).Pages 'Object' 'Protect object from accidental deletion').Checked | Should -BeTrue
+            (Get-TestField (Get-HMADObjectProperty -Directory $Directory -DistinguishedName "CN=Alice Martin,$Users").Pages 'Object' 'Protect object from accidental deletion').IsFlag | Should -BeTrue -Because 'an object too'
+            Get-TestField (Get-HMADObjectProperty -Directory $Directory -DistinguishedName $Domain).Pages 'Object' 'Protect object from accidental deletion' | Should -BeNullOrEmpty -Because 'the domain is never deleted'
         }
 
         It 'Reads the properties of the objects piped' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            $Sheets = @(Get-PSGPOObject -Directory $Directory -Container $Users | Get-PSGPOObjectProperty -Directory $Directory)
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            $Sheets = @(Get-HMADObject -Directory $Directory -Container $Users | Get-HMADObjectProperty -Directory $Directory)
             $Sheets.Count | Should -BeGreaterThan 1
             @($Sheets.Name) | Should -Contain 'Alice Martin'
         }
 
         It 'Reads the LAPS of a computer of the sample with its properties, never its password' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            $Sheet = Get-PSGPOObjectProperty -Directory $Directory -DistinguishedName $Directory.FindObject('PAR-WS-001').DistinguishedName
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            $Sheet = Get-HMADObjectProperty -Directory $Directory -DistinguishedName $Directory.FindObject('PAR-WS-001').DistinguishedName
             (Get-TestField $Sheet.Pages 'LAPS' 'Type').Value | Should -Be 'Windows LAPS'
             (Get-TestField $Sheet.Pages 'LAPS' 'Current LAPS password expiration').Value | Should -Be (& $Time '2026-12-18 07:45:10')
-            $Legacy = Get-PSGPOObjectProperty -Directory $Directory -DistinguishedName $Directory.FindObject('PAR-WS-002').DistinguishedName -Advanced
+            $Legacy = Get-HMADObjectProperty -Directory $Directory -DistinguishedName $Directory.FindObject('PAR-WS-002').DistinguishedName -Advanced
             (Get-TestField $Legacy.Pages 'LAPS' 'Type').Value | Should -Be 'Legacy Microsoft LAPS'
             @($Legacy.Attributes.Keys) | Should -Contain 'ms-Mcs-AdmPwdExpirationTime'
             "$(@($Legacy.GetPage('Attributes').Fields.Value))" | Should -Not -BeLike '*Hn7$pB3%cX9&*'
-            (Get-PSGPOObjectProperty -Directory $Directory -DistinguishedName $Directory.FindObject('NEW-WS-1234').DistinguishedName).GetPage('LAPS') | Should -BeNullOrEmpty
+            (Get-HMADObjectProperty -Directory $Directory -DistinguishedName $Directory.FindObject('NEW-WS-1234').DistinguishedName).GetPage('LAPS') | Should -BeNullOrEmpty
         }
 
         It 'Says why the properties of an object cannot be read' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            { Get-PSGPOObjectProperty -Directory $Directory -DistinguishedName "CN=Nobody,$Domain" } | Should -Throw '*not in the directory*'
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            { Get-HMADObjectProperty -Directory $Directory -DistinguishedName "CN=Nobody,$Domain" } | Should -Throw '*not in the directory*'
             { $Directory.ReadAttributes('') } | Should -Throw '*object is required*'
             $Directory.FindDistinguishedNameBySid('') | Should -BeNullOrEmpty
         }
@@ -331,7 +331,7 @@ InModuleScope -ModuleName HMAD {
             Mock Invoke-PSGPOLdapSearch -ParameterFilter { $Filter -like '(objectSid=*' } {
                 New-TestEntry 'CN=Domain Users,CN=Users,DC=hardenbox,DC=labo' @{ distinguishedName = [object[]]@('CN=Domain Users,CN=Users,DC=hardenbox,DC=labo') }
             }
-            $Sheet = Get-PSGPOObjectProperty -Directory $Ldap -DistinguishedName "CN=Zoe Martin,$Users"
+            $Sheet = Get-HMADObjectProperty -Directory $Ldap -DistinguishedName "CN=Zoe Martin,$Users"
             $Sheet.Attributes['objectGUID'] | Should -Be @($script:TestGuid.ToString())
             $Sheet.Attributes['objectSid'] | Should -Be @($script:TestSid)
             $Sheet.Attributes['member'] | Should -Be @('CN=A,DC=hardenbox,DC=labo', 'CN=B,DC=hardenbox,DC=labo', 'CN=C,DC=hardenbox,DC=labo')
@@ -360,7 +360,7 @@ InModuleScope -ModuleName HMAD {
                     'ms-Mcs-AdmPwd' = [object[]]@('Hn7$pB3%cX9&'); 'ms-mcs-admpwdexpirationtime' = [object[]]@('0')
                 }
             }
-            $Sheet = Get-PSGPOObjectProperty -Directory $Ldap -DistinguishedName "CN=PAR-WS-001,OU=Workstations,$Domain" -Advanced
+            $Sheet = Get-HMADObjectProperty -Directory $Ldap -DistinguishedName "CN=PAR-WS-001,OU=Workstations,$Domain" -Advanced
             foreach ($Name in $script:PSGPOLapsSecretAttribute) { $Sheet.Attributes.ContainsKey($Name) | Should -BeFalse -Because "$Name holds a password" }
             "$(@($Sheet.GetPage('Attributes').Fields.Value))" | Should -Not -BeLike '*Kq7#x*'
             (Get-TestField $Sheet.Pages 'LAPS' 'Type').Value | Should -Be 'Windows LAPS'
@@ -374,10 +374,10 @@ InModuleScope -ModuleName HMAD {
             Mock New-PSGPODirectoryConnection { [pscustomobject]@{} | Add-Member -MemberType ScriptMethod -Name Dispose -Value { } -PassThru }
             Mock Invoke-PSGPOLdapSearch { throw 'The server is not operational.' }
             Mock Write-PSGPOLogEntry { }
-            { Get-PSGPOObjectProperty -Directory $Ldap -DistinguishedName "CN=Zoe Martin,$Users" } | Should -Throw '*not operational*'
+            { Get-HMADObjectProperty -Directory $Ldap -DistinguishedName "CN=Zoe Martin,$Users" } | Should -Throw '*not operational*'
             Should -Invoke Write-PSGPOLogEntry -Times 1 -Exactly -ParameterFilter { $Level -eq 'Error' -and $Message -eq "The attributes of CN=Zoe Martin,$Users cannot be read from dc1.hardenbox.labo." }
             Mock Invoke-PSGPOLdapSearch { }
-            { Get-PSGPOObjectProperty -Directory $Ldap -DistinguishedName "CN=Nobody,$Domain" } | Should -Throw '*not in the directory*'
+            { Get-HMADObjectProperty -Directory $Ldap -DistinguishedName "CN=Nobody,$Domain" } | Should -Throw '*not in the directory*'
         }
     }
 
@@ -385,40 +385,40 @@ InModuleScope -ModuleName HMAD {
         BeforeAll { $Alice = "CN=Alice Martin,OU=Users,OU=Paris,OU=Sites,$Domain" }
 
         It 'Replaces, adds, removes and clears values in memory, the properties of the object with them, then the audit log' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Mock Write-PSGPOAuditEntry { }
-            Set-PSGPOObject -Directory $Directory -Identity amartin -Replace @{ title = 'Accountant'; otherTelephone = '01', '02'; displayName = 'Alice M.' }
-            Set-PSGPOObject -Directory $Directory -Identity amartin -Add @{ otherTelephone = '03', '01' } -Remove @{ otherTelephone = '02' }
+            Set-HMADObject -Directory $Directory -Identity amartin -Replace @{ title = 'Accountant'; otherTelephone = '01', '02'; displayName = 'Alice M.' }
+            Set-HMADObject -Directory $Directory -Identity amartin -Add @{ otherTelephone = '03', '01' } -Remove @{ otherTelephone = '02' }
             $Read = $Directory.ReadAttributes($Alice)
             @($Read['title'][0], $Read['displayName'][0]) | Should -Be @('Accountant', 'Alice M.')
             $Read['otherTelephone'] | Should -Be @('01', '03') -Because 'a value there already is not added twice'
             $Directory.FindObject('amartin').DisplayName | Should -Be 'Alice M.' -Because 'the property of the object'
-            Set-PSGPOObject -Directory $Directory -Identity amartin -Clear title, otherTelephone
+            Set-HMADObject -Directory $Directory -Identity amartin -Clear title, otherTelephone
             $Read = $Directory.ReadAttributes($Alice)
             @($Read.ContainsKey('title'), $Read.ContainsKey('otherTelephone')) | Should -Be @($false, $false)
-            Set-PSGPOObject -Directory $Directory -Identity amartin -Replace @{ userAccountControl = '514' }
+            Set-HMADObject -Directory $Directory -Identity amartin -Replace @{ userAccountControl = '514' }
             $Directory.FindObject('amartin').IsDisabled | Should -BeTrue
             Should -Invoke Write-PSGPOAuditEntry -Times 1 -ParameterFilter { $Action -eq 'SetAttributes' -and $ObjectName -eq 'Alice Martin' -and $Details.title.After -eq 'Accountant' -and $Details.title.Before -eq '' }
         }
 
         It 'Refuses <Case>' -ForEach @(
-            @{ Case = 'the name of the object'; Replace = @{ name = 'Alice' }; Message = "*'name' is the name of the object: Rename-PSGPOObject*" }
+            @{ Case = 'the name of the object'; Replace = @{ name = 'Alice' }; Message = "*'name' is the name of the object: Rename-HMADObject*" }
             @{ Case = 'its groups'; Replace = @{ memberOf = 'CN=X' }; Message = "*'memberOf' is kept by the domain controller from the members of the groups*" }
-            @{ Case = 'a password'; Replace = @{ unicodePwd = 'x' }; Message = "*'unicodePwd' is a password: Set-PSGPOAccountPassword*" }
+            @{ Case = 'a password'; Replace = @{ unicodePwd = 'x' }; Message = "*'unicodePwd' is a password: Set-HMADAccountPassword*" }
             @{ Case = 'what the domain controller keeps'; Replace = @{ objectGUID = 'x' }; Message = "*'objectGUID' is kept by the domain controller*" }
             @{ Case = 'an account name used twice'; Replace = @{ sAMAccountName = 'bdurand' }; Message = "*'bdurand' is the one of Bob Durand already*" }
             @{ Case = 'a number that is not one'; Replace = @{ userAccountControl = 'many' }; Message = '*userAccountControl is a number*' }
         ) {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            Set-PSGPOObject -Directory $Directory -Identity amartin -Replace $Replace -ErrorVariable Refused -ErrorAction SilentlyContinue
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            Set-HMADObject -Directory $Directory -Identity amartin -Replace $Replace -ErrorVariable Refused -ErrorAction SilentlyContinue
             $Refused[0].Exception.Message | Should -BeLike $Message
         }
 
         It 'Changes nothing with -WhatIf, says what changes, and refuses nothing to change' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            Set-PSGPOObject -Directory $Directory -Identity amartin -Replace @{ title = 'Accountant' } -WhatIf
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            Set-HMADObject -Directory $Directory -Identity amartin -Replace @{ title = 'Accountant' } -WhatIf
             $Directory.ReadAttributes($Alice).ContainsKey('title') | Should -BeFalse
-            Set-PSGPOObject -Directory $Directory -Identity amartin -ErrorVariable Nothing -ErrorAction SilentlyContinue
+            Set-HMADObject -Directory $Directory -Identity amartin -ErrorVariable Nothing -ErrorAction SilentlyContinue
             $Nothing[0].Exception.Message | Should -BeLike 'Give what changes*'
         }
 
@@ -461,7 +461,7 @@ InModuleScope -ModuleName HMAD {
             Test-PSGPOAttributeValue -Schema @{ Name = 'title'; IsSingleValued = $true; Syntax = '2.5.5.12' } -Value 'a', 'b' | Should -Be 'title has one value.'
             Test-PSGPOAttributeValue -Schema @{ Name = 'url'; IsSingleValued = $false; Syntax = '2.5.5.12' } -Value 'a', 'b' | Should -BeNullOrEmpty
             Test-PSGPOBinaryAttributeSyntax -Schema @{ Syntax = '2.5.5.10' } | Should -BeTrue
-            (Get-PSGPOAttributeSchema -Directory (Import-PSGPODirectory -Path $SamplePath) -Name 'otherTelephone').IsSingleValued | Should -BeFalse
+            (Get-PSGPOAttributeSchema -Directory (Import-HMADDirectory -Path $SamplePath) -Name 'otherTelephone').IsSingleValued | Should -BeFalse
         }
     }
 }

@@ -287,6 +287,6 @@ Protects all the sites from accidental deletion.
 
 ## Voir aussi
 
-- [Set-PSGPOReplicationSite](set-psgporeplicationsite.md)
+- [Set-HMADReplicationSite](set-hmadreplicationsite.md)
 - [Get-ADReplicationSite](get-adreplicationsite.md)
 - [Toutes les commandes](../commands.md)

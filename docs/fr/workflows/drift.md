@@ -10,7 +10,7 @@ sélectionnez la sauvegarde > cochez **Approved version** > **Save notes** ; ou 
 sauvegarde :
 
 ```powershell
-Backup-PSGPO -Path /srv/gpo-backups -Name 'C - Servers - Security Baseline' -Comment "Relue avec l'équipe sécurité" -Approve
+Backup-HMADGpo -Path /srv/gpo-backups -Name 'C - Servers - Security Baseline' -Comment "Relue avec l'équipe sécurité" -Approve
 ```
 
 Le nœud approuvé est vert sur la frise.
@@ -26,7 +26,7 @@ Au-dessus de la frise de la GPO, la console la compare à sa version approuvée 
 ## 3. Vérifier toutes les GPO à intervalles réguliers
 
 ```powershell
-$Drift = Get-PSGPODrift -Server dc.hardenbox.labo -Path /srv/gpo-backups | Where-Object State -EQ 'Drifted'
+$Drift = Get-HMADDrift -Server dc.hardenbox.labo -Path /srv/gpo-backups | Where-Object State -EQ 'Drifted'
 foreach ($Gpo in $Drift) {
     "$($Gpo.DisplayName) : changée depuis son approbation du $($Gpo.Approved) par $($Gpo.ApprovedBy)"
     $Gpo.Changes | Format-Table Change, Path, Name, Before, After | Out-String
@@ -43,7 +43,7 @@ liste (depuis HMAD 0.1.26). `-IncludePermissions` les compare aussi : un compte 
 qui a reçu un autre niveau depuis l'approbation, un autre propriétaire.
 
 ```powershell
-(Get-PSGPODrift -Path /srv/gpo-backups -IncludePermissions).Changes | Where-Object Path -EQ 'Permissions' |
+(Get-HMADDrift -Path /srv/gpo-backups -IncludePermissions).Changes | Where-Object Path -EQ 'Permissions' |
     Format-Table Change, Name, Before, After
 ```
 

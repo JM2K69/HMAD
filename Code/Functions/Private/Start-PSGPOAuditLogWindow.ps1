@@ -1,5 +1,5 @@
 <#
-    Private implementation of Show-AuditLogAvalonia: the changes of the audit log (Get-PSGPOAuditLog)
+    Private implementation of Show-AuditLogAvalonia: the changes of the audit log (Get-HMADAuditLog)
     in a window, newest first, filtered by period, domain, action and a search, the details of the
     selected one, the changes shown exported to CSV. The add-ons loaded may give columns (their
     hook AuditColumn), after the GPO or object, each with a list of its values that filters too.
@@ -22,7 +22,7 @@ function Start-PSGPOAuditLogWindow {
         # The domain whose configuration gives the folder of the log.
         [AllowNull()] [GPOToolsDirectory]$Directory,
 
-        # Parameters of Get-PSGPODirectory (Server, Credential, UseSsl), to read the domain.
+        # Parameters of Get-HMADDirectory (Server, Credential, UseSsl), to read the domain.
         [hashtable]$DomainParameters = @{},
 
         # The folder of the log, instead of Audit.Path of the configuration.
@@ -373,7 +373,7 @@ function Start-PSGPOAuditLogWindow {
                 $read = $audit.DomainParameters
                 if ($read.Server -or (Get-PSGPOPlatform).DomainName) {
                     try {
-                        $audit.Directory = Get-PSGPODirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
+                        $audit.Directory = Get-HMADDirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
                         $ui.auditFolderTextBox.Text = Get-AuditDefaultFolder
                         $ui.subtitleTextBlock.Text = Get-AuditDomainText
                     } catch {

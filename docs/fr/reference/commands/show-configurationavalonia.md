@@ -13,7 +13,7 @@ Show-ConfigurationAvalonia -Directory <GPOToolsDirectory> [-Language <string>] [
 
 ## Description
 
-The configuration of the domain (Configuration.psd1 in SYSVOL\<domain>\HMAD, read by every console of the domain) in a window, as Get-PSGPOConfiguration gives it:
+The configuration of the domain (Configuration.psd1 in SYSVOL\<domain>\HMAD, read by every console of the domain) in a window, as Get-HMADConfiguration gives it:
 
 - The list: each setting (NewGpo, Backup, Workflow, Audit, Log, Password, View, Console)
 with its value, its default and where the value comes from: Set for the domain, or
@@ -64,7 +64,7 @@ LDAPS (port 636): the certificate of the server must be trusted by the system.
 
 ### -Directory
 
-The domain (Get-PSGPODirectory, Import-PSGPODirectory), already read.
+The domain (Get-HMADDirectory, Import-HMADDirectory), already read.
 
 | Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
 |---|---|---|---|---|
@@ -96,6 +96,6 @@ Show-ConfigurationAvalonia -Server dc.hardenbox.labo
 
 ## Voir aussi
 
-- [Get-PSGPOConfiguration](get-psgpoconfiguration.md)
+- [Get-HMADConfiguration](get-hmadconfiguration.md)
 - [Start-HMAD](start-hmad.md)
 - [Toutes les commandes](../commands.md)

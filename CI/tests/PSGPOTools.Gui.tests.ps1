@@ -23,7 +23,7 @@ InModuleScope -ModuleName HMAD {
         # Root BeforeAll also runs when every test is skipped: only load the ADMX for the GUI tests.
         $AvaloniaDll = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Avalonia' 'bin' (Get-PSGPOAvaloniaRid) 'Avalonia.dll'
         if (Test-Path $AvaloniaDll) {
-            Initialize-PSGPOAdmx -Path $PolicyDefinitions -UICulture 'en-US' 3>$null
+            Initialize-HMADAdmx -Path $PolicyDefinitions -UICulture 'en-US' 3>$null
         }
 
         # Depth-first search of the first tree node matching a condition.
@@ -228,7 +228,7 @@ InModuleScope -ModuleName HMAD {
                     $Ui.settingTitleTextBlock.Text | Should -Be 'Minimum password length'
                 }
             } finally {
-                Initialize-PSGPOAdmx -Path $PolicyDefinitions -UICulture 'en-US' 3>$null
+                Initialize-HMADAdmx -Path $PolicyDefinitions -UICulture 'en-US' 3>$null
             }
         }
     }
@@ -378,7 +378,7 @@ InModuleScope -ModuleName HMAD {
         }
         BeforeEach {
             # Each test changes the directory: start again from the sample.
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
         }
         BeforeAll {
             function Get-PreviewLine {
@@ -651,12 +651,12 @@ InModuleScope -ModuleName HMAD {
             Set-PSGPOUserSetting -Values @{ BackupPath = $Root }
             try {
                 $Gpo = $Directory.FindGpo('C - Servers - Security Baseline')
-                $null = Backup-PSGPO -Directory $Directory -Path $Root -Name $Gpo.DisplayName
+                $null = Backup-HMADGpo -Directory $Directory -Path $Root -Name $Gpo.DisplayName
                 Start-Sleep -Milliseconds 1100
                 $Pol = [GPOToolsRegistryPol]::new()
                 Set-PSGPOPolicyState -Policy ([GPOToolsUtility]::Policies | Where-Object ID -EQ 'Biometrics_EnableBio' | Select-Object -First 1) -Pol $Pol -State Enabled
                 $Directory.WritePolicyFile($Gpo, 'Machine', $Pol.ToBytes())
-                $null = Backup-PSGPO -Directory $Directory -Path $Root -Name $Gpo.DisplayName
+                $null = Backup-HMADGpo -Directory $Directory -Path $Root -Name $Gpo.DisplayName
                 # Not backed up yet: the current state.
                 $Directory.SetGpoStatus($Gpo, 0)
 
@@ -720,7 +720,7 @@ InModuleScope -ModuleName HMAD {
                     $Nodes[-1].IsCurrent | Should -BeTrue
                     $Ui.historyRestoreButton.IsVisible | Should -BeFalse -Because 'Now is not a backup'
                 }
-                @(Get-PSGPOBackup -Path $Root).Count | Should -Be 3 -Because "the state before the restore was the newest backup already"
+                @(Get-HMADBackup -Path $Root).Count | Should -Be 3 -Because "the state before the restore was the newest backup already"
             } finally {
                 $env:PSGPOTOOLS_SETTINGS_PATH = $SettingsBefore
             }
@@ -733,7 +733,7 @@ InModuleScope -ModuleName HMAD {
             Set-PSGPOUserSetting -Values @{ BackupPath = $Root }
             try {
                 $Gpo = $Directory.FindGpo('C - Servers - Security Baseline')
-                $null = Backup-PSGPO -Directory $Directory -Path $Root -Name $Gpo.DisplayName
+                $null = Backup-HMADGpo -Directory $Directory -Path $Root -Name $Gpo.DisplayName
 
                 Start-PSGPOManagerWindow -Directory $Directory -OnShown {
                     param($Ui)
@@ -787,7 +787,7 @@ InModuleScope -ModuleName HMAD {
                     @($Ui.historyChangesList.ItemsSource).Name | Should -Be @('Allow the use of biometrics')
                     $Ui.historyRestoreButton.IsVisible | Should -BeFalse
                 }
-                (Get-PSGPOBackup -Path $Root | Select-Object -First 1).BackedUpBy | Should -Be $Directory.Account
+                (Get-HMADBackup -Path $Root | Select-Object -First 1).BackedUpBy | Should -Be $Directory.Account
             } finally {
                 $env:PSGPOTOOLS_SETTINGS_PATH = $SettingsBefore
             }
@@ -934,7 +934,7 @@ InModuleScope -ModuleName HMAD {
                 $Ui.directoryResultTextBlock.Text | Should -BeLike "Settings of 'Default Domain Controllers Policy' imported into 'C - Servers - Security Baseline' (version *).*Backup Operators -> Server Operators*"
                 $Gpo = $Directory.FindGpo('C - Servers - Security Baseline')
                 [System.Text.Encoding]::Unicode.GetString($Directory.ReadSecurityTemplate($Gpo)) | Should -BeLike '*SeBackupPrivilege = `*S-1-5-32-549,`*S-1-5-32-544*'
-                @(Get-PSGPOBackup -Path $Root).Comment | Should -BeLike "Before the import of the settings of 'Default Domain Controllers Policy'*"
+                @(Get-HMADBackup -Path $Root).Comment | Should -BeLike "Before the import of the settings of 'Default Domain Controllers Policy'*"
             }
         }
 
@@ -1093,7 +1093,7 @@ InModuleScope -ModuleName HMAD {
                     $Settings = New-PSGPOConfigurationWindow -Directory $Directory
                     $Select = { param($Key) $Settings.Controls.keyComboBox.SelectedItem = $Key }
                     # The same file, written by another console: another directory object.
-                    $Other = Import-PSGPODirectory -Path $SamplePath
+                    $Other = Import-HMADDirectory -Path $SamplePath
                     Save-PSGPODomainConfiguration -Directory $Other -Values @{ 'NewGpo.Status' = 'UserOnly'; 'Audit.RetentionMonths' = 6; 'NewGpo.DefaultName' = 'C - New' } -AddOns @{ Contoso = @{ Level = 2 } } -Confirm:$false
                     $Directory.WriteConfigurationFile($Other.ReadConfigurationFile())
                     & $Select 'NewGpo.Status'
@@ -2050,8 +2050,8 @@ InModuleScope -ModuleName HMAD {
             Set-PSGPOUserSetting -Values @{ BackupPath = $Root }
             try {
                 $Gpo = $Directory.FindGpo('U - Lyon - Printers')
-                $null = Backup-PSGPO -Directory $Directory -Path $Root -Name $Gpo.DisplayName -Label 'Template'
-                $null = Remove-PSGPO -Name $Gpo.DisplayName -Directory $Directory -BackupPath $Root -Confirm:$false
+                $null = Backup-HMADGpo -Directory $Directory -Path $Root -Name $Gpo.DisplayName -Label 'Template'
+                $null = Remove-HMADGpo -Name $Gpo.DisplayName -Directory $Directory -BackupPath $Root -Confirm:$false
                 Start-PSGPOManagerWindow -Directory $Directory -OnShown {
                     param($Ui)
                     $Ui.domainTreeView.SelectedItem = Get-DomainNode $Ui 'Deleted GPOs', 'U - Lyon - Printers'
@@ -2062,10 +2062,10 @@ InModuleScope -ModuleName HMAD {
                     # Unchanged since its backup: deleted with that backup only, a template.
                     $Ui.purgeDeletedGpoTextBlock.Text | Should -Be "Delete the GPO 'U - Lyon - Printers' for good? Its backup in $Root is deleted: it cannot be restored afterwards. Templates of new GPOs made from it: 1, deleted too."
                     Invoke-Click $Ui.purgeDeletedGpoCancelButton
-                    @(Get-PSGPOBackup -Path $Root -Id $Gpo.Id).Count | Should -Be 1
+                    @(Get-HMADBackup -Path $Root -Id $Gpo.Id).Count | Should -Be 1
                     Invoke-Click $Ui.purgeDeletedGpoMenuItem
                     Invoke-Click $Ui.purgeDeletedGpoConfirmButton
-                    @(Get-PSGPOBackup -Path $Root -Id $Gpo.Id).Count | Should -Be 0
+                    @(Get-HMADBackup -Path $Root -Id $Gpo.Id).Count | Should -Be 0
                     $Ui.domainTreeView.SelectedItem.Tag | Should -Be 'DeletedGpos'
                     @((Get-DomainNode $Ui 'Deleted GPOs').Children).Count | Should -Be 0
                     $Ui.directoryResultTextBlock.Text | Should -Be "GPO 'U - Lyon - Printers' deleted for good: its backup is deleted."
@@ -2081,7 +2081,7 @@ InModuleScope -ModuleName HMAD {
             # The domain as another console left it: one more GPO.
             $script:Again = ConvertTo-PSGPOLdapDirectory -Server 'dc.hardenbox.labo' -VendorName 'Samba Team' -DomainEntry $Set.Domain -OrganizationalUnitEntry $Set.Ous -GpoEntry $Set.Gpos 3>$null
             $null = $script:Again.AddGpo('Created by another console', [guid]::Empty)
-            Mock Get-PSGPODirectory { $script:Again }
+            Mock Get-HMADDirectory { $script:Again }
             Mock Use-PSGPODomainConfiguration { }
             Start-PSGPOManagerWindow -Directory $Read -OnShown {
                 param($Ui)
@@ -2096,7 +2096,7 @@ InModuleScope -ModuleName HMAD {
                 $Ui.domainTreeView.SelectedItem.Tag | Should -Be 'GroupPolicyObjects' -Because 'the selection is kept'
                 $Ui.Directory.FindGpo('Created by another console') | Should -Not -BeNullOrEmpty -Because 'the same directory object holds the domain read again'
             }
-            Should -Invoke Get-PSGPODirectory -Times 1 -ParameterFilter { $Server -eq 'dc.hardenbox.labo' }
+            Should -Invoke Get-HMADDirectory -Times 1 -ParameterFilter { $Server -eq 'dc.hardenbox.labo' }
         }
 
         It 'Links an existing GPO from the context menu, offering only the GPOs not linked there' {
@@ -2259,7 +2259,7 @@ InModuleScope -ModuleName HMAD {
                     $Ui.approveGpoMenuItem.IsVisible | Should -BeTrue
                     # An add-on tells the approver, and refuses the approval until its ticket is typed.
                     $script:PSGPOAddOn = @{ Searched = $true; Found = @(); Loaded = $true; Items = [System.Collections.Generic.List[object]]::new(); Logo = @{} }
-                    $null = Register-PSGPOAddOn -Name 'HMAD.TestApproval' -Version '1.0' -Contract 1 -ApprovalNote {
+                    $null = Register-HMADAddOn -Name 'HMAD.TestApproval' -Version '1.0' -Contract 1 -ApprovalNote {
                         param($Directory, $Gpo)
                         "Request of $($Gpo.DisplayName): CHG1"
                     } -BeforeApproval {
@@ -2298,7 +2298,7 @@ InModuleScope -ModuleName HMAD {
                     (Get-DomainNode $Ui 'Group Policy Objects').Children.Header | Should -Contain 'T1 - Lyon - Proxy'
                     $Ui.approveGpoMenuItem.IsVisible | Should -BeFalse
                 }
-                (Get-PSGPOBackup -Path $Root -Approved).DisplayName | Should -Be 'T1 - Lyon - Proxy'
+                (Get-HMADBackup -Path $Root -Approved).DisplayName | Should -Be 'T1 - Lyon - Proxy'
             } finally {
                 $env:PSGPOTOOLS_SETTINGS_PATH = $SettingsBefore
                 $env:PSGPOTOOLS_TEST_TICKET = $TicketBefore
@@ -2797,7 +2797,7 @@ InModuleScope -ModuleName HMAD {
                 }
                 $Warn | Should -BeNullOrEmpty
             } finally {
-                if (-not [GPOToolsUtility]::Policies.Count) { Initialize-PSGPOAdmx -Path $PolicyDefinitions -UICulture 'en-US' 3>$null }
+                if (-not [GPOToolsUtility]::Policies.Count) { Initialize-HMADAdmx -Path $PolicyDefinitions -UICulture 'en-US' 3>$null }
             }
         }
 
@@ -2825,7 +2825,7 @@ InModuleScope -ModuleName HMAD {
                 (Get-PSGPOUserSetting).AdmxFailed | Should -BeTrue -Because 'the next start asks for them'
             } finally {
                 $env:PSGPOTOOLS_SETTINGS_PATH = $SettingsBefore
-                Initialize-PSGPOAdmx -Path $PolicyDefinitions -UICulture 'en-US' 3>$null
+                Initialize-HMADAdmx -Path $PolicyDefinitions -UICulture 'en-US' 3>$null
             }
         }
 
@@ -2851,7 +2851,7 @@ InModuleScope -ModuleName HMAD {
                     @([GPOToolsUtility]::Policies | Where-Object FileName -EQ 'Biometrics.admx')[0].Path | Should -BeLike 'Machine\Windows Components\Biometrics\'
                 }
             } finally {
-                Initialize-PSGPOAdmx -Path $PolicyDefinitions -UICulture 'en-US' 3>$null
+                Initialize-HMADAdmx -Path $PolicyDefinitions -UICulture 'en-US' 3>$null
             }
         }
 
@@ -3418,7 +3418,7 @@ InModuleScope -ModuleName HMAD {
                 $Ui.Window.UpdateLayout()
                 $Ui.domainTreeView.Bounds.Height | Should -BeGreaterThan 200
             }
-            foreach ($Other in (Import-PSGPODirectory -Path $SamplePath), (New-TestLdapDirectory)) {
+            foreach ($Other in (Import-HMADDirectory -Path $SamplePath), (New-TestLdapDirectory)) {
                 Start-PSGPOManagerWindow -Directory $Other -OnShown {
                     param($Ui)
                     $Ui.demoBanner.IsVisible | Should -BeFalse
@@ -3445,7 +3445,7 @@ InModuleScope -ModuleName HMAD {
                 $Ui.managementView.IsVisible | Should -BeTrue
                 $Ui.editorView.IsVisible | Should -BeFalse
                 $Ui.directoryEmptyTextBlock.IsVisible | Should -BeTrue
-                $Ui.directoryEmptyTextBlock.Text | Should -BeLike '*Get-PSGPODirectory*Import-PSGPODirectory*'
+                $Ui.directoryEmptyTextBlock.Text | Should -BeLike '*Get-HMADDirectory*Import-HMADDirectory*'
                 $Ui.domainTreeView.IsVisible | Should -BeFalse
                 $Ui.demoBanner.IsVisible | Should -BeFalse
 
@@ -3541,7 +3541,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Lists the rule sets of its folder, compares them and shows the details of a setting' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOPolicyAnalyzerWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $Ui.Window.Title | Should -BeLike 'HMAD - *'
@@ -3585,7 +3585,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Adds GPOs of the domain and GPMC backups as sets, saves a set as a .PolicyRules file and exports the comparison to Excel' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Folder = Join-Path $TestDrive 'Saved'
             Start-PSGPOPolicyAnalyzerWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -3667,7 +3667,7 @@ InModuleScope -ModuleName HMAD {
                 $Ui.analyzerGposErrorTextBlock.Text | Should -Be 'No domain: this computer is not in a domain, and no domain controller was given (-Server).'
                 @($Ui.analyzerGposList.ItemsSource).Count | Should -Be 0
             }
-            Mock Get-PSGPODirectory { Import-PSGPODirectory -Path $SamplePath }
+            Mock Get-HMADDirectory { Import-HMADDirectory -Path $SamplePath }
             Start-PSGPOPolicyAnalyzerWindow -DomainParameters @{ Server = 'dc.hgpm.test' } -OnShown {
                 param($Ui)
                 Invoke-Click $Ui.analyzerAddGposButton
@@ -3676,11 +3676,11 @@ InModuleScope -ModuleName HMAD {
                 Invoke-Click $Ui.analyzerGposCancelButton
                 Invoke-Click $Ui.analyzerAddGposButton
             }
-            Should -Invoke Get-PSGPODirectory -Times 1 -Exactly -ParameterFilter { $Server -eq 'dc.hgpm.test' } -Because 'the domain is read once'
+            Should -Invoke Get-HMADDirectory -Times 1 -Exactly -ParameterFilter { $Server -eq 'dc.hgpm.test' } -Because 'the domain is read once'
         }
 
         It 'Adds the GPOs that apply to an OU as a set, by precedence, and shows which one wins' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             foreach ($Pair in @(@('C - Laptops - Power Management', 1), @('C - Workstations - BitLocker', 2))) {
                 $Pol = [GPOToolsRegistryPol]::new()
                 $Pol.Entries.Add([GPOToolsPolEntry]::new('Software\Policies\HGPM', 'Value', [GPOToolsPolType]::DWord, [BitConverter]::GetBytes([uint32]$Pair[1])))
@@ -3712,7 +3712,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Writes the settings of the selected set in a GPO of the domain, or in a new one' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Mock Get-PSGPODefaultBackupPath { Join-Path $TestDrive 'ApplyBackups' }
             Start-PSGPOPolicyAnalyzerWindow -Directory $Directory -Path $Rules -OnShown {
                 param($Ui)
@@ -3731,7 +3731,7 @@ InModuleScope -ModuleName HMAD {
                 Invoke-Click $Ui.analyzerApplyConfirmButton
                 $Ui.analyzerApplyPanel.IsVisible | Should -BeFalse
                 $Ui.analyzerSetsStatusTextBlock.Text | Should -Be "Written in the GPO 'C - Servers - Security Baseline': 4 registry settings, 2 security settings, 0 audit settings."
-                $Written = Get-PSGPOPolicyRuleSet -Directory $Directory -Name 'C - Servers - Security Baseline'
+                $Written = Get-HMADPolicyRuleSet -Directory $Directory -Name 'C - Servers - Security Baseline'
                 ($Written.Rules | Where-Object ValueName -EQ 'OnlyB').RegData | Should -Be '0'
 
                 Invoke-Click $Ui.analyzerApplySetButton
@@ -3762,7 +3762,7 @@ InModuleScope -ModuleName HMAD {
         AfterAll {
             $env:PSGPOTOOLS_SETTINGS_PATH = $SettingsBefore
             # The ADMX files the other tests expect.
-            Initialize-PSGPOAdmx -Path $PolicyDefinitions -UICulture 'en-US' 3>$null
+            Initialize-HMADAdmx -Path $PolicyDefinitions -UICulture 'en-US' 3>$null
         }
 
         It 'Proposes the folders found, detects the language from the language folders, and loads them' {
@@ -3863,7 +3863,7 @@ InModuleScope -ModuleName HMAD {
             Mock Show-PSGPOAdmxWindow { $true }
             Mock Start-PSGPOManagerWindow { $script:AdmxSource = $AdmxSource }
             Mock Initialize-PSGPODomainConfiguration { $false }
-            $Sample = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
+            $Sample = Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
             [GPOToolsUtility]::RemoveAll()
             Set-PSGPOUserSetting -Values @{ PolicyDefinitions = $PolicyDefinitions; UICulture = 'fr-FR' }
             Show-GPOManagerAvalonia -Directory $Sample -Language 'en-US'
@@ -3896,7 +3896,7 @@ InModuleScope -ModuleName HMAD {
             Set-Content -LiteralPath (Join-Path $Store 'en-US' 'test.adml') -Value '<policyDefinitionResources/>'
             $Store = [System.IO.Path]::GetFullPath($Store)
             Mock Get-PSGPOAdmxCentralStore { $Store }
-            $Sample = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
+            $Sample = Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
             [GPOToolsUtility]::RemoveAll()
 
             # A folder chosen in the ADMX window: the central store all the same, as GPMC.
@@ -4165,7 +4165,7 @@ InModuleScope -ModuleName HMAD {
             $AddOnsBefore = $script:PSGPOAddOn
             try {
                 $script:PSGPOAddOn = @{ Searched = $true; Found = @(); Loaded = $true; Items = [System.Collections.Generic.List[object]]::new(); Logo = @{} }
-                $null = Register-PSGPOAddOn -Name 'HMAD.TestAudit' -Version '1.0' -Contract 1 -AuditColumn @(
+                $null = Register-HMADAddOn -Name 'HMAD.TestAudit' -Version '1.0' -Contract 1 -AuditColumn @(
                     @{ Name = 'Ticket'; Header = 'Ticket'; Width = 110; Filter = $true; All = 'All the tickets'; Get = { param($Entry) $Entry.Details.Ticket } }
                     @{ Name = 'Broken'; Header = 'Broken'; Get = { throw 'no value here' } }
                 )
@@ -4210,7 +4210,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Reads the folder of the configuration of the domain it is given' {
-            $Directory = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
+            $Directory = Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
             Mock Get-PSGPOAuditPath { $Log }
             Start-PSGPOAuditLogWindow -Directory $Directory -OnShown {
                 param($Ui)
@@ -4264,7 +4264,7 @@ InModuleScope -ModuleName HMAD {
             Set-Content -LiteralPath (Join-Path $Common 'hardenbox.labo-2026-12.jsonl') -Encoding utf8 -Value (New-TestEntry -Time $Now.AddHours(-3) -Domain 'hardenbox.labo' -Account 'HARDENBOX\bob' -Action 'NewGpo' -Target 'CN=Policies' -GpoName 'C - Servers')
             Set-Content -LiteralPath (Join-Path $Common 'hardenbox.labo-2026-12-CORP_tech1-PC1-oaduc.jsonl') -Encoding utf8 -Value (& $OaducEntry $Now.AddHours(-2) 'Alice')
             Set-Content -LiteralPath (Join-Path $Own 'hardenbox.labo-2026-12-CORP_tech1-PC1-oaduc.jsonl') -Encoding utf8 -Value (& $OaducEntry $Now.AddHours(-1) 'Bruno')
-            $Directory = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
+            $Directory = Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
             $Directory.OaducConfigurationBytes = [System.Text.Encoding]::UTF8.GetBytes("@{ Audit = @{ Path = '$Own' } }")
             Use-PSGPODomainConfiguration -Directory $Directory -Force
             Mock Get-PSGPOAuditPath { $Common }
@@ -4383,8 +4383,8 @@ InModuleScope -ModuleName HMAD {
 
         It 'Opens a .mof file, creates the filter in the domain, and clears it once confirmed' {
             $File = Join-Path $TestDrive 'open.mof'
-            $null = [pscustomobject]@{ Name = 'Opened'; Description = 'From a file'; Queries = @(Get-PSGPOWmiQueryTemplate -Id Laptops) } | Export-PSGPOWmiFilter -Path $File -Domain 'contoso.com'
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $null = [pscustomobject]@{ Name = 'Opened'; Description = 'From a file'; Queries = @(Get-HMADWmiQueryTemplate -Id Laptops) } | Export-HMADWmiFilter -Path $File -Domain 'contoso.com'
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Start-PSGPOWmiFilterCreatorWindow -Directory $Directory -OnShown {
                 param($Ui)
                 Invoke-Click $Ui.openFilterButton
@@ -4539,7 +4539,7 @@ InModuleScope -ModuleName HMAD {
                         [System.Threading.Thread]::CurrentThread.ManagedThreadId
                         # A method of a class that calls the module (Test-PSGPOPasswordPolicy), of an
                         # object made in the worker: it runs there.
-                        $Store = Get-PSGPOPasswordPolicyStore -Directory (Import-PSGPODirectory -Path $SamplePolicies)
+                        $Store = Get-PSGPOPasswordPolicyStore -Directory (Import-HMADDirectory -Path $SamplePolicies)
                         $Policy = $Store.Policies[0].Clone()
                         $Policy.Name = 'PSO - Worker'
                         $Policy.Precedence = 99

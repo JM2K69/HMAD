@@ -44,7 +44,7 @@ A GPO also has two tabs:
   GPMC, or in the files of the GPO, before approving it ([hardening](../technical/hardening.md#what-the-approver-sees)).
   **Save report...**, in this tab or in the context menu of a GPO, writes the report of the GPO as
   an HTML page or an XML document, by the type chosen in the dialog, in the language of the
-  interface, as GPMC saves one (`Get-PSGPOReport`); an add-on can give other types
+  interface, as GPMC saves one (`Get-HMADReport`); an add-on can give other types
   ([add-ons](../technical/add-ons.md)).
 - **History**: its backups as a timeline ([backups and history](backup-history.md)).
 
@@ -55,7 +55,7 @@ interpret:
 
 ![The Settings tab: the scripts, and the settings the console does not interpret](../assets/screenshots/78-settings-not-interpreted.png)
 
-The report saved by **Save report...** (or `Get-PSGPOReport -ReportType Html`):
+The report saved by **Save report...** (or `Get-HMADReport -ReportType Html`):
 
 ![The HTML report of a GPO](../assets/screenshots/81-report.png){ width="640" }
 
@@ -84,7 +84,7 @@ console reads (its PDC emulator). It lists the domain controllers, *in sync* or 
 *replication in progress*, and the problems of the GPOs: a GPO without its folder or its
 `GPT.INI`, versions that differ between the directory and SYSVOL, a file of settings whose
 client-side extension the GPO does not declare, a folder of SYSVOL without a GPO, a link to a GPO
-that does not exist. `Test-PSGPOHealth` and `Get-PSGPOReplicationStatus` give the same in
+that does not exist. `Test-HMADHealth` and `Get-HMADReplicationStatus` give the same in
 PowerShell ([hardening](../technical/hardening.md#health)).
 
 ![The Status tab of the domain](../assets/screenshots/84-status.png){ width="640" }
@@ -143,7 +143,7 @@ stays in English. The names of the security settings, of the preferences and the
 the configuration come from `Resources/Strings/Catalogs/<language>.psd1`, with the names of the
 French Group Policy editor; the Settings and History tabs show their reports in the same language.
 The commands, their messages and their errors stay in English, as those of PowerShell, and so do
-their reports (`Compare-PSGPOBackup`, `Get-PSGPODrift`).
+their reports (`Compare-HMADBackup`, `Get-HMADDrift`).
 
 ```powershell
 Show-GPOManagerAvalonia -Language fr-FR
@@ -157,5 +157,5 @@ domain with OUs, links and GPOs, to discover the console. Its changes stay in me
 
 ```powershell
 $Sample = Join-Path (Split-Path (Get-Module HMAD).Path) 'Samples' 'Directory.sample.json'
-Show-GPOManagerAvalonia -Directory (Import-PSGPODirectory -Path $Sample)
+Show-GPOManagerAvalonia -Directory (Import-HMADDirectory -Path $Sample)
 ```

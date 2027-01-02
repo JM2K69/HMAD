@@ -116,6 +116,6 @@ Moves the computers of a site.
 
 ## Related
 
-- [Move-PSGPOObject](move-psgpoobject.md)
+- [Move-HMADObject](move-hmadobject.md)
 - [Rename-ADObject](rename-adobject.md)
 - [All the commands](../commands.md)

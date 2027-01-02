@@ -5,7 +5,9 @@ d'Utilisateurs et ordinateurs Active Directory, écrit en PowerShell 7 avec une 
 [Avalonia](https://avaloniaui.net/) : les GPO, les utilisateurs et ordinateurs, la délégation, les
 stratégies de mot de passe, le DNS, le DHCP et les sites. Il fonctionne sous **Windows et Linux**,
 aussi bien avec les domaines **Samba AD** qu'avec ceux d'**Active Directory**. Il s'appelait HGPM
-jusqu'à la 0.5.2 : `Start-HGPM` l'ouvre toujours, et un domaine en service n'a rien à changer.
+jusqu'à la 0.5.2 : `Start-HGPM` l'ouvre toujours, et un domaine en service n'a rien à changer. Ses
+commandes s'appellent `Verbe-HMADNom` depuis la 1.0.0 (`Get-HMADDirectory`, `New-HMADGpo`) ; leurs noms
+d'avant, `Verbe-PSGPONom`, en sont des alias, et un script qui les utilise fonctionne comme avant.
 
 !!! info "Un produit de la communauté Hardenad"
     HMAD est un produit de la communauté [Hardenad](https://hardenad.net/). **À propos**, dans la

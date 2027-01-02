@@ -45,7 +45,7 @@ Import-Module (Join-Path $PSScriptRoot '..' 'HMAD' 'HMAD.psd1') -Force
     $editSettings = [uint32]0x000200BF
     $readWriteProperty = [uint32]0x30
 
-    $directory = Get-PSGPODirectory -Server $Server
+    $directory = Get-HMADDirectory -Server $Server
     $domainDN = $directory.Domain.DistinguishedName
     $tiers = @(
         @{ Name = 'Tier 1'; Children = 'Servers', 'Groups'; Group = 'GPO-Tier1-Admins'; Gpo = 'T1 - Servers - Baseline'; LinkTo = 'Servers' }
@@ -108,7 +108,7 @@ Import-Module (Join-Path $PSScriptRoot '..' 'HMAD' 'HMAD.psd1') -Force
             [GPOToolsAce]::new([GPOToolsAce]::AccessAllowedObject, [GPOToolsAce]::ContainerInherit, $readWriteProperty, $sid, $gPOptions))
 
         # The GPO of the tier, linked, edited by the group: in the directory, then in SYSVOL.
-        $directory = Get-PSGPODirectory -Server $Server 3>$null
+        $directory = Get-HMADDirectory -Server $Server 3>$null
         $gpo = $directory.FindGpo($tier.Gpo)
         if (-not $gpo) {
             $gpo = $directory.NewGpo($tier.Gpo)

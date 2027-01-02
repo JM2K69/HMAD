@@ -156,6 +156,6 @@ The PDC emulator.
 
 ## Voir aussi
 
-- [Get-PSGPOReplicationServer](get-psgporeplicationserver.md)
+- [Get-HMADReplicationServer](get-hmadreplicationserver.md)
 - [Get-ADDomain](get-addomain.md)
 - [Toutes les commandes](../commands.md)

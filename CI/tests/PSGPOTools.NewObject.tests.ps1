@@ -1,7 +1,7 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
 # The objects New makes (PSGPONewObject.ps1, NewObject and NewOrganizationalUnit of the directory,
-# New-PSGPOUser, -Group, -Computer, -Contact, -OrganizationalUnit): in memory on the sample, as a
+# New-HMADUser, -Group, -Computer, -Contact, -OrganizationalUnit): in memory on the sample, as a
 # domain controller would; over LDAP mocked, the requests, the deletion of a user whose password
 # is refused, the protection from accidental deletion and the audit log (PSGPOTools.Ldap.tests.ps1
 # makes them in the test OU of a real domain controller).
@@ -49,7 +49,7 @@ InModuleScope -ModuleName HMAD {
     }
 
     Describe 'Objects made in memory' {
-        BeforeEach { $Directory = Import-PSGPODirectory -Path $SamplePath }
+        BeforeEach { $Directory = Import-HMADDirectory -Path $SamplePath }
 
         It 'Makes a user with its password: enabled, a SID after the last one of the domain, found as its account' {
             $User = [GPOToolsUser]@{ Name = 'Zoe Martin'; ObjectClass = 'user'; SamAccountName = 'zmartin'; UserPrincipalName = 'zmartin@hardenbox.labo'; GivenName = 'Zoe'; Surname = 'Martin' }
@@ -263,44 +263,44 @@ InModuleScope -ModuleName HMAD {
     }
 
     Describe 'Commands' {
-        BeforeEach { $Directory = Import-PSGPODirectory -Path $SamplePath }
+        BeforeEach { $Directory = Import-HMADDirectory -Path $SamplePath }
 
         It 'Makes a user: its account names made from its names, a password generated given once, enabled' {
-            $Made = New-PSGPOUser -Directory $Directory -Path $Paris -Name 'Zoe Martin' -GivenName Zoe -Surname Martin -AccountPassword (ConvertTo-TestSecureString 'Kp7#Wq2@xyzQ')
+            $Made = New-HMADUser -Directory $Directory -Path $Paris -Name 'Zoe Martin' -GivenName Zoe -Surname Martin -AccountPassword (ConvertTo-TestSecureString 'Kp7#Wq2@xyzQ')
             $Made.SamAccountName | Should -Be 'ZoeMartin'
             $Made.UserPrincipalName | Should -Be 'ZoeMartin@hardenbox.labo'
             $Made.DisplayName | Should -Be 'Zoe Martin'
             $Made.IsDisabled | Should -BeFalse
-            (New-PSGPOUser -Directory $Directory -Path $Paris -Name 'Yann Le Goff' -UserPrincipalName 'ylegoff@hardenbox.labo').SamAccountName | Should -Be 'ylegoff'
-            $Generated = New-PSGPOUser -Directory $Directory -Path 'OU=Admin Accounts,OU=Tier 0,DC=hardenbox,DC=labo' -Name 'Bob Durand (T0)' -SamAccountName 'adm-t0-bdurand' -GeneratePassword -ChangePasswordAtLogon
+            (New-HMADUser -Directory $Directory -Path $Paris -Name 'Yann Le Goff' -UserPrincipalName 'ylegoff@hardenbox.labo').SamAccountName | Should -Be 'ylegoff'
+            $Generated = New-HMADUser -Directory $Directory -Path 'OU=Admin Accounts,OU=Tier 0,DC=hardenbox,DC=labo' -Name 'Bob Durand (T0)' -SamAccountName 'adm-t0-bdurand' -GeneratePassword -ChangePasswordAtLogon
             $Generated.PSObject.TypeNames[0] | Should -Be 'PSGPOTools.GeneratedPassword'
             $Generated.Password.Length | Should -BeGreaterOrEqual 16
             $Generated.MustChangePassword | Should -BeTrue
             $Directory.FindAccount('adm-t0-bdurand').IsDisabled | Should -BeFalse
             $Directory.FindAccount('adm-t0-bdurand').PasswordLastSet | Should -BeNullOrEmpty
-            (New-PSGPOUser -Directory $Directory -Path $Paris -Name 'Off' -SamAccountName 'off' -GeneratePassword -Disabled).SamAccountName | Should -Be 'off'
+            (New-HMADUser -Directory $Directory -Path $Paris -Name 'Off' -SamAccountName 'off' -GeneratePassword -Disabled).SamAccountName | Should -Be 'off'
             $Directory.FindAccount('off').IsDisabled | Should -BeTrue
-            New-PSGPOUser -Directory $Directory -Path $Paris -Name 'Nobody' -WhatIf
+            New-HMADUser -Directory $Directory -Path $Paris -Name 'Nobody' -WhatIf
             { $Directory.FindAccount('Nobody') } | Should -Throw '*No user or computer*'
-            New-PSGPOUser -Directory $Directory -Path $Paris -Name 'Zoe Martin' -ErrorVariable Twice -ErrorAction SilentlyContinue
+            New-HMADUser -Directory $Directory -Path $Paris -Name 'Zoe Martin' -ErrorVariable Twice -ErrorAction SilentlyContinue
             "$Twice" | Should -BeLike "*An object named 'Zoe Martin' already exists*"
-            { New-PSGPOUser -Directory $Directory -Server 'dc1' -Path $Paris -Name 'X' } | Should -Throw '*not both*'
+            { New-HMADUser -Directory $Directory -Server 'dc1' -Path $Paris -Name 'X' } | Should -Throw '*not both*'
         }
 
         It 'Makes a group, a computer, a contact and an organizational unit' {
-            $Group = New-PSGPOGroup -Directory $Directory -Path 'OU=Groups,OU=Paris,OU=Sites,DC=hardenbox,DC=labo' -Name 'Paris Print' -GroupScope Universal -GroupCategory Distribution
+            $Group = New-HMADGroup -Directory $Directory -Path 'OU=Groups,OU=Paris,OU=Sites,DC=hardenbox,DC=labo' -Name 'Paris Print' -GroupScope Universal -GroupCategory Distribution
             $Group.SamAccountName | Should -Be 'Paris Print'
             $Group.Scope | Should -Be ([GPOToolsGroupScope]::Universal)
             $Group.IsSecurity | Should -BeFalse
-            (New-PSGPOComputer -Directory $Directory -Path 'OU=Workstations,OU=Paris,OU=Sites,DC=hardenbox,DC=labo' -Name 'par-ws-0003-longname').SamAccountName | Should -Be 'PAR-WS-0003-LON$' -Because 'the name in capitals, 15 characters, and $'
-            (New-PSGPOComputer -Directory $Directory -Path 'CN=Computers,DC=hardenbox,DC=labo' -Name 'lab01' -SamAccountName 'LAB01$').SamAccountName | Should -Be 'LAB01$'
-            $Contact = New-PSGPOContact -Directory $Directory -Path $Paris -Name 'Ann Lee' -GivenName Ann -Surname Lee -EmailAddress 'ann.lee@fabrikam.com'
+            (New-HMADComputer -Directory $Directory -Path 'OU=Workstations,OU=Paris,OU=Sites,DC=hardenbox,DC=labo' -Name 'par-ws-0003-longname').SamAccountName | Should -Be 'PAR-WS-0003-LON$' -Because 'the name in capitals, 15 characters, and $'
+            (New-HMADComputer -Directory $Directory -Path 'CN=Computers,DC=hardenbox,DC=labo' -Name 'lab01' -SamAccountName 'LAB01$').SamAccountName | Should -Be 'LAB01$'
+            $Contact = New-HMADContact -Directory $Directory -Path $Paris -Name 'Ann Lee' -GivenName Ann -Surname Lee -EmailAddress 'ann.lee@fabrikam.com'
             $Contact | Should -BeOfType ([GPOToolsContact])
             $Contact.DisplayName | Should -Be 'Ann Lee'
-            $Unit = New-PSGPOOrganizationalUnit -Directory $Directory -Path 'OU=Sites,DC=hardenbox,DC=labo' -Name 'Nantes' -Description 'The site of Nantes'
+            $Unit = New-HMADOrganizationalUnit -Directory $Directory -Path 'OU=Sites,DC=hardenbox,DC=labo' -Name 'Nantes' -Description 'The site of Nantes'
             $Unit | Should -BeOfType ([GPOToolsContainer])
             $Directory.FindContainer('OU=Nantes,OU=Sites,DC=hardenbox,DC=labo') | Should -Not -BeNullOrEmpty
-            New-PSGPOOrganizationalUnit -Directory $Directory -Path 'OU=Sites,DC=hardenbox,DC=labo' -Name 'Rennes' -WhatIf
+            New-HMADOrganizationalUnit -Directory $Directory -Path 'OU=Sites,DC=hardenbox,DC=labo' -Name 'Rennes' -WhatIf
             $Directory.FindContainer('OU=Rennes,OU=Sites,DC=hardenbox,DC=labo') | Should -BeNullOrEmpty
         }
     }

@@ -8,7 +8,7 @@ de leurs options et leurs classes, pour trois sortes de serveurs, depuis Windows
 ```powershell
 Show-DhcpManagerAvalonia                                         # le domaine de l'ordinateur
 Show-DhcpManagerAvalonia -Server dc.hardenbox.labo               # Linux : un ticket Kerberos d'abord (kinit)
-Show-DhcpManagerAvalonia -DhcpServer (Get-PSGPODhcpServer -KeaUri http://kea1:8000/ -KeaCredential (Get-Credential kea-api))
+Show-DhcpManagerAvalonia -DhcpServer (Get-HMADDhcpServer -KeaUri http://kea1:8000/ -KeaCredential (Get-Credential kea-api))
 ```
 
 ## Les serveurs
@@ -172,31 +172,31 @@ de HMAD seulement.
 
 | Quoi | Commandes |
 |---|---|
-| Les serveurs | [`Get-PSGPODhcpServer`](../reference/commands/get-psgpodhcpserver.md), [`Register-PSGPODhcpServer`](../reference/commands/register-psgpodhcpserver.md), [`Unregister-PSGPODhcpServer`](../reference/commands/unregister-psgpodhcpserver.md) |
-| L'autorisation | [`Get-PSGPODhcpAuthorizedServer`](../reference/commands/get-psgpodhcpauthorizedserver.md), [`Add-PSGPODhcpAuthorizedServer`](../reference/commands/add-psgpodhcpauthorizedserver.md), [`Remove-PSGPODhcpAuthorizedServer`](../reference/commands/remove-psgpodhcpauthorizedserver.md) |
-| Les étendues | [`Get-PSGPODhcpScope`](../reference/commands/get-psgpodhcpscope.md), [`New-PSGPODhcpScope`](../reference/commands/new-psgpodhcpscope.md), [`Set-PSGPODhcpScope`](../reference/commands/set-psgpodhcpscope.md), [`Remove-PSGPODhcpScope`](../reference/commands/remove-psgpodhcpscope.md) |
-| Les réservations et les baux | [`Get-PSGPODhcpReservation`](../reference/commands/get-psgpodhcpreservation.md), [`Add-PSGPODhcpReservation`](../reference/commands/add-psgpodhcpreservation.md), [`Set-PSGPODhcpReservation`](../reference/commands/set-psgpodhcpreservation.md), [`Remove-PSGPODhcpReservation`](../reference/commands/remove-psgpodhcpreservation.md), [`Get-PSGPODhcpLease`](../reference/commands/get-psgpodhcplease.md), [`Remove-PSGPODhcpLease`](../reference/commands/remove-psgpodhcplease.md) |
-| Les options | [`Get-PSGPODhcpOption`](../reference/commands/get-psgpodhcpoption.md), [`Set-PSGPODhcpOption`](../reference/commands/set-psgpodhcpoption.md), [`Remove-PSGPODhcpOption`](../reference/commands/remove-psgpodhcpoption.md) |
-| Les définitions d'options | [`Get-PSGPODhcpOptionDefinition`](../reference/commands/get-psgpodhcpoptiondefinition.md), [`Add-PSGPODhcpOptionDefinition`](../reference/commands/add-psgpodhcpoptiondefinition.md), [`Set-PSGPODhcpOptionDefinition`](../reference/commands/set-psgpodhcpoptiondefinition.md), [`Remove-PSGPODhcpOptionDefinition`](../reference/commands/remove-psgpodhcpoptiondefinition.md) |
-| Les classes | [`Get-PSGPODhcpClass`](../reference/commands/get-psgpodhcpclass.md), [`Add-PSGPODhcpClass`](../reference/commands/add-psgpodhcpclass.md), [`Set-PSGPODhcpClass`](../reference/commands/set-psgpodhcpclass.md), [`Remove-PSGPODhcpClass`](../reference/commands/remove-psgpodhcpclass.md) |
-| Les stratégies | [`Get-PSGPODhcpPolicy`](../reference/commands/get-psgpodhcppolicy.md), [`New-PSGPODhcpPolicy`](../reference/commands/new-psgpodhcppolicy.md), [`Set-PSGPODhcpPolicy`](../reference/commands/set-psgpodhcppolicy.md), [`Remove-PSGPODhcpPolicy`](../reference/commands/remove-psgpodhcppolicy.md) |
+| Les serveurs | [`Get-HMADDhcpServer`](../reference/commands/get-hmaddhcpserver.md), [`Register-HMADDhcpServer`](../reference/commands/register-hmaddhcpserver.md), [`Unregister-HMADDhcpServer`](../reference/commands/unregister-hmaddhcpserver.md) |
+| L'autorisation | [`Get-HMADDhcpAuthorizedServer`](../reference/commands/get-hmaddhcpauthorizedserver.md), [`Add-HMADDhcpAuthorizedServer`](../reference/commands/add-hmaddhcpauthorizedserver.md), [`Remove-HMADDhcpAuthorizedServer`](../reference/commands/remove-hmaddhcpauthorizedserver.md) |
+| Les étendues | [`Get-HMADDhcpScope`](../reference/commands/get-hmaddhcpscope.md), [`New-HMADDhcpScope`](../reference/commands/new-hmaddhcpscope.md), [`Set-HMADDhcpScope`](../reference/commands/set-hmaddhcpscope.md), [`Remove-HMADDhcpScope`](../reference/commands/remove-hmaddhcpscope.md) |
+| Les réservations et les baux | [`Get-HMADDhcpReservation`](../reference/commands/get-hmaddhcpreservation.md), [`Add-HMADDhcpReservation`](../reference/commands/add-hmaddhcpreservation.md), [`Set-HMADDhcpReservation`](../reference/commands/set-hmaddhcpreservation.md), [`Remove-HMADDhcpReservation`](../reference/commands/remove-hmaddhcpreservation.md), [`Get-HMADDhcpLease`](../reference/commands/get-hmaddhcplease.md), [`Remove-HMADDhcpLease`](../reference/commands/remove-hmaddhcplease.md) |
+| Les options | [`Get-HMADDhcpOption`](../reference/commands/get-hmaddhcpoption.md), [`Set-HMADDhcpOption`](../reference/commands/set-hmaddhcpoption.md), [`Remove-HMADDhcpOption`](../reference/commands/remove-hmaddhcpoption.md) |
+| Les définitions d'options | [`Get-HMADDhcpOptionDefinition`](../reference/commands/get-hmaddhcpoptiondefinition.md), [`Add-HMADDhcpOptionDefinition`](../reference/commands/add-hmaddhcpoptiondefinition.md), [`Set-HMADDhcpOptionDefinition`](../reference/commands/set-hmaddhcpoptiondefinition.md), [`Remove-HMADDhcpOptionDefinition`](../reference/commands/remove-hmaddhcpoptiondefinition.md) |
+| Les classes | [`Get-HMADDhcpClass`](../reference/commands/get-hmaddhcpclass.md), [`Add-HMADDhcpClass`](../reference/commands/add-hmaddhcpclass.md), [`Set-HMADDhcpClass`](../reference/commands/set-hmaddhcpclass.md), [`Remove-HMADDhcpClass`](../reference/commands/remove-hmaddhcpclass.md) |
+| Les stratégies | [`Get-HMADDhcpPolicy`](../reference/commands/get-hmaddhcppolicy.md), [`New-HMADDhcpPolicy`](../reference/commands/new-hmaddhcppolicy.md), [`Set-HMADDhcpPolicy`](../reference/commands/set-hmaddhcppolicy.md), [`Remove-HMADDhcpPolicy`](../reference/commands/remove-hmaddhcppolicy.md) |
 
 ```powershell
 # Les étendues des serveurs DHCP du domaine
-Get-PSGPODhcpServer | Get-PSGPODhcpScope | Format-Table ScopeId, Name, State, StartRange, EndRange
+Get-HMADDhcpServer | Get-HMADDhcpScope | Format-Table ScopeId, Name, State, StartRange, EndRange
 
 # Une étendue, son routeur, puis les baux de ses imprimantes devenus réservations
-$dhcp = Get-PSGPODhcpServer -ComputerName dhcp1.corp.contoso.com
-$scope = $dhcp | New-PSGPODhcpScope -ScopeId 10.0.4.0 -PrefixLength 24 -StartRange 10.0.4.50 -EndRange 10.0.4.250 -Name 'Lyon - Workstations'
-$scope | Set-PSGPODhcpOption -OptionId 3 -Value 10.0.4.1
-$scope | Get-PSGPODhcpLease | Where-Object HostName -Like 'lyo-prn-*' | Add-PSGPODhcpReservation
+$dhcp = Get-HMADDhcpServer -ComputerName dhcp1.corp.contoso.com
+$scope = $dhcp | New-HMADDhcpScope -ScopeId 10.0.4.0 -PrefixLength 24 -StartRange 10.0.4.50 -EndRange 10.0.4.250 -Name 'Lyon - Workstations'
+$scope | Set-HMADDhcpOption -OptionId 3 -Value 10.0.4.1
+$scope | Get-HMADDhcpLease | Where-Object HostName -Like 'lyo-prn-*' | Add-HMADDhcpReservation
 
 # Une classe de téléphones, leur stratégie dans l'étendue : leur propre plage et serveur de démarrage
-$dhcp | Add-PSGPODhcpClass -Name 'IP Phones' -Type User -Data PHONE
-$phones = $scope | New-PSGPODhcpPolicy -Name Phones -UserClass EQ, 'IP Phones' -Range 10.0.4.220-10.0.4.239 -PassThru
-$phones | Set-PSGPODhcpOption -OptionId 66 -Value tftp.corp.contoso.com
+$dhcp | Add-HMADDhcpClass -Name 'IP Phones' -Type User -Data PHONE
+$phones = $scope | New-HMADDhcpPolicy -Name Phones -UserClass EQ, 'IP Phones' -Range 10.0.4.220-10.0.4.239 -PassThru
+$phones | Set-HMADDhcpOption -OptionId 66 -Value tftp.corp.contoso.com
 
 # Kea et ISC dhcpd dans la configuration du domaine, sans leurs secrets
-Register-PSGPODhcpServer -Name 'Kea Lyon' -KeaUri http://kea1.corp.contoso.com:8000/ -UserName kea-api
-Register-PSGPODhcpServer -Name 'ISC Lille' -OmapiHost isc1.corp.contoso.com -KeyName omapi_key -ConfigurationPath '\\isc1\dhcp\dhcpd.conf' -LeasesPath '\\isc1\dhcp\dhcpd.leases'
+Register-HMADDhcpServer -Name 'Kea Lyon' -KeaUri http://kea1.corp.contoso.com:8000/ -UserName kea-api
+Register-HMADDhcpServer -Name 'ISC Lille' -OmapiHost isc1.corp.contoso.com -KeyName omapi_key -ConfigurationPath '\\isc1\dhcp\dhcpd.conf' -LeasesPath '\\isc1\dhcp\dhcpd.leases'
 ```

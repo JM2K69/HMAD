@@ -107,7 +107,7 @@ second line</string>
 
     Describe 'Starter GPOs of a directory' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.IsReadOnly = $false
             $Source = $Directory.FindGpo('C - Kiosks - Assigned Access')
             $Directory.WritePolicyFile($Source, 'Machine', (New-TestPol 'ShowClock'))
@@ -115,9 +115,9 @@ second line</string>
         }
 
         It 'Has none at first, then the one created from a GPO, with its Administrative Templates only' {
-            @(Get-PSGPOStarterGpo -Directory $Directory) | Should -BeNullOrEmpty
+            @(Get-HMADStarterGpo -Directory $Directory) | Should -BeNullOrEmpty
             $Directory.WriteGpoComment($Source, 'not a setting')
-            $Starter = New-PSGPOStarterGpo -Directory $Directory -Name 'Kiosks - Baseline' -Description "Kiosks`nhalls" -FromGpo $Source.DisplayName -Confirm:$false
+            $Starter = New-HMADStarterGpo -Directory $Directory -Name 'Kiosks - Baseline' -Description "Kiosks`nhalls" -FromGpo $Source.DisplayName -Confirm:$false
             $Starter.PSObject.TypeNames | Should -Contain 'PSGPOTools.StarterGpo'
             $Starter.Type | Should -Be 'Custom'
             $Starter.ComputerVersion | Should -Be 1
@@ -126,40 +126,40 @@ second line</string>
             @($Starter.Files.Keys | Sort-Object) | Should -Be @('Machine\Registry.pol', 'StarterGPO.tmplx', 'User\Registry.pol')
             $Starter.Files['Machine\Registry.pol'] | Should -Be $Directory.ReadGpoFile($Source, 'Machine\Registry.pol')
             @($Directory.ReadStarterGpoFiles().Keys) | Should -Contain "{$($Starter.Id.ToString().ToUpperInvariant())}\StarterGPO.tmplx"
-            @(Get-PSGPOStarterGpo -Directory $Directory -Name 'kiosks*').DisplayName | Should -Be @('Kiosks - Baseline')
+            @(Get-HMADStarterGpo -Directory $Directory -Name 'kiosks*').DisplayName | Should -Be @('Kiosks - Baseline')
         }
 
         It 'Refuses a name taken or empty, and changes nothing with -WhatIf' {
-            $null = New-PSGPOStarterGpo -Directory $Directory -Name 'Kiosks - Baseline' -Confirm:$false
-            { New-PSGPOStarterGpo -Directory $Directory -Name 'kiosks - baseline' -Confirm:$false } | Should -Throw "*A Starter GPO named 'kiosks - baseline' already exists*"
-            { New-PSGPOStarterGpo -Directory $Directory -Name ' ' -Confirm:$false } | Should -Throw '*name of the Starter GPO is required*'
-            New-PSGPOStarterGpo -Directory $Directory -Name 'Never' -WhatIf 6>$null | Should -BeNullOrEmpty
-            @(Get-PSGPOStarterGpo -Directory $Directory).Count | Should -Be 1
-            { Get-PSGPOStarterGpo -Directory $Directory -Name 'Nothing like it' } | Should -Throw "*No Starter GPO named 'Nothing like it'*"
+            $null = New-HMADStarterGpo -Directory $Directory -Name 'Kiosks - Baseline' -Confirm:$false
+            { New-HMADStarterGpo -Directory $Directory -Name 'kiosks - baseline' -Confirm:$false } | Should -Throw "*A Starter GPO named 'kiosks - baseline' already exists*"
+            { New-HMADStarterGpo -Directory $Directory -Name ' ' -Confirm:$false } | Should -Throw '*name of the Starter GPO is required*'
+            New-HMADStarterGpo -Directory $Directory -Name 'Never' -WhatIf 6>$null | Should -BeNullOrEmpty
+            @(Get-HMADStarterGpo -Directory $Directory).Count | Should -Be 1
+            { Get-HMADStarterGpo -Directory $Directory -Name 'Nothing like it' } | Should -Throw "*No Starter GPO named 'Nothing like it'*"
         }
 
         It 'Starts a new GPO from a Starter GPO: its Administrative Templates, declared, its version increased' {
-            $null = New-PSGPOStarterGpo -Directory $Directory -Name 'Kiosks - Baseline' -FromGpo $Source.DisplayName -Confirm:$false
-            $Gpo = New-PSGPO -Directory $Directory -Name 'C - Kiosks - Lyon' -StarterGpo 'Kiosks - Baseline' -Confirm:$false
+            $null = New-HMADStarterGpo -Directory $Directory -Name 'Kiosks - Baseline' -FromGpo $Source.DisplayName -Confirm:$false
+            $Gpo = New-HMADGpo -Directory $Directory -Name 'C - Kiosks - Lyon' -StarterGpo 'Kiosks - Baseline' -Confirm:$false
             $Directory.ReadGpoFile($Gpo, 'Machine\Registry.pol') | Should -Be $Directory.ReadGpoFile($Source, 'Machine\Registry.pol')
             $Directory.ReadGpoFile($Gpo, 'User\Registry.pol') | Should -Be $Directory.ReadGpoFile($Source, 'User\Registry.pol')
             $Gpo.MachineExtensionNames | Should -Be '[{35378EAC-683F-11D2-A89A-00C04FBBCFA2}{0F6B957D-509E-11D1-A7CC-0000F87571E3}]' -Because 'the tool GPMC declares, seen on the Windows lab'
             $Gpo.UserExtensionNames | Should -Be '[{35378EAC-683F-11D2-A89A-00C04FBBCFA2}{0F6B957E-509E-11D1-A7CC-0000F87571E3}]'
             $Gpo.GetComputerVersion() | Should -BeGreaterThan 0
             $Gpo.GetUserVersion() | Should -BeGreaterThan 0
-            { New-PSGPO -Directory $Directory -Name 'C - Other' -StarterGpo 'No such starter' -Confirm:$false } | Should -Throw "*No Starter GPO named 'No such starter'*"
+            { New-HMADGpo -Directory $Directory -Name 'C - Other' -StarterGpo 'No such starter' -Confirm:$false } | Should -Throw "*No Starter GPO named 'No such starter'*"
             $Directory.FindGpo('C - Other') | Should -BeNullOrEmpty -Because 'nothing is created when the Starter GPO is not found'
             $Template = [pscustomobject]@{ PSTypeName = 'PSGPOTools.Backup'; DisplayName = 'T' }
-            { New-PSGPO -Directory $Directory -Name 'C - Other' -Template $Template -StarterGpo 'Kiosks - Baseline' -Confirm:$false } | Should -Throw '*Give -Template or -StarterGpo*'
+            { New-HMADGpo -Directory $Directory -Name 'C - Other' -Template $Template -StarterGpo 'Kiosks - Baseline' -Confirm:$false } | Should -Throw '*Give -Template or -StarterGpo*'
         }
 
         It 'Deletes a Custom Starter GPO, never a System one' {
-            $Starter = New-PSGPOStarterGpo -Directory $Directory -Name 'Kiosks - Baseline' -Confirm:$false
+            $Starter = New-HMADStarterGpo -Directory $Directory -Name 'Kiosks - Baseline' -Confirm:$false
             $Directory.WriteStarterGpo([guid]'0CC42745-34A0-4C7E-ACFA-37CE56B13706', 'System', @{ 'StarterGPO.tmplx' = (Get-Utf8Byte $SystemTemplate -Bom); 'en-US\StarterGPO.tmpll' = (Get-Utf8Byte $SystemResource) })
-            Remove-PSGPOStarterGpo -Directory $Directory -Name 'Group Policy Reporting Firewall Ports' -Confirm:$false -ErrorVariable Problems -ErrorAction SilentlyContinue
+            Remove-HMADStarterGpo -Directory $Directory -Name 'Group Policy Reporting Firewall Ports' -Confirm:$false -ErrorVariable Problems -ErrorAction SilentlyContinue
             "$Problems" | Should -BeLike '*System Starter GPO of Microsoft: it is not deleted*'
-            Remove-PSGPOStarterGpo -Directory $Directory -Name 'Kiosks - Baseline' -Confirm:$false
-            @(Get-PSGPOStarterGpo -Directory $Directory).DisplayName | Should -Be @('Group Policy Reporting Firewall Ports')
+            Remove-HMADStarterGpo -Directory $Directory -Name 'Kiosks - Baseline' -Confirm:$false
+            @(Get-HMADStarterGpo -Directory $Directory).DisplayName | Should -Be @('Group Policy Reporting Firewall Ports')
             @($Directory.ReadStarterGpoFiles().Keys) | Should -Not -Contain "{$($Starter.Id.ToString().ToUpperInvariant())}\StarterGPO.tmplx"
         }
 
@@ -172,7 +172,7 @@ second line</string>
             (Get-PSGPODirectoryDetail -Directory $Directory -Item 'StarterGpos' -StarterGpo @() -StarterGpoProblem 'access denied').Properties[0].Value | Should -Be 'The Starter GPOs cannot be read: access denied'
 
             $Directory.WritePolicyFile($Source, 'User', ([GPOToolsRegistryPol]::new().ToBytes()))
-            $Starter = New-PSGPOStarterGpo -Directory $Directory -Name 'Kiosks - Baseline' -Description 'Kiosks' -FromGpo $Source.DisplayName -Confirm:$false
+            $Starter = New-HMADStarterGpo -Directory $Directory -Name 'Kiosks - Baseline' -Description 'Kiosks' -FromGpo $Source.DisplayName -Confirm:$false
             $List = @(Get-PSGPOStarterGpoData -Directory $Directory)
             $Node = (New-PSGPODirectoryTree -Directory $Directory -StarterGpo $List)[0].Children | Where-Object Tag -EQ 'StarterGpos'
             @($Node.Children.Header) | Should -Be @('Kiosks - Baseline')
@@ -195,13 +195,13 @@ second line</string>
             $French = $SystemResource.Replace('Group Policy Reporting Firewall Ports', 'Ports du pare-feu pour les rapports')
             $Directory.WriteStarterGpo([guid]'0CC42745-34A0-4C7E-ACFA-37CE56B13706', 'System', @{
                     'StarterGPO.tmplx' = (Get-Utf8Byte $SystemTemplate -Bom); 'en-US\StarterGPO.tmpll' = (Get-Utf8Byte $SystemResource); 'fr-FR\StarterGPO.tmpll' = (Get-Utf8Byte $French) })
-            $Starters = @(Get-PSGPOStarterGpo -Directory $Directory)
+            $Starters = @(Get-HMADStarterGpo -Directory $Directory)
             $Starters.Count | Should -Be 2
             @($Starters | Where-Object Problem).Problem | Should -BeLike '*cannot be read*'
             ($Starters | Where-Object Type -EQ 'System').DisplayName | Should -Be 'Group Policy Reporting Firewall Ports'
             try {
                 $null = Set-PSGPOLanguage -Language 'fr-FR'
-                (@(Get-PSGPOStarterGpo -Directory $Directory) | Where-Object Type -EQ 'System').DisplayName | Should -Be 'Ports du pare-feu pour les rapports'
+                (@(Get-HMADStarterGpo -Directory $Directory) | Where-Object Type -EQ 'System').DisplayName | Should -Be 'Ports du pare-feu pour les rapports'
             } finally {
                 $null = Set-PSGPOLanguage -Language 'en-US'
             }

@@ -15,7 +15,7 @@ Invoke-GPUpdate [[-Computer] <string>] [[-RandomDelayInMinutes] <int>] [-Target 
 
 Same name and parameters as Invoke-GPUpdate of the GroupPolicy module of Microsoft.
 
-What differs: the GPOs are applied at once, the command waits for the end, and says so when it failed; nothing is scheduled. On Windows, gpupdate on this computer; on another one, the command of Microsoft when RSAT is there, which schedules it with no delay, else gpupdate through PowerShell remoting. On Linux, samba-gpupdate as root, on this computer only, for the computer part: Invoke-PSGPOUpdate -User applies the one of a user.
+What differs: the GPOs are applied at once, the command waits for the end, and says so when it failed; nothing is scheduled. On Windows, gpupdate on this computer; on another one, the command of Microsoft when RSAT is there, which schedules it with no delay, else gpupdate through PowerShell remoting. On Linux, samba-gpupdate as root, on this computer only, for the computer part: Invoke-HMADUpdate -User applies the one of a user.
 
 -RandomDelayInMinutes, -Boot, -LogOff and -Sync are accepted and do nothing, with a warning.
 
@@ -124,5 +124,5 @@ Get-ADComputer -Filter "Name -like 'SRV*'" | Invoke-GPUpdate -AsJob | Wait-Job |
 
 ## Related
 
-- [Invoke-PSGPOUpdate](invoke-psgpoupdate.md)
+- [Invoke-HMADUpdate](invoke-hmadupdate.md)
 - [All the commands](../commands.md)

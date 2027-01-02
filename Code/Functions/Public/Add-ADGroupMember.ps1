@@ -57,7 +57,7 @@ function Add-ADGroupMember {
         https://jm2k69.github.io/HMAD/en/reference/commands/add-adgroupmember/
 
     .LINK
-        Add-PSGPOGroupMember
+        Add-HMADGroupMember
 
     .LINK
         Get-ADGroupMember

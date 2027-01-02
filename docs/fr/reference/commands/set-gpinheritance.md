@@ -82,5 +82,5 @@ Get-GPInheritance -Target 'OU=Kiosks,DC=contoso,DC=com' | Set-GPInheritance -IsB
 
 ## Voir aussi
 
-- [Set-PSGPOInheritance](set-psgpoinheritance.md)
+- [Set-HMADInheritance](set-hmadinheritance.md)
 - [Toutes les commandes](../commands.md)

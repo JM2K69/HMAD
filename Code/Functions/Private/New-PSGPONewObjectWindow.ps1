@@ -258,7 +258,7 @@ function Invoke-PSGPONewObjectGenerate {
     $ui = $State.Ui
     $ui.newErrorTextBlock.IsVisible = $false
     try {
-        $password = New-PSGPOPassword -Directory $State.Directory -AccountName "$($ui.newSamTextBox.Text)", "$($ui.newFullNameTextBox.Text)", "$($ui.newLogonTextBox.Text)"
+        $password = New-HMADPassword -Directory $State.Directory -AccountName "$($ui.newSamTextBox.Text)", "$($ui.newFullNameTextBox.Text)", "$($ui.newLogonTextBox.Text)"
     } catch {
         $ui.newErrorTextBlock.Text = $_.Exception.GetBaseException().Message
         $ui.newErrorTextBlock.IsVisible = $true

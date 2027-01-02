@@ -96,6 +96,6 @@ Deletes an organizational unit and all it holds, without asking.
 
 ## Voir aussi
 
-- [Remove-PSGPOObject](remove-psgpoobject.md)
+- [Remove-HMADObject](remove-hmadobject.md)
 - [Set-ADOrganizationalUnit](set-adorganizationalunit.md)
 - [Toutes les commandes](../commands.md)

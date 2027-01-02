@@ -124,6 +124,6 @@ Adds the computers of a site to a group.
 
 ## Related
 
-- [Add-PSGPOGroupMember](add-psgpogroupmember.md)
+- [Add-HMADGroupMember](add-hmadgroupmember.md)
 - [Get-ADGroupMember](get-adgroupmember.md)
 - [All the commands](../commands.md)

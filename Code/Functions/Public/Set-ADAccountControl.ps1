@@ -83,7 +83,7 @@ function Set-ADAccountControl {
         https://jm2k69.github.io/HMAD/en/reference/commands/set-adaccountcontrol/
 
     .LINK
-        Set-PSGPOObject
+        Set-HMADObject
 
     .LINK
         Set-ADUser

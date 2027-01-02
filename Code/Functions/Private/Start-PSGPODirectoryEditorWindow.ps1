@@ -234,7 +234,7 @@ function Start-PSGPODirectoryEditorWindow {
                 foreach ($name in $editor.DomainParameters.Keys) { $read[$name] = $editor.DomainParameters[$name] }
             }
             try {
-                $editor.Directory = Get-PSGPODirectory @read -SkipGpo -ErrorAction Stop -WarningAction SilentlyContinue
+                $editor.Directory = Get-HMADDirectory @read -SkipGpo -ErrorAction Stop -WarningAction SilentlyContinue
                 $editor.DirectoryError = $null
                 Use-PSGPODomainConfiguration -Directory $editor.Directory
             } catch {

@@ -217,6 +217,6 @@ Writes the country of the organizational units of a city.
 
 ## Voir aussi
 
-- [Set-PSGPOObject](set-psgpoobject.md)
+- [Set-HMADObject](set-hmadobject.md)
 - [Get-ADOrganizationalUnit](get-adorganizationalunit.md)
 - [Toutes les commandes](../commands.md)

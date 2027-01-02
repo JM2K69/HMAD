@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# The cache of the ADMX files (Initialize-PSGPOAdmx, PSGPOAdmxCache.ps1): a folder parsed once is
+# The cache of the ADMX files (Initialize-HMADAdmx, PSGPOAdmxCache.ps1): a folder parsed once is
 # read again from the cache, with the same objects to the last property, while its files do not change.
 BeforeDiscovery {
     $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
@@ -156,7 +156,7 @@ Line two</string>
         function Read-CacheFolder {
             param([string]$Path, [string]$Culture = 'en-US', [switch]$NoCache)
             $Warnings = $null
-            $Verbose = @(Initialize-PSGPOAdmx -Path $Path -UICulture $Culture -NoCache:$NoCache -Verbose -WarningVariable Warnings -WarningAction SilentlyContinue 4>&1)
+            $Verbose = @(Initialize-HMADAdmx -Path $Path -UICulture $Culture -NoCache:$NoCache -Verbose -WarningVariable Warnings -WarningAction SilentlyContinue 4>&1)
             @{
                 Cached = [bool]@($Verbose | Where-Object { "$_" -like 'ADMX files read from the cache*' }).Count
                 Warnings = @($Warnings | ForEach-Object { "$_" })
@@ -330,7 +330,7 @@ $Body
             # fr-FR has an ADML, not for this template, and there is no en-US.
             $Path = New-CacheFolder 'Nothing' 'fr-FR'
             Move-Item -LiteralPath (Join-Path $Path 'fr-FR' 'Cache.adml') -Destination (Join-Path $Path 'fr-FR' 'Other.adml')
-            { Initialize-PSGPOAdmx -Path $Path -UICulture fr-FR -WarningAction SilentlyContinue } | Should -Throw "*No ADMX file of*can be loaded in fr-FR: Cache.admx: *"
+            { Initialize-HMADAdmx -Path $Path -UICulture fr-FR -WarningAction SilentlyContinue } | Should -Throw "*No ADMX file of*can be loaded in fr-FR: Cache.admx: *"
             [GPOToolsUtility]::Policies.Count | Should -Be 0
             [GPOToolsUtility]::SkippedFiles.Count | Should -Be 0
             Test-Path -LiteralPath $env:PSGPOTOOLS_CACHE_PATH | Should -BeFalse

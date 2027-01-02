@@ -1,7 +1,7 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
 # Rename, Move and Delete (PSGPOObjectChange.ps1, the methods of the directory, Rename-, Move-,
-# Remove-, Set-PSGPOObject): in memory on the sample, the tree and the objects following; over LDAP
+# Remove-, Set-HMADObject): in memory on the sample, the tree and the objects following; over LDAP
 # mocked, the requests, the protection from accidental deletion and the audit log
 # (PSGPOTools.Ldap.tests.ps1 changes the test OU of a real domain controller).
 BeforeDiscovery {
@@ -37,7 +37,7 @@ InModuleScope -ModuleName HMAD {
     }
 
     Describe 'Objects of a directory in memory' {
-        BeforeEach { $Directory = Import-PSGPODirectory -Path $SamplePath }
+        BeforeEach { $Directory = Import-HMADDirectory -Path $SamplePath }
 
         It 'Finds an object by its DN, a container of the tree, or an object by its account name or name' {
             $Directory.FindObject("OU=Groups,$Paris") | Should -BeOfType ([GPOToolsContainer])
@@ -206,25 +206,25 @@ InModuleScope -ModuleName HMAD {
     }
 
     Describe 'Commands' {
-        BeforeEach { $Directory = Import-PSGPODirectory -Path $SamplePath }
+        BeforeEach { $Directory = Import-HMADDirectory -Path $SamplePath }
 
         It 'Renames, moves, protects and deletes, -WhatIf changing nothing' {
-            Rename-PSGPOObject -Directory $Directory -Identity 'GL-Paris-Share-RW' -NewName 'GL-Paris-Share-RO' -WhatIf
+            Rename-HMADObject -Directory $Directory -Identity 'GL-Paris-Share-RW' -NewName 'GL-Paris-Share-RO' -WhatIf
             $Directory.FindObject('GL-Paris-Share-RW').Name | Should -Be 'GL-Paris-Share-RW'
-            (Rename-PSGPOObject -Directory $Directory -Identity 'GL-Paris-Share-RW' -NewName 'GL-Paris-Share-RO' -PassThru).Name | Should -Be 'GL-Paris-Share-RO'
-            Get-PSGPOObject -Directory $Directory -Container "OU=Users,$Paris" -Type User | Move-PSGPOObject -Directory $Directory -TargetPath "OU=Disabled Objects,$Domain"
-            @(Get-PSGPOObject -Directory $Directory -Container "OU=Users,$Paris" -Type User) | Should -BeNullOrEmpty
-            $Unit = New-PSGPOOrganizationalUnit -Directory $Directory -Path $Paris -Name 'Kept'
-            Remove-PSGPOObject -Directory $Directory -Identity $Unit.DistinguishedName -Confirm:$false -ErrorVariable Problem -ErrorAction SilentlyContinue
+            (Rename-HMADObject -Directory $Directory -Identity 'GL-Paris-Share-RW' -NewName 'GL-Paris-Share-RO' -PassThru).Name | Should -Be 'GL-Paris-Share-RO'
+            Get-HMADObject -Directory $Directory -Container "OU=Users,$Paris" -Type User | Move-HMADObject -Directory $Directory -TargetPath "OU=Disabled Objects,$Domain"
+            @(Get-HMADObject -Directory $Directory -Container "OU=Users,$Paris" -Type User) | Should -BeNullOrEmpty
+            $Unit = New-HMADOrganizationalUnit -Directory $Directory -Path $Paris -Name 'Kept'
+            Remove-HMADObject -Directory $Directory -Identity $Unit.DistinguishedName -Confirm:$false -ErrorVariable Problem -ErrorAction SilentlyContinue
             "$Problem" | Should -BeLike '*protected from accidental deletion*'
-            Set-PSGPOObject -Directory $Directory -Identity $Unit.DistinguishedName -ProtectedFromAccidentalDeletion $false
-            Remove-PSGPOObject -Directory $Directory -Identity $Unit.DistinguishedName -WhatIf
+            Set-HMADObject -Directory $Directory -Identity $Unit.DistinguishedName -ProtectedFromAccidentalDeletion $false
+            Remove-HMADObject -Directory $Directory -Identity $Unit.DistinguishedName -WhatIf
             $Directory.FindContainer($Unit.DistinguishedName) | Should -Not -BeNullOrEmpty
-            Remove-PSGPOObject -Directory $Directory -Identity $Unit.DistinguishedName -Confirm:$false
+            Remove-HMADObject -Directory $Directory -Identity $Unit.DistinguishedName -Confirm:$false
             $Directory.FindContainer($Unit.DistinguishedName) | Should -BeNullOrEmpty
-            Remove-PSGPOObject -Directory $Directory -Identity "OU=Groups,$Paris" -Recursive -Confirm:$false
+            Remove-HMADObject -Directory $Directory -Identity "OU=Groups,$Paris" -Recursive -Confirm:$false
             $Directory.FindContainer("OU=Groups,$Paris") | Should -BeNullOrEmpty
-            Move-PSGPOObject -Directory $Directory -Identity nobody -TargetPath $Paris -ErrorVariable Missing -ErrorAction SilentlyContinue
+            Move-HMADObject -Directory $Directory -Identity nobody -TargetPath $Paris -ErrorVariable Missing -ErrorAction SilentlyContinue
             "$Missing" | Should -BeLike "*No object 'nobody'*"
         }
     }

@@ -15,13 +15,13 @@ $PSGPOAccountCompleter = {
         }
     }
 }
-foreach ($parameter in 'ApplyTo', 'DenyTo') { Register-ArgumentCompleter -CommandName 'Approve-PSGPO' -ParameterName $parameter -ScriptBlock $PSGPOAccountCompleter }
-Register-ArgumentCompleter -CommandName 'Set-PSGPOPermission', 'Set-PSGPOWmiFilterPermission' -ParameterName 'Account' -ScriptBlock $PSGPOAccountCompleter
-Register-ArgumentCompleter -CommandName 'Add-PSGPOObjectPermission', 'Get-PSGPOObjectPermission', 'Remove-PSGPOObjectPermission', 'Get-PSGPODelegation', 'Grant-PSGPODelegation', 'Revoke-PSGPODelegation', 'Get-PSGPORoleAssignment' -ParameterName 'Principal' -ScriptBlock $PSGPOAccountCompleter
-Register-ArgumentCompleter -CommandName 'Set-PSGPOObjectOwner' -ParameterName 'Owner' -ScriptBlock $PSGPOAccountCompleter
+foreach ($parameter in 'ApplyTo', 'DenyTo') { Register-ArgumentCompleter -CommandName 'Approve-HMADGpo' -ParameterName $parameter -ScriptBlock $PSGPOAccountCompleter }
+Register-ArgumentCompleter -CommandName 'Set-HMADPermission', 'Set-HMADWmiFilterPermission' -ParameterName 'Account' -ScriptBlock $PSGPOAccountCompleter
+Register-ArgumentCompleter -CommandName 'Add-HMADObjectPermission', 'Get-HMADObjectPermission', 'Remove-HMADObjectPermission', 'Get-HMADDelegation', 'Grant-HMADDelegation', 'Revoke-HMADDelegation', 'Get-HMADRoleAssignment' -ParameterName 'Principal' -ScriptBlock $PSGPOAccountCompleter
+Register-ArgumentCompleter -CommandName 'Set-HMADObjectOwner' -ParameterName 'Owner' -ScriptBlock $PSGPOAccountCompleter
 
 # The products whose ADMX files the module pins (Resources/AdmxProducts.json): Office, Firefox...
-Register-ArgumentCompleter -CommandName 'Install-PSGPOProductAdmx', 'Get-PSGPOProductAdmx' -ParameterName 'Name' -ScriptBlock {
+Register-ArgumentCompleter -CommandName 'Install-HMADProductAdmx', 'Get-HMADProductAdmx' -ParameterName 'Name' -ScriptBlock {
     param($CommandName, $ParameterName, $WordToComplete)
     $null = $CommandName, $ParameterName
     $word = "$WordToComplete".Trim("'", '"')

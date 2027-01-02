@@ -115,7 +115,7 @@ ce qui a changé est écrit, le numéro de série incrémenté) ; ses serveurs d
 enregistrements NS. Les autres propriétés de la zone (`dNSProperty`) sont gardées telles quelles.
 **Supprimer** une zone la supprime avec ses enregistrements, après confirmation ; la zone du domaine
 et `_msdcs` de la forêt sont nécessaires au fonctionnement du domaine : la console les garde, seul
-`Remove-PSGPODnsZone -Force` les supprime.
+`Remove-HMADDnsZone -Force` les supprime.
 
 ## Où une zone est stockée { #stockage }
 
@@ -146,7 +146,7 @@ la zone dans sa nouvelle partition, compare la copie à la zone, la fait répliq
 contrôleurs de domaine, et alors seulement la met à la place de l'ancienne, qu'il supprime ; les
 contrôleurs de domaine répliquent cela aussi. Si l'un d'eux n'envoie pas ses modifications ou ne
 reçoit pas la copie (il est arrêté, sa réplication échoue), la zone n'est pas déplacée et la copie est
-supprimée. `Move-PSGPODnsZone -IgnoreReplicationError` la déplace quand même : ce contrôleur de domaine
+supprimée. `Move-HMADDnsZone -IgnoreReplicationError` la déplace quand même : ce contrôleur de domaine
 peut ne pas répondre aux noms de la zone jusqu'à sa réplication, et l'ancienne copie est gardée sous
 un autre nom quand il a peut-être des modifications que la nouvelle n'a pas. Sur deux contrôleurs de
 domaine Samba 4.25, une zone de 1500 noms a été déplacée en 18 secondes, ses noms sans réponse
@@ -178,13 +178,13 @@ peut ni la déplacer ni la convertir, et HMAD le dit.
     domaine Windows.
 
 ```powershell
-Move-PSGPODnsZone -Zone apps.corp.contoso.com -Partition Forest
-Get-PSGPODnsZone | Where-Object Partition -EQ Legacy | Move-PSGPODnsZone -Partition Domain -WhatIf
+Move-HMADDnsZone -Zone apps.corp.contoso.com -Partition Forest
+Get-HMADDnsZone | Where-Object Partition -EQ Legacy | Move-HMADDnsZone -Partition Domain -WhatIf
 
 # Un contrôleur de domaine Windows seulement : vers un fichier, les zones dans des fichiers, retour dans Active Directory
-Convert-PSGPODnsZone -Zone apps.corp.contoso.com -ZoneFile apps.corp.contoso.com.dns -Server dc01.corp.contoso.com
-Get-PSGPODnsZone -FileBacked -Server dc01.corp.contoso.com
-Convert-PSGPODnsZone -Zone apps.corp.contoso.com -Partition Domain -Server dc01.corp.contoso.com
+Convert-HMADDnsZone -Zone apps.corp.contoso.com -ZoneFile apps.corp.contoso.com.dns -Server dc01.corp.contoso.com
+Get-HMADDnsZone -FileBacked -Server dc01.corp.contoso.com
+Convert-HMADDnsZone -Zone apps.corp.contoso.com -Partition Domain -Server dc01.corp.contoso.com
 ```
 
 ### Un domaine créé par Samba, avec un contrôleur de domaine Windows { #reference-domain }
@@ -195,16 +195,16 @@ un contrôleur de domaine Windows ajouté ensuite, non. Son serveur DNS refuse a
 dans les zones de ces partitions, et d'y déplacer ou d'y convertir une zone, quel que soit l'outil qui
 le demande. `dcdiag /test:CheckSDRefDom` le signale.
 
-[`Repair-PSGPODnsPartition`](../reference/commands/repair-psgpodnspartition.md) écrit le réglage là où
+[`Repair-HMADDnsPartition`](../reference/commands/repair-hmaddnspartition.md) écrit le réglage là où
 il manque, sur le maître d'attribution de noms de domaine de la forêt : les autres contrôleurs de domaine
 Windows ne le modifient pas, et l'ont une fois la réplication faite. Il le faut une fois pour le domaine,
 avec un administrateur de l'entreprise ; la commande ne modifie ni les zones ni leurs enregistrements, et
 laisse tel quel un réglage présent :
 
 ```powershell
-Repair-PSGPODnsPartition -WhatIf    # dit ce qui manque, et n'écrit rien
-Repair-PSGPODnsPartition
-Sync-PSGPOReplication               # les autres contrôleurs de domaine l'ont aussitôt
+Repair-HMADDnsPartition -WhatIf    # dit ce qui manque, et n'écrit rien
+Repair-HMADDnsPartition
+Sync-HMADReplication               # les autres contrôleurs de domaine l'ont aussitôt
 ```
 
 `Start-HMAD` la recommande dans un bandeau quand le réglage manque et que le compte peut l'écrire. Elle
@@ -243,8 +243,8 @@ n'hérite de rien du domaine. Les commandes des autorisations prennent une zone 
 
 ```powershell
 $zone = 'DC=corp.contoso.com,CN=MicrosoftDNS,DC=DomainDnsZones,DC=corp,DC=contoso,DC=com'
-Get-PSGPOObjectPermission -Identity $zone | Format-Table Principal, Access, AppliesTo, InheritedFrom
-Add-PSGPOObjectPermission -Identity $zone -Principal 'GG-DNS-Operators' -Rights GenericAll -AppliesTo Descendants -InheritedObjectType dnsNode
+Get-HMADObjectPermission -Identity $zone | Format-Table Principal, Access, AppliesTo, InheritedFrom
+Add-HMADObjectPermission -Identity $zone -Principal 'GG-DNS-Operators' -Rights GenericAll -AppliesTo Descendants -InheritedObjectType dnsNode
 ```
 
 ## Délégation { #delegation }
@@ -271,9 +271,9 @@ serveur DNS y répond), et reste refusé pour les propriétés de la zone. Sur l
 lit sur la zone les entrées posées par la tâche.
 
 ```powershell
-Get-PSGPODnsZone -Name corp.contoso.com | Grant-PSGPODelegation -Principal 'GG-DNS-Operators' -Task ManageDnsRecords
-Grant-PSGPODelegation -Identity 'CN=MicrosoftDNS,DC=DomainDnsZones,DC=corp,DC=contoso,DC=com' -Principal 'GG-DNS-Admins' -Task ManageDnsZones
-Get-PSGPODelegationTask -Target DnsZone
+Get-HMADDnsZone -Name corp.contoso.com | Grant-HMADDelegation -Principal 'GG-DNS-Operators' -Task ManageDnsRecords
+Grant-HMADDelegation -Identity 'CN=MicrosoftDNS,DC=DomainDnsZones,DC=corp,DC=contoso,DC=com' -Principal 'GG-DNS-Admins' -Task ManageDnsZones
+Get-HMADDelegationTask -Target DnsZone
 ```
 
 Chaque modification est d'abord soumise aux modules complémentaires, puis écrite dans le journal
@@ -285,27 +285,27 @@ d'audit : `AddDnsRecord`, `SetDnsRecord`, `RemoveDnsRecord`, `NewDnsZone`, `SetD
 
 | Quoi | Commandes |
 |---|---|
-| Les zones | [`Get-PSGPODnsZone`](../reference/commands/get-psgpodnszone.md), [`New-PSGPODnsZone`](../reference/commands/new-psgpodnszone.md), [`Set-PSGPODnsZone`](../reference/commands/set-psgpodnszone.md), [`Remove-PSGPODnsZone`](../reference/commands/remove-psgpodnszone.md), [`Move-PSGPODnsZone`](../reference/commands/move-psgpodnszone.md), [`Convert-PSGPODnsZone`](../reference/commands/convert-psgpodnszone.md) |
-| Les partitions du DNS | [`Repair-PSGPODnsPartition`](../reference/commands/repair-psgpodnspartition.md) |
-| Les enregistrements d'une zone | [`Get-PSGPODnsRecord`](../reference/commands/get-psgpodnsrecord.md), [`Add-PSGPODnsRecord`](../reference/commands/add-psgpodnsrecord.md), [`Set-PSGPODnsRecord`](../reference/commands/set-psgpodnsrecord.md), [`Remove-PSGPODnsRecord`](../reference/commands/remove-psgpodnsrecord.md) |
+| Les zones | [`Get-HMADDnsZone`](../reference/commands/get-hmaddnszone.md), [`New-HMADDnsZone`](../reference/commands/new-hmaddnszone.md), [`Set-HMADDnsZone`](../reference/commands/set-hmaddnszone.md), [`Remove-HMADDnsZone`](../reference/commands/remove-hmaddnszone.md), [`Move-HMADDnsZone`](../reference/commands/move-hmaddnszone.md), [`Convert-HMADDnsZone`](../reference/commands/convert-hmaddnszone.md) |
+| Les partitions du DNS | [`Repair-HMADDnsPartition`](../reference/commands/repair-hmaddnspartition.md) |
+| Les enregistrements d'une zone | [`Get-HMADDnsRecord`](../reference/commands/get-hmaddnsrecord.md), [`Add-HMADDnsRecord`](../reference/commands/add-hmaddnsrecord.md), [`Set-HMADDnsRecord`](../reference/commands/set-hmaddnsrecord.md), [`Remove-HMADDnsRecord`](../reference/commands/remove-hmaddnsrecord.md) |
 
 ```powershell
-Get-PSGPODnsZone | Format-Table Name, Kind, Partition, DynamicUpdate, AgingEnabled
-Get-PSGPODnsZone -Name '_msdcs.*' | Get-PSGPODnsRecord -Type SRV | Format-Table HostName, Data
+Get-HMADDnsZone | Format-Table Name, Kind, Partition, DynamicUpdate, AgingEnabled
+Get-HMADDnsZone -Name '_msdcs.*' | Get-HMADDnsRecord -Type SRV | Format-Table HostName, Data
 
 # Un hôte et son pointeur, puis son adresse modifiée, puis supprimé avec son pointeur
-Add-PSGPODnsRecord -Zone corp.contoso.com -Name www -Type A -Data 10.0.1.80 -TimeToLive 600 -CreatePtr
-Get-PSGPODnsRecord -Zone corp.contoso.com -Name www | Set-PSGPODnsRecord -Data 10.0.1.81 -UpdatePtr
-Get-PSGPODnsRecord -Zone corp.contoso.com -Name www | Remove-PSGPODnsRecord -RemovePtr -Confirm:$false
+Add-HMADDnsRecord -Zone corp.contoso.com -Name www -Type A -Data 10.0.1.80 -TimeToLive 600 -CreatePtr
+Get-HMADDnsRecord -Zone corp.contoso.com -Name www | Set-HMADDnsRecord -Data 10.0.1.81 -UpdatePtr
+Get-HMADDnsRecord -Zone corp.contoso.com -Name www | Remove-HMADDnsRecord -RemovePtr -Confirm:$false
 
 # Un alias, un serveur de messagerie, un emplacement de service, un texte
-Add-PSGPODnsRecord -Zone corp.contoso.com -Name intranet -Type CNAME -Data fs01.corp.contoso.com
-Add-PSGPODnsRecord -Zone corp.contoso.com -Name '@' -Type MX -Data mail.corp.contoso.com -Preference 10
-Add-PSGPODnsRecord -Zone corp.contoso.com -Name _sip._tcp -Type SRV -Data sip.corp.contoso.com -Port 5060
-Add-PSGPODnsRecord -Zone corp.contoso.com -Name '@' -Type TXT -Data 'v=spf1 mx -all'
+Add-HMADDnsRecord -Zone corp.contoso.com -Name intranet -Type CNAME -Data fs01.corp.contoso.com
+Add-HMADDnsRecord -Zone corp.contoso.com -Name '@' -Type MX -Data mail.corp.contoso.com -Preference 10
+Add-HMADDnsRecord -Zone corp.contoso.com -Name _sip._tcp -Type SRV -Data sip.corp.contoso.com -Port 5060
+Add-HMADDnsRecord -Zone corp.contoso.com -Name '@' -Type TXT -Data 'v=spf1 mx -all'
 
 # Une zone inversée, son vieillissement, puis supprimée
-New-PSGPODnsZone -NetworkId 10.0.2.0/24
-Set-PSGPODnsZone -Zone 2.0.10.in-addr.arpa -AgingEnabled $true -NoRefreshInterval 168 -RefreshInterval 168
-Remove-PSGPODnsZone -Zone 2.0.10.in-addr.arpa -Confirm:$false
+New-HMADDnsZone -NetworkId 10.0.2.0/24
+Set-HMADDnsZone -Zone 2.0.10.in-addr.arpa -AgingEnabled $true -NoRefreshInterval 168 -RefreshInterval 168
+Remove-HMADDnsZone -Zone 2.0.10.in-addr.arpa -Confirm:$false
 ```

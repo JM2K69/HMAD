@@ -78,7 +78,7 @@ function Get-ADDomainController {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-addomaincontroller/
 
     .LINK
-        Get-PSGPOReplicationServer
+        Get-HMADReplicationServer
 
     .LINK
         Get-ADDomain

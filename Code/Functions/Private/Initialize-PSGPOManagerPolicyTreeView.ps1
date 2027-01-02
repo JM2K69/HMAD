@@ -148,7 +148,7 @@ function Initialize-PSGPOManagerPolicyTreeView {
                 if ($admx.Source.UICulture) { $load.UICulture = $admx.Source.UICulture }
                 $failed = $false
                 try {
-                    Initialize-PSGPOAdmx @load -WarningAction SilentlyContinue -ErrorAction Stop
+                    Initialize-HMADAdmx @load -WarningAction SilentlyContinue -ErrorAction Stop
                     $admxLoadingBanner.IsVisible = $false
                     # The files that cannot be read are left out: the banner says which.
                     $skipped = @([GPOToolsUtility]::SkippedFiles)
@@ -230,9 +230,9 @@ function Initialize-PSGPOManagerPolicyTreeView {
     # The security settings do not come from the ADMX files: the tree always has them.
     Update-PolicyTree
     if ([GPOToolsUtility]::Policies.Count -eq 0 -and -not $AdmxSource) {
-        Write-Warning 'No ADMX policy loaded: run Initialize-PSGPOAdmx before Show-GPOManagerAvalonia for the Administrative Templates.'
+        Write-Warning 'No ADMX policy loaded: run Initialize-HMADAdmx before Show-GPOManagerAvalonia for the Administrative Templates.'
         $admx.Missing = $true
-        $breadcrumbTextBlock.Text = Get-PSGPOText 'No ADMX policy loaded (Initialize-PSGPOAdmx): only the security settings are shown'
+        $breadcrumbTextBlock.Text = Get-PSGPOText 'No ADMX policy loaded (Initialize-HMADAdmx): only the security settings are shown'
     }
 
     $searchButton.Add_Click({ Update-PolicyTree })

@@ -79,7 +79,7 @@ function Get-ADGroup {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-adgroup/
 
     .LINK
-        Get-PSGPOObject
+        Get-HMADObject
 
     .LINK
         Get-ADGroupMember

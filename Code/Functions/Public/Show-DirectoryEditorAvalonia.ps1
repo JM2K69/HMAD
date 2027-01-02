@@ -25,7 +25,7 @@ function Show-DirectoryEditorAvalonia {
     .PARAMETER UseSsl
         LDAPS (port 636): the certificate of the server must be trusted by the system.
     .PARAMETER Directory
-        The domain (Get-PSGPODirectory, Import-PSGPODirectory), already read.
+        The domain (Get-HMADDirectory, Import-HMADDirectory), already read.
     .PARAMETER Path
         An entry to open on, by its distinguished name.
     .PARAMETER Language
@@ -40,7 +40,7 @@ function Show-DirectoryEditorAvalonia {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/show-directoryeditoravalonia/
     .LINK
-        Get-PSGPODirectoryEntry
+        Get-HMADDirectoryEntry
     .LINK
         Start-HMAD
     #>
@@ -72,13 +72,13 @@ function Show-DirectoryEditorAvalonia {
         $window.Directory = $Directory
     } elseif ($Server -or (Get-PSGPOPlatform).DomainName) {
         try {
-            $window.Directory = Get-PSGPODirectory @parameters -SkipGpo -ErrorAction Stop
+            $window.Directory = Get-HMADDirectory @parameters -SkipGpo -ErrorAction Stop
         } catch {
             $window.DirectoryError = $_.Exception.GetBaseException().Message
         }
     } else {
         # No domain: the sample of HMAD, as a demonstration.
-        $sample = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot 'Samples' 'UsersAndComputers.sample.json')
+        $sample = Import-HMADDirectory -Path (Join-Path $PSScriptRoot 'Samples' 'UsersAndComputers.sample.json')
         $sample.IsDemonstration = $true
         $window.Directory = $sample
     }

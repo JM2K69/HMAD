@@ -83,6 +83,6 @@ Reads the domain from a domain controller.
 
 ## Related
 
-- [Get-PSGPODirectory](get-psgpodirectory.md)
+- [Get-HMADDirectory](get-hmaddirectory.md)
 - [Get-ADForest](get-adforest.md)
 - [All the commands](../commands.md)

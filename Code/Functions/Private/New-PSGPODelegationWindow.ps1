@@ -2,8 +2,8 @@
     The window Delegation of Control of the console of the users and computers, as the Delegation of
     Control Wizard of Active Directory Users and Computers on one page: the users and groups the
     control of a container is delegated to (Add... in the window Select, Remove), and the tasks
-    (Get-PSGPODelegationTask), those of LAPS when the schema of the forest has LAPS, and the roles of
-    the domain (Get-PSGPODelegationRole) above them. OK sets the entries of each role and task for
+    (Get-HMADDelegationTask), those of LAPS when the schema of the forest has LAPS, and the roles of
+    the domain (Get-HMADDelegationRole) above them. OK sets the entries of each role and task for
     each account on the container (GPOToolsDirectory.AddPermission: the add-ons, the audit log); a
     refusal is said in the window, which stays open. An administrator of the domain defines the
     roles there: New role... in the menu of the list of the roles, Edit role... and Delete role in

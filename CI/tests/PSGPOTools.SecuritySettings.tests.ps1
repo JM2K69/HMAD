@@ -339,7 +339,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Saves audit.csv in the GPO with the extension of the advanced audit policy' {
-            $Directory = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
+            $Directory = Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
             $Gpo = $Directory.FindGpo('C - Servers - Security Baseline')
             $Version = $Gpo.GetComputerVersion()
             $File = [GPOToolsAuditPolicyFile]::new()

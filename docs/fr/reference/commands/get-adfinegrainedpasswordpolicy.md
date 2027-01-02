@@ -134,6 +134,6 @@ One policy by its name, with two more properties.
 
 ## Voir aussi
 
-- [Get-PSGPOFineGrainedPasswordPolicy](get-psgpofinegrainedpasswordpolicy.md)
+- [Get-HMADFineGrainedPasswordPolicy](get-hmadfinegrainedpasswordpolicy.md)
 - [Get-ADDefaultDomainPasswordPolicy](get-addefaultdomainpasswordpolicy.md)
 - [Toutes les commandes](../commands.md)

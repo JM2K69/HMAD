@@ -105,5 +105,5 @@ The items of the key, and the subkeys to look into.
 
 ## Voir aussi
 
-- [Get-PSGPOPolicyRuleSet](get-psgpopolicyruleset.md)
+- [Get-HMADPolicyRuleSet](get-hmadpolicyruleset.md)
 - [Toutes les commandes](../commands.md)

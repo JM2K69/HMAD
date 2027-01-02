@@ -70,7 +70,7 @@ function Set-ADReplicationSiteLinkBridge {
         https://jm2k69.github.io/HMAD/en/reference/commands/set-adreplicationsitelinkbridge/
 
     .LINK
-        Set-PSGPOReplicationSiteLinkBridge
+        Set-HMADReplicationSiteLinkBridge
 
     .LINK
         Get-ADReplicationSiteLinkBridge

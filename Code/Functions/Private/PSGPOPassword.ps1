@@ -1,5 +1,5 @@
 <#
-    The passwords HMAD gives (New-PSGPOPassword, the reset of a password, a new account): a
+    The passwords HMAD gives (New-HMADPassword, the reset of a password, a new account): a
     password of random characters, or a passphrase of words; every character and every word drawn
     by the cryptographic random generator of .NET, never Get-Random. A password has at least one
     uppercase letter, one lowercase letter, one digit and one symbol; a passphrase its words

@@ -2,7 +2,7 @@
     The client-side extensions a GPO declares (gPCMachineExtensionNames, gPCUserExtensionNames: the
     computers run each of them, and each reads its own settings), and the files of its folder,
     against what the console reads. What it does not interpret is listed where the GPO is reviewed
-    (the Settings tab, its details, its approval, Get-PSGPOReport): the computers apply it all the
+    (the Settings tab, its details, its approval, Get-HMADReport): the computers apply it all the
     same, and an approver approves it unseen otherwise.
 #>
 

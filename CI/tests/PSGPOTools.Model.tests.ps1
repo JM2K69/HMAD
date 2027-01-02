@@ -249,7 +249,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Model loaded from the Windows ADMX files' {
         BeforeAll {
-            Initialize-PSGPOAdmx -Path $PolicyDefinitions -UICulture 'en-US' 3>$null
+            Initialize-HMADAdmx -Path $PolicyDefinitions -UICulture 'en-US' 3>$null
             $Policies = [GPOToolsUtility]::Policies
         }
 

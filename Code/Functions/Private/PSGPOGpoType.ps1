@@ -126,7 +126,7 @@ function ConvertFrom-PSGPOGpoStatus {
     }
 }
 
-# Links a GPO to a WMI filter: $null for none, a filter of a GPO (Get-GPO), of Get-PSGPOWmiFilter, or
+# Links a GPO to a WMI filter: $null for none, a filter of a GPO (Get-GPO), of Get-HMADWmiFilter, or
 # its name.
 function Set-PSGPOGpoWmiFilter {
     [CmdletBinding()]

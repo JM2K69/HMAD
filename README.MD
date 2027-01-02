@@ -11,7 +11,8 @@ interface: the GPOs, the users and computers, the delegation, the password polic
 DHCP and the sites. It runs on **Windows and Linux**, with **Samba AD** and **Windows Active
 Directory** domains alike.
 It was named HGPM up to 0.5.2, and PSGPOTools before: the module is published on the PowerShell
-Gallery as `HMAD`, and `Start-HGPM` still opens it.
+Gallery as `HMAD`, and `Start-HGPM` still opens it. Its commands are named `Verb-HMADNoun`
+(`Get-HMADDirectory`, `New-HMADGpo`) from 1.0.0: their names of before, `Verb-PSGPONoun`, are aliases of them.
 
 **Documentation: <https://jm2k69.github.io/HMAD/>** ([français](https://jm2k69.github.io/HMAD/fr/))
 
@@ -51,8 +52,8 @@ Gallery as `HMAD`, and `Start-HGPM` still opens it.
 
 ![The window of HMAD](docs/assets/screenshots/158-window.png)
 
-Everything the console does is also a PowerShell command (`Get-PSGPODirectory`, `New-PSGPO`,
-`Backup-PSGPO`, `Approve-PSGPO`, `New-PSGPOUser`, `Get-PSGPODnsRecord`...): see the
+Everything the console does is also a PowerShell command (`Get-HMADDirectory`, `New-HMADGpo`,
+`Backup-HMADGpo`, `Approve-HMADGpo`, `New-HMADUser`, `Get-HMADDnsRecord`...): see the
 [command reference](https://jm2k69.github.io/HMAD/en/reference/commands/).
 
 ## Quick start

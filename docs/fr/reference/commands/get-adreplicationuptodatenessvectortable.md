@@ -97,6 +97,6 @@ The same for each domain controller of the domain.
 
 ## Voir aussi
 
-- [Get-PSGPOReplicationServer](get-psgporeplicationserver.md)
+- [Get-HMADReplicationServer](get-hmadreplicationserver.md)
 - [Get-ADReplicationPartnerMetadata](get-adreplicationpartnermetadata.md)
 - [Toutes les commandes](../commands.md)

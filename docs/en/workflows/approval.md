@@ -12,7 +12,7 @@ sequenceDiagram
     participant T0 as Tier 0 (approver)
     participant AD as Directory and SYSVOL
     participant T1 as Tier 1 (creator)
-    T0->>AD: Initialize-PSGPOWorkflow -Apply (delegation)
+    T0->>AD: Initialize-HMADWorkflow -Apply (delegation)
     T1->>AD: New GPO: owned by the creator, applies to nobody
     T1->>AD: Edits its settings
     T0->>AD: Approve: owner Tier 0, rights of the creators, APPLY_ / DENY_ groups
@@ -62,8 +62,8 @@ before its approval.
 ## 2. Delegate the creation of GPOs (Tier 0, once)
 
 ```powershell
-Initialize-PSGPOWorkflow -Server dc.hardenbox.labo          # what is there, what is missing
-Initialize-PSGPOWorkflow -Server dc.hardenbox.labo -Apply   # adds what is missing
+Initialize-HMADWorkflow -Server dc.hardenbox.labo          # what is there, what is missing
+Initialize-HMADWorkflow -Server dc.hardenbox.labo -Apply   # adds what is missing
 ```
 
 The creators get **two rights, and not Group Policy Creator Owners** (which would let them create
@@ -150,28 +150,28 @@ Right click the GPO > **Approve...**:
 - **The settings the console does not interpret**, when the GPO has some (a client-side extension
   whose settings it does not read, a file of the GPO no reader reads): listed, and the GPO is
   approved only once *I reviewed these settings with GPMC, or in the files of the GPO* is checked.
-  `Approve-PSGPO` says them in a warning and in its confirmation
+  `Approve-HMADGpo` says them in a warning and in its confirmation
   ([hardening](../technical/hardening.md#what-the-approver-sees)).
 - **What an add-on tells**, when one is installed with HMAD: a frame below the text of the form
   (the ticket of the request of the GPO, for instance); an add-on may also refuse the approval, in
-  the form and with `Approve-PSGPO`, before anything is written
+  the form and with `Approve-HMADGpo`, before anything is written
   ([add-ons](../technical/add-ons.md#the-approval-of-a-gpo)).
 
 ![The approval of a GPO with settings the console does not interpret](../assets/screenshots/80-approve-not-interpreted.png)
 
 ```powershell
 # Its groups created in the Groups OU of Tier 1
-Approve-PSGPO -Server dc.hardenbox.labo -Name 'T1 - Servers - Proxy' -CreateFilteringGroups -GroupContainer 'OU=Groups,OU=Tier 1'
+Approve-HMADGpo -Server dc.hardenbox.labo -Name 'T1 - Servers - Proxy' -CreateFilteringGroups -GroupContainer 'OU=Groups,OU=Tier 1'
 # Groups that exist
-Approve-PSGPO -Server dc.hardenbox.labo -Name 'T1 - Servers - Proxy' -ApplyTo 'GG-T1-Proxy-Servers' -DenyTo 'GG-T1-Proxy-Excluded'
+Approve-HMADGpo -Server dc.hardenbox.labo -Name 'T1 - Servers - Proxy' -ApplyTo 'GG-T1-Proxy-Servers' -DenyTo 'GG-T1-Proxy-Excluded'
 ```
 
-Without `-ApplyTo` nor `-CreateFilteringGroups`, `Approve-PSGPO` uses the groups `APPLY_<GPO>` and
+Without `-ApplyTo` nor `-CreateFilteringGroups`, `Approve-HMADGpo` uses the groups `APPLY_<GPO>` and
 `DENY_<GPO>` when they exist and an approver or an administrator of the domain owns them, else
 Authenticated Users; a group of that name someone else owns stops it ([hardening](../technical/hardening.md#approval)).
 
 The approval approves the GPO as it was when the form opened (or before the confirmation of
-`Approve-PSGPO`): if its creator changed it since, it is not approved, and stays pending until it
+`Approve-HMADGpo`): if its creator changed it since, it is not approved, and stays pending until it
 is reviewed again.
 
 The approval:
@@ -185,7 +185,7 @@ The approval:
    and the read of Authenticated Users and of the domain controllers. Every other explicit ACE is
    removed: those of the creator and of the groups of creators, and **any other one** (an ACE a
    creator added outside the console, a deny ACE, OWNER RIGHTS). Those last ones are *unexpected*:
-   the console, `Approve-PSGPO` (`RemovedPermissions`, and a warning) and the comment of the
+   the console, `Approve-HMADGpo` (`RemovedPermissions`, and a warning) and the comment of the
    approved backup list them, in SDDL, so that the approver finds out who added them. On Windows,
    each file of the folder loses its explicit ACEs and only inherits the folder;
 3. gives the groups of creators of the creator *Edit settings* (EditSettings), or nothing more
@@ -237,7 +237,7 @@ Tested in the lab with the account `tiers1`, outside the console (`smbclient`, L
 | delete the GPO | refused | refused (*insufficient access rights*) |
 
 With EditSettings, each change makes the GPO **differ from its approved version**: the History tab
-shows it in orange, `Get-PSGPODrift` lists it, and a Tier 0 approves it again, or restores the
+shows it in orange, `Get-HMADDrift` lists it, and a Tier 0 approves it again, or restores the
 approved version.
 
 ## Limits

@@ -54,7 +54,7 @@ function Remove-ADGroupMember {
         https://jm2k69.github.io/HMAD/en/reference/commands/remove-adgroupmember/
 
     .LINK
-        Remove-PSGPOGroupMember
+        Remove-HMADGroupMember
 
     .LINK
         Add-ADGroupMember

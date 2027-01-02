@@ -24,12 +24,12 @@ function Start-HMAD {
         https://hardenad.net/: HMAD is a product of the Hardenad community.
 
         When the DNS partitions of the domain have no domain of reference for their permissions, which
-        Samba leaves out when it makes a domain, a banner recommends Repair-PSGPODnsPartition to an
+        Samba leaves out when it makes a domain, a banner recommends Repair-HMADDnsPartition to an
         account that may write it. It is optional: HMAD writes nothing by itself, and the banner can
         be closed for now (Later) or for good (Do not recommend again).
 
         The forms are those of the domain when it changes them (Forms.json in
-        SYSVOL\<domain>\PSGPOTools, Import-PSGPOForm): the fields, their labels, those required, read only or
+        SYSVOL\<domain>\PSGPOTools, Import-HMADForm): the fields, their labels, those required, read only or
         hidden, the lists of values. Forms.json can have commands of PowerShell, which run with the
         account of this session.
 
@@ -54,7 +54,7 @@ function Start-HMAD {
         the one of the session, English when the module has no translation for it.
     .PARAMETER FormPath
         A Forms.json of this computer, used instead of the one of the domain: to try it before
-        Import-PSGPOForm. It is read again when it changes: close a form and open it again.
+        Import-HMADForm. It is read again when it changes: close a form and open it again.
     .PARAMETER FormCommand
         Whether the commands of Forms.json run: Auto (by default: only those of the domain of this
         computer or of the account of the session, and those of -FormPath), Always (those of the domain of -Server too, which you
@@ -78,7 +78,7 @@ function Start-HMAD {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/start-hmad/
     .LINK
-        Get-PSGPOForm
+        Get-HMADForm
     .LINK
         Show-GPOManagerAvalonia
     .LINK

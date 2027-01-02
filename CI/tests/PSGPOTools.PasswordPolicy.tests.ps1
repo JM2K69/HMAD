@@ -24,7 +24,7 @@ InModuleScope -ModuleName HMAD {
             [pscustomobject]@{ DistinguishedName = $DistinguishedName; Values = $values }
         }
         function New-TestStore {
-            New-PSGPOMemoryPasswordPolicyStore -Directory (Import-PSGPODirectory -Path $SamplePath)
+            New-PSGPOMemoryPasswordPolicyStore -Directory (Import-HMADDirectory -Path $SamplePath)
         }
         # A connection to a domain controller that keeps the requests it is sent: their kind, the
         # values added, the changes ("Add name value"), the new name; one of a kind in $script:Refuse
@@ -216,7 +216,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Reads them once for a directory, the sample of the module with its PSO' {
-            $Directory = Import-PSGPODirectory -Path $DirectorySample
+            $Directory = Import-HMADDirectory -Path $DirectorySample
             $Store = Get-PSGPOPasswordPolicyStore -Directory $Directory
             [object]::ReferenceEquals((Get-PSGPOPasswordPolicyStore -Directory $Directory), $Store) | Should -BeTrue
             [object]::ReferenceEquals((Get-PSGPOPasswordPolicyStore -Directory $Directory -Force), $Store) | Should -BeFalse
@@ -229,7 +229,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Reads the users and groups of a directory in memory again: an account made, a member added since' {
-            $Directory = Import-PSGPODirectory -Path $DirectorySample
+            $Directory = Import-HMADDirectory -Path $DirectorySample
             $Store = Get-PSGPOPasswordPolicyStore -Directory $Directory
             $Group = $Directory.FindObject('GG-Tier0-Admins')
             $null = $Directory.AddGroupMember($Group, @($Directory.FindObject('bdurand')))
@@ -244,7 +244,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Says which account of a PSO of the description is unknown' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.PasswordPolicyData.Policies[0].appliesTo = @('ghost')
             { New-PSGPOMemoryPasswordPolicyStore -Directory $Directory } | Should -Throw "*applies to an unknown account: ghost*"
         }
@@ -354,7 +354,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Changes of the policies in memory' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Store = Get-PSGPOPasswordPolicyStore -Directory $Directory
         }
 
@@ -415,7 +415,7 @@ InModuleScope -ModuleName HMAD {
             $New.AppliesTo.Add($Store.ResolveAccount('jdupont').DistinguishedName)
             $null = $Store.NewPolicy($New)
             (Resolve-PSGPOPasswordPolicy -Store $Store -Account $Store.ResolveAccount('jdupont')).AppliedPolicy | Should -Be 'PSO - Helpdesk'
-            (New-PSGPOPassword -Directory $Directory -Identity 'jdupont').Length | Should -BeGreaterOrEqual 22
+            (New-HMADPassword -Directory $Directory -Identity 'jdupont').Length | Should -BeGreaterOrEqual 22
         }
 
         It 'Keeps in the audit log what a change changed' {
@@ -558,80 +558,80 @@ InModuleScope -ModuleName HMAD {
     }
 
     Describe 'Commands' {
-        BeforeEach { $Directory = Import-PSGPODirectory -Path $SamplePath }
+        BeforeEach { $Directory = Import-HMADDirectory -Path $SamplePath }
 
         It 'Lists the PSOs by order of priority, and the password policy of the domain' {
-            $All = @(Get-PSGPOFineGrainedPasswordPolicy -Directory $Directory)
+            $All = @(Get-HMADFineGrainedPasswordPolicy -Directory $Directory)
             $All.Count | Should -Be 7
             $All[0].Name | Should -Be 'PSO - VPN Users'
             $All[0].PSObject.TypeNames[0] | Should -Be 'PSGPOTools.FineGrainedPasswordPolicy'
-            @(Get-PSGPOFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - Tier*').Count | Should -Be 3
-            $Default = Get-PSGPODefaultPasswordPolicy -Directory $Directory
+            @(Get-HMADFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - Tier*').Count | Should -Be 3
+            $Default = Get-HMADDefaultPasswordPolicy -Directory $Directory
             $Default.MinPasswordLength | Should -Be 7
             $Default.PSObject.TypeNames[0] | Should -Be 'PSGPOTools.DefaultPasswordPolicy'
             $Default.PSObject.Properties.Name | Should -Not -Contain 'Precedence'
         }
 
         It 'Tells which PSO applies to a user, and why the others do not' {
-            $Result = Get-PSGPOResultantPasswordPolicy -Directory $Directory -Identity bdurand
+            $Result = Get-HMADResultantPasswordPolicy -Directory $Directory -Identity bdurand
             $Result.PSObject.TypeNames[0] | Should -Be 'PSGPOTools.ResultantPasswordPolicy'
             $Result.AppliedPolicy | Should -Be 'PSO - Tier 1 Admins'
             $Result.Settings.MinPasswordLength | Should -Be 16
             $Result.Candidates.Status | Should -Be @('GroupIgnored', 'Applied', 'LowerPriority', 'LowerPriority')
             $Result.Candidates[0].PSObject.Properties.Name | Should -Not -Contain 'Policy'
-            @('amartin', 'cpetit' | Get-PSGPOResultantPasswordPolicy -Directory $Directory).AppliedPolicy | Should -Be @('PSO - Tier 0 Admins', 'PSO - Tier 2 Admins')
-            Get-PSGPOResultantPasswordPolicy -Directory $Directory -Identity nobody -ErrorVariable Problem -ErrorAction SilentlyContinue
+            @('amartin', 'cpetit' | Get-HMADResultantPasswordPolicy -Directory $Directory).AppliedPolicy | Should -Be @('PSO - Tier 0 Admins', 'PSO - Tier 2 Admins')
+            Get-HMADResultantPasswordPolicy -Directory $Directory -Identity nobody -ErrorVariable Problem -ErrorAction SilentlyContinue
             "$Problem" | Should -BeLike '*No user or group*'
         }
 
         It 'Reads the domain of -Server' {
-            Mock Get-PSGPODirectory { Import-PSGPODirectory -Path $SamplePath }
-            (Get-PSGPODefaultPasswordPolicy -Server 'dc1.hardenbox.labo').MinPasswordLength | Should -Be 7
-            @(Get-PSGPOFineGrainedPasswordPolicy -Server 'dc1.hardenbox.labo').Count | Should -Be 7
-            (Get-PSGPOResultantPasswordPolicy -Server 'dc1.hardenbox.labo' -Identity 'svc-sql').AppliedPolicy | Should -Be 'PSO - Service Accounts'
-            Should -Invoke Get-PSGPODirectory -Times 3 -Exactly -ParameterFilter { $Server -eq 'dc1.hardenbox.labo' }
+            Mock Get-HMADDirectory { Import-HMADDirectory -Path $SamplePath }
+            (Get-HMADDefaultPasswordPolicy -Server 'dc1.hardenbox.labo').MinPasswordLength | Should -Be 7
+            @(Get-HMADFineGrainedPasswordPolicy -Server 'dc1.hardenbox.labo').Count | Should -Be 7
+            (Get-HMADResultantPasswordPolicy -Server 'dc1.hardenbox.labo' -Identity 'svc-sql').AppliedPolicy | Should -Be 'PSO - Service Accounts'
+            Should -Invoke Get-HMADDirectory -Times 3 -Exactly -ParameterFilter { $Server -eq 'dc1.hardenbox.labo' }
         }
 
         It 'Creates a PSO with the settings of the Administrative Center, and applies it' {
-            $New = New-PSGPOFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - Helpdesk' -Precedence 25 -MinPasswordLength 12 -MaxPasswordAge 90.00:00:00 -AppliesTo 'jdupont', 'IT-Staff' -Confirm:$false
+            $New = New-HMADFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - Helpdesk' -Precedence 25 -MinPasswordLength 12 -MaxPasswordAge 90.00:00:00 -AppliesTo 'jdupont', 'IT-Staff' -Confirm:$false
             $New.PSObject.TypeNames[0] | Should -Be 'PSGPOTools.FineGrainedPasswordPolicy'
             $New.PasswordHistoryCount | Should -Be 24
             $New.ComplexityEnabled | Should -BeTrue
             $New.ProtectedFromAccidentalDeletion | Should -BeTrue
             $New.MaxPasswordAge | Should -Be ([TimeSpan]::FromDays(90))
             $New.AppliesTo.Count | Should -Be 2
-            (Get-PSGPOResultantPasswordPolicy -Directory $Directory -Identity jdupont).AppliedPolicy | Should -Be 'PSO - Helpdesk'
-            { New-PSGPOFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - Helpdesk' -Precedence 3 } | Should -Throw '*already exists*'
-            { New-PSGPOFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - X' -Precedence 3 -AppliesTo 'nobody' } | Should -Throw '*No user or group*'
+            (Get-HMADResultantPasswordPolicy -Directory $Directory -Identity jdupont).AppliedPolicy | Should -Be 'PSO - Helpdesk'
+            { New-HMADFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - Helpdesk' -Precedence 3 } | Should -Throw '*already exists*'
+            { New-HMADFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - X' -Precedence 3 -AppliesTo 'nobody' } | Should -Throw '*No user or group*'
         }
 
         It 'Changes only what -WhatIf does not stop' {
-            $null = Set-PSGPOFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - Tier 2 Admins' -MinPasswordLength 18 -WhatIf
-            (Get-PSGPOFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - Tier 2 Admins').MinPasswordLength | Should -Be 14
-            $null = New-PSGPOFineGrainedPasswordPolicy -Directory $Directory -Name 'X' -Precedence 1 -WhatIf
-            Get-PSGPOFineGrainedPasswordPolicy -Directory $Directory -Name 'X' | Should -BeNullOrEmpty
-            Remove-PSGPOFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - IT Staff' -WhatIf
-            $null = Add-PSGPOFineGrainedPasswordPolicySubject -Directory $Directory -Name 'PSO - IT Staff' -Subject 'jdupont' -WhatIf
-            (Get-PSGPOFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - IT Staff').AppliesTo.Count | Should -Be 1
+            $null = Set-HMADFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - Tier 2 Admins' -MinPasswordLength 18 -WhatIf
+            (Get-HMADFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - Tier 2 Admins').MinPasswordLength | Should -Be 14
+            $null = New-HMADFineGrainedPasswordPolicy -Directory $Directory -Name 'X' -Precedence 1 -WhatIf
+            Get-HMADFineGrainedPasswordPolicy -Directory $Directory -Name 'X' | Should -BeNullOrEmpty
+            Remove-HMADFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - IT Staff' -WhatIf
+            $null = Add-HMADFineGrainedPasswordPolicySubject -Directory $Directory -Name 'PSO - IT Staff' -Subject 'jdupont' -WhatIf
+            (Get-HMADFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - IT Staff').AppliesTo.Count | Should -Be 1
         }
 
         It 'Changes, renames, applies and deletes PSOs' {
-            $Set = Set-PSGPOFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - Tier 2 Admins' -NewName 'PSO - T2' -LockoutDuration 0 -ProtectedFromAccidentalDeletion $false -Confirm:$false
+            $Set = Set-HMADFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - Tier 2 Admins' -NewName 'PSO - T2' -LockoutDuration 0 -ProtectedFromAccidentalDeletion $false -Confirm:$false
             $Set.Name | Should -Be 'PSO - T2'
             $Set.LockoutDuration | Should -Be ([TimeSpan]::Zero)
             $Set.LockoutThreshold | Should -Be 10 -Because 'what is not given does not change'
-            (Add-PSGPOFineGrainedPasswordPolicySubject -Directory $Directory -Name 'PSO - T2' -Subject 'jdupont' -Confirm:$false).AppliesTo.Count | Should -Be 2
-            (Add-PSGPOFineGrainedPasswordPolicySubject -Directory $Directory -Name 'PSO - T2' -Subject 'jdupont' -Confirm:$false).AppliesTo.Count | Should -Be 2 -Because 'it applies to it already'
-            (Remove-PSGPOFineGrainedPasswordPolicySubject -Directory $Directory -Name 'PSO - T2' -Subject 'T2-Admins' -Confirm:$false).AppliesTo.Count | Should -Be 1
-            (Remove-PSGPOFineGrainedPasswordPolicySubject -Directory $Directory -Name 'PSO - T2' -Subject 'CN=Gone,CN=Users,DC=hardenbox,DC=labo' -Confirm:$false).AppliesTo.Count | Should -Be 1
-            Remove-PSGPOFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - T2' -Confirm:$false
-            Get-PSGPOFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - T2' | Should -BeNullOrEmpty
-            Remove-PSGPOFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - Tier 0 Admins' -Confirm:$false -ErrorVariable Problem -ErrorAction SilentlyContinue
+            (Add-HMADFineGrainedPasswordPolicySubject -Directory $Directory -Name 'PSO - T2' -Subject 'jdupont' -Confirm:$false).AppliesTo.Count | Should -Be 2
+            (Add-HMADFineGrainedPasswordPolicySubject -Directory $Directory -Name 'PSO - T2' -Subject 'jdupont' -Confirm:$false).AppliesTo.Count | Should -Be 2 -Because 'it applies to it already'
+            (Remove-HMADFineGrainedPasswordPolicySubject -Directory $Directory -Name 'PSO - T2' -Subject 'T2-Admins' -Confirm:$false).AppliesTo.Count | Should -Be 1
+            (Remove-HMADFineGrainedPasswordPolicySubject -Directory $Directory -Name 'PSO - T2' -Subject 'CN=Gone,CN=Users,DC=hardenbox,DC=labo' -Confirm:$false).AppliesTo.Count | Should -Be 1
+            Remove-HMADFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - T2' -Confirm:$false
+            Get-HMADFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - T2' | Should -BeNullOrEmpty
+            Remove-HMADFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - Tier 0 Admins' -Confirm:$false -ErrorVariable Problem -ErrorAction SilentlyContinue
             "$Problem" | Should -BeLike "*The password settings object 'PSO - Tier 0 Admins' is not deleted*protected from accidental deletion*"
-            Set-PSGPOFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - Nothing' -MinPasswordLength 1 -Confirm:$false -ErrorVariable Missing -ErrorAction SilentlyContinue
+            Set-HMADFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - Nothing' -MinPasswordLength 1 -Confirm:$false -ErrorVariable Missing -ErrorAction SilentlyContinue
             "$Missing" | Should -BeLike "*No password settings object named 'PSO - Nothing'*"
-            { Set-PSGPOFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - Tier*' -NewName 'Y' -Confirm:$false } | Should -Throw '*renames one password settings object*'
-            Set-PSGPOFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - IT Staff' -Precedence 5 -MinPasswordAge 120.00:00:00 -Confirm:$false -ErrorVariable Refused -ErrorAction SilentlyContinue
+            { Set-HMADFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - Tier*' -NewName 'Y' -Confirm:$false } | Should -Throw '*renames one password settings object*'
+            Set-HMADFineGrainedPasswordPolicy -Directory $Directory -Name 'PSO - IT Staff' -Precedence 5 -MinPasswordAge 120.00:00:00 -Confirm:$false -ErrorVariable Refused -ErrorAction SilentlyContinue
             "$Refused" | Should -BeLike '*The minimum password age is shorter than the maximum password age.*'
         }
     }
@@ -657,7 +657,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Says what a group is, and why a PSO does not apply' {
-            $Store = Get-PSGPOPasswordPolicyStore -Directory (Import-PSGPODirectory -Path $SamplePath)
+            $Store = Get-PSGPOPasswordPolicyStore -Directory (Import-HMADDirectory -Path $SamplePath)
             Get-PSGPOPasswordAccountKindText -Account $Store.ResolveAccount('VPN-Users') | Should -Be 'Domain local security group'
             Get-PSGPOPasswordAccountKindText -Account $Store.ResolveAccount('amartin') | Should -Be 'User'
             $Result = Resolve-PSGPOPasswordPolicy -Store $Store -Account $Store.ResolveAccount('bdurand')

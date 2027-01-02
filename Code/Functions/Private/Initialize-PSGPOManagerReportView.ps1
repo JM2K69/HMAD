@@ -44,7 +44,7 @@ function Initialize-PSGPOManagerReportView {
             $settingsCache["$($gpo.Id)"] = $cached
         }
         $settingsStatusTextBlock.Text = if ($cached.Error) { $cached.Error }
-            elseif ([GPOToolsUtility]::Policies.Count -eq 0) { Get-PSGPOText 'No ADMX loaded (Initialize-PSGPOAdmx): the values are shown as Extra Registry Settings.' }
+            elseif ([GPOToolsUtility]::Policies.Count -eq 0) { Get-PSGPOText 'No ADMX loaded (Initialize-HMADAdmx): the values are shown as Extra Registry Settings.' }
             else { Get-PSGPOText 'Settings of {0} (version: computer {1}, user {2})' $gpo.DisplayName $gpo.GetComputerVersion() $gpo.GetUserVersion() }
         $computerState = Get-PSGPOText $(if ($gpo.Flags -band 2) { 'Disabled' } else { 'Enabled' })
         $userState = Get-PSGPOText $(if ($gpo.Flags -band 1) { 'Disabled' } else { 'Enabled' })
@@ -57,7 +57,7 @@ function Initialize-PSGPOManagerReportView {
         $uninterpretedSettingsList.ItemsSource = $cached.Uninterpreted
     }
     # Save report... of the Settings tab and of the context menu, as GPMC: the report of the GPO as
-    # an HTML page or an XML document (Get-PSGPOReport), or in a format an add-on gives, by the
+    # an HTML page or an XML document (Get-HMADReport), or in a format an add-on gives, by the
     # extension of the file; in the language of the interface; its result under the button, or in
     # the Details tab from the context menu (FromMenu).
     $gpoReport = @{ Gpo = $null; FromMenu = $false; Path = $null }

@@ -26,11 +26,11 @@ where GPMC shows it, the value each GPO gives it, its explanation.
 - A set saved as a .PolicyRules file (Policy Analyzer, LGPO.exe /p), the comparison
 exported to an Excel workbook.
 
-The settings are named as GPMC names them with the ADMX files loaded (Initialize-PSGPOAdmx, -PolicyDefinitions; the central store or %windir%\PolicyDefinitions by default on Windows); without them, a registry value is shown by its key.
+The settings are named as GPMC names them with the ADMX files loaded (Initialize-HMADAdmx, -PolicyDefinitions; the central store or %windir%\PolicyDefinitions by default on Windows); without them, a registry value is shown by its key.
 
 Opens the window of HMAD (Start-HMAD) on this tool, the others beside it.
 
-Hosted on Avalonia UI under PowerShell 7+, as Show-GPOManagerAvalonia; the call blocks until the window is closed. Get-PSGPOPolicyRuleSet and Compare-PSGPOPolicyRuleSet do the same in a script.
+Hosted on Avalonia UI under PowerShell 7+, as Show-GPOManagerAvalonia; the call blocks until the window is closed. Get-HMADPolicyRuleSet and Compare-HMADPolicyRuleSet do the same in a script.
 
 ## Parameters
 
@@ -44,7 +44,7 @@ The folder of the .PolicyRules files shown at start, instead of the one of the l
 
 ### -Directory
 
-The domain of the GPOs (Get-PSGPODirectory), already read.
+The domain of the GPOs (Get-HMADDirectory), already read.
 
 | Type | Required | Position | Default value | Accepts pipeline input |
 |---|---|---|---|---|
@@ -122,6 +122,6 @@ Show-PolicyAnalyzerAvalonia -Server dc.hardenbox.labo -PolicyDefinitions ~/Polic
 
 ## Related
 
-- [Get-PSGPOPolicyRuleSet](get-psgpopolicyruleset.md)
-- [Compare-PSGPOPolicyRuleSet](compare-psgpopolicyruleset.md)
+- [Get-HMADPolicyRuleSet](get-hmadpolicyruleset.md)
+- [Compare-HMADPolicyRuleSet](compare-hmadpolicyruleset.md)
 - [All the commands](../commands.md)

@@ -174,6 +174,6 @@ Makes a distribution group with an e-mail address.
 
 ## Related
 
-- [New-PSGPOGroup](new-psgpogroup.md)
+- [New-HMADGroup](new-hmadgroup.md)
 - [Add-ADGroupMember](add-adgroupmember.md)
 - [All the commands](../commands.md)

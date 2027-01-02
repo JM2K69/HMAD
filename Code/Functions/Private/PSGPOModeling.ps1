@@ -227,7 +227,7 @@ function Get-PSGPOModelingLoopback {
     [pscustomobject]@{ Mode = 'None'; Gpo = $null }
 }
 
-# The modeling of a computer and a user (either may be missing), as Get-PSGPOModeling gives it.
+# The modeling of a computer and a user (either may be missing), as Get-HMADModeling gives it.
 function Get-PSGPOModelingData {
     [CmdletBinding()]
     param(

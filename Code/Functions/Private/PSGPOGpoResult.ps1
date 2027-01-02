@@ -2,7 +2,7 @@
     What Get-GPResultantSetOfPolicy and Invoke-GPUpdate share: the computer they are asked, and the
     report of the policy a computer applied. On Windows this report is the one of gpresult, which
     Microsoft's command gives too; on Linux it is written here from what samba-gpupdate --rsop says
-    (Get-PSGPOResult), an XML with the elements of gpresult for what is known, or a page.
+    (Get-HMADResult), an XML with the elements of gpresult for what is known, or a page.
 #>
 
 # A computer as the commands of Microsoft take it (host, host.contoso.com, CONTOSO\host,
@@ -45,7 +45,7 @@ function Get-PSGPOGpresultArgument {
     '/f'
 }
 
-# A result of Get-PSGPOResult as the XML of gpresult /x, with what it has: its reader takes it back.
+# A result of Get-HMADResult as the XML of gpresult /x, with what it has: its reader takes it back.
 # The settings samba-gpupdate gives have no place there: in elements of HMAD.
 function ConvertTo-PSGPORsopXml {
     [CmdletBinding()]

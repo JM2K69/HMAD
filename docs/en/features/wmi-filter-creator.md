@@ -44,9 +44,9 @@ the query is written as they are typed, a value that is not right says why. **Ad
 The same queries are a command, for scripts:
 
 ```powershell
-Get-PSGPOWmiQueryTemplate | Format-Table Category, Id, Query
-$Query = Get-PSGPOWmiQueryTemplate -Id Memory -Value @{ Memory = 16 }
-New-PSGPOWmiFilter -Name '16 GB' -Query $Query.Query -Namespace $Query.Namespace
+Get-HMADWmiQueryTemplate | Format-Table Category, Id, Query
+$Query = Get-HMADWmiQueryTemplate -Id Memory -Value @{ Memory = 16 }
+New-HMADWmiFilter -Name '16 GB' -Query $Query.Query -Namespace $Query.Namespace
 ```
 
 ## Query builder
@@ -78,30 +78,30 @@ applies a GPO, without blocking the window: each query is True (it returns somet
 is True when each query is. The TPM and BitLocker classes need an elevated session, as the system
 evaluates the GPOs.
 
-`Test-PSGPOWmiFilter` does the same from the command line, on this computer or another one (CIM,
+`Test-HMADWmiFilter` does the same from the command line, on this computer or another one (CIM,
 WinRM):
 
 ```powershell
-Test-PSGPOWmiFilter -Query 'SELECT * FROM Win32_OperatingSystem WHERE ProductType = 1'
-Get-PSGPOWmiFilter -Name 'Windows 11' | Test-PSGPOWmiFilter -ComputerName PC042
-Test-PSGPOWmiFilter -Path C:\Exports\Workstations.mof
+Test-HMADWmiFilter -Query 'SELECT * FROM Win32_OperatingSystem WHERE ProductType = 1'
+Get-HMADWmiFilter -Name 'Windows 11' | Test-HMADWmiFilter -ComputerName PC042
+Test-HMADWmiFilter -Path C:\Exports\Workstations.mof
 ```
 
 ## Export, open, create
 
 - **Export .mof** writes the filter in the format of GPMC (UTF-16, `MSFT_SomFilter`), by default in
   the Documents folder, named after the filter; a file there is replaced once confirmed. **Import...**
-  on *WMI Filters* creates it in a domain, in GPMC as in HMAD (`Import-PSGPOWmiFilter`).
+  on *WMI Filters* creates it in a domain, in GPMC as in HMAD (`Import-HMADWmiFilter`).
 - **Open .mof...** opens a filter exported by GPMC or HMAD, to change it or start from it.
 - **Create in the domain** creates the filter as *New...* on *WMI Filters*, with the rights of the
   account (`-Server`, `-Credential`, else the domain of the computer, read on the first creation).
   Link a GPO to it in Group Policy Management.
 
-`Export-PSGPOWmiFilter -InputObject` exports a filter written without a domain:
+`Export-HMADWmiFilter -InputObject` exports a filter written without a domain:
 
 ```powershell
-$Queries = Get-PSGPOWmiQueryTemplate -Id Laptops, Windows11
-[pscustomobject]@{ Name = 'Windows 11 laptops'; Queries = $Queries } | Export-PSGPOWmiFilter -Path C:\Exports
+$Queries = Get-HMADWmiQueryTemplate -Id Laptops, Windows11
+[pscustomobject]@{ Name = 'Windows 11 laptops'; Queries = $Queries } | Export-HMADWmiFilter -Path C:\Exports
 ```
 
 ## Good practices

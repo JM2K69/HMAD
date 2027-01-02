@@ -522,7 +522,7 @@ function Move-PSGPOLdapDnsZone {
         # The last changes of the others first: once the zone is replaced, they would be lost.
         $null = $Directory.ReadReplicationTopology()
         $problems = Receive-PSGPODnsPartition -Directory $Directory -To $settings -Partition $oldContext
-        if ($problems.Count -and -not $IgnoreReplicationError) { throw (Get-PSGPOText 'These domain controllers did not send their last changes: {0}. The zone is not moved: what was registered on them only would be lost. Repair their replication, or move it all the same with Move-PSGPODnsZone -IgnoreReplicationError.' (Format-PSGPODnsProblem -Problem $problems)) }
+        if ($problems.Count -and -not $IgnoreReplicationError) { throw (Get-PSGPOText 'These domain controllers did not send their last changes: {0}. The zone is not moved: what was registered on them only would be lost. Repair their replication, or move it all the same with Move-HMADDnsZone -IgnoreReplicationError.' (Format-PSGPODnsProblem -Problem $problems)) }
         if (-not (Test-PSGPOLdapEntry -Connection $connection -DistinguishedName $source)) { throw "The zone $($Zone.Name) is no longer in $($partitions[$Zone.Partition])." }
         if (Test-PSGPOLdapEntry -Connection $connection -DistinguishedName $target) { throw "A zone $($Zone.Name) is there already, in $($partitions[$Partition])." }
         # What a move that was killed left: a copy never finished.
@@ -541,7 +541,7 @@ function Move-PSGPOLdapDnsZone {
         # long, and the zone goes on alone meanwhile.
         $countNodes = { @(Invoke-PSGPOLdapSearch -Connection $connection -SearchBase $args[0] -Scope OneLevel -Filter '(objectClass=dnsNode)' -Attribute 'name').Count }
         $problems = Send-PSGPODnsPartition -Directory $Directory -From $settings -Partition $newContext -Zone $temporary -Count (& $countNodes $temporary)
-        $refuse = { Get-PSGPOText 'These domain controllers did not get the zone in its new partition: {0}. The zone is not moved: without it, they would no longer answer its names. Repair their replication, or move it all the same with Move-PSGPODnsZone -IgnoreReplicationError.' (Format-PSGPODnsProblem -Problem $problems) }
+        $refuse = { Get-PSGPOText 'These domain controllers did not get the zone in its new partition: {0}. The zone is not moved: without it, they would no longer answer its names. Repair their replication, or move it all the same with Move-HMADDnsZone -IgnoreReplicationError.' (Format-PSGPODnsProblem -Problem $problems) }
         if ($problems.Count -and -not $IgnoreReplicationError) { throw (& $refuse) }
         $connection.Dispose()
         $connection = New-PSGPODnsMoveConnection -Directory $Directory -From $settings

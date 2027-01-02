@@ -150,6 +150,6 @@ Makes the user when it is not there.
 
 ## Voir aussi
 
-- [Get-PSGPOObject](get-psgpoobject.md)
+- [Get-HMADObject](get-hmadobject.md)
 - [New-ADUser](new-aduser.md)
 - [Toutes les commandes](../commands.md)

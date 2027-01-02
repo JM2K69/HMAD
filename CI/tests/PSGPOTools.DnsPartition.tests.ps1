@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# When Start-HMAD recommends Repair-PSGPODnsPartition, and what it recommends. The banner is in
+# When Start-HMAD recommends Repair-HMADDnsPartition, and what it recommends. The banner is in
 # PSGPOTools.GuiMain.tests.ps1, the command in PSGPOTools.Dns.tests.ps1.
 BeforeDiscovery {
     $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
@@ -15,19 +15,19 @@ InModuleScope -ModuleName HMAD {
             $script:Partitions = @(foreach ($Name in 'Domain', 'Forest') { [pscustomobject]@{ Partition = $Name; Name = "DC=${Name}DnsZones,DC=hardenbox,DC=labo"; DistinguishedName = "CN=$Name"; ReferenceDomain = ''; ExpectedDomain = 'DC=hardenbox,DC=labo'; CanWrite = $true } })
             Mock Get-PSGPOUserSetting { $script:Settings }
             Mock Set-PSGPOUserSetting { foreach ($Name in $Values.Keys) { $script:Settings[$Name] = $Values[$Name] } }
-            Mock Get-PSGPODirectory { $Directory = [GPOToolsDirectory]::new('hardenbox.labo'); $Directory.DnsPartitions = $script:Partitions; $Directory }
+            Mock Get-HMADDirectory { $Directory = [GPOToolsDirectory]::new('hardenbox.labo'); $Directory.DnsPartitions = $script:Partitions; $Directory }
         }
 
         It 'Names the partitions without a domain of reference, and the command for the domain of the window' {
             $Advice = Get-PSGPODnsPartitionAdvice
             $Advice.DomainName | Should -Be 'hardenbox.labo'
             $Advice.Partitions | Should -Be @('DomainDnsZones', 'ForestDnsZones')
-            $Advice.Command | Should -Be 'Repair-PSGPODnsPartition'
+            $Advice.Command | Should -Be 'Repair-HMADDnsPartition'
             $script:Partitions[0].ReferenceDomain = 'DC=hardenbox,DC=labo'
             $Account = [pscredential]::new('admin', [securestring]::new())
             $Advice = Get-PSGPODnsPartitionAdvice -DomainParameters @{ Server = 'dc.hardenbox.labo'; UseSsl = [switch]$true; Credential = $Account }
             $Advice.Partitions | Should -Be @('ForestDnsZones')
-            $Advice.Command | Should -Be 'Repair-PSGPODnsPartition -Server dc.hardenbox.labo -UseSsl -Credential (Get-Credential)'
+            $Advice.Command | Should -Be 'Repair-HMADDnsPartition -Server dc.hardenbox.labo -UseSsl -Credential (Get-Credential)'
             $Errors = $null
             $null = [System.Management.Automation.Language.Parser]::ParseInput($Advice.Command, [ref]$null, [ref]$Errors)
             $Errors.Count | Should -Be 0

@@ -49,7 +49,7 @@ function Get-ADAccountAuthorizationGroup {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-adaccountauthorizationgroup/
 
     .LINK
-        Get-PSGPOObject
+        Get-HMADObject
 
     .LINK
         Get-ADPrincipalGroupMembership

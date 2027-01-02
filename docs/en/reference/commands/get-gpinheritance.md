@@ -64,5 +64,5 @@ The GPOs that apply to an organizational unit, the one that wins first.
 
 ## Related
 
-- [Get-PSGPOInheritance](get-psgpoinheritance.md)
+- [Get-HMADInheritance](get-hmadinheritance.md)
 - [All the commands](../commands.md)

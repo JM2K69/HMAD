@@ -91,7 +91,7 @@ function Set-ADGroup {
         https://jm2k69.github.io/HMAD/en/reference/commands/set-adgroup/
 
     .LINK
-        Set-PSGPOObject
+        Set-HMADObject
 
     .LINK
         Add-ADGroupMember

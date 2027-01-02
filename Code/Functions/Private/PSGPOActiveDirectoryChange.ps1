@@ -1,7 +1,7 @@
 <#
     What the commands of the ActiveDirectory module of HMAD change, and how: the parameters of
     Set-ADUser and of the others turned into a change of attributes, of flags and of permissions,
-    written by the commands of HMAD (Set-PSGPOObject, Enable-PSGPOAccount...), which refuse what
+    written by the commands of HMAD (Set-HMADObject, Enable-HMADAccount...), which refuse what
     they protect, ask the add-ons and write the audit log.
 
     A command first resolves what it changes (Resolve-PSGPOActiveDirectoryTarget, or
@@ -480,19 +480,19 @@ function Set-PSGPOActiveDirectoryEntry {
         }
     }
     if ($texts.Replace.Count + $texts.Add.Count + $texts.Remove.Count) {
-        Set-PSGPOObject -Identity $dn -Directory $directory -Replace $texts.Replace -Add $texts.Add -Remove $texts.Remove -Confirm:$false -ErrorAction Stop
+        Set-HMADObject -Identity $dn -Directory $directory -Replace $texts.Replace -Add $texts.Add -Remove $texts.Remove -Confirm:$false -ErrorAction Stop
     }
     if ($bytes.Replace.Count + $bytes.Add.Count + $bytes.Remove.Count) { Set-PSGPOActiveDirectoryByteAttribute -Target $Target -Replace $bytes.Replace -Add $bytes.Add -Remove $bytes.Remove }
     if ($null -ne $Change.CannotChangePassword) { Set-PSGPOCannotChangePassword -Target $Target -Denied $Change.CannotChangePassword }
-    if ($null -ne $Change.Protected) { Set-PSGPOObject -Identity $dn -Directory $directory -ProtectedFromAccidentalDeletion $Change.Protected -Confirm:$false -ErrorAction Stop }
+    if ($null -ne $Change.Protected) { Set-HMADObject -Identity $dn -Directory $directory -ProtectedFromAccidentalDeletion $Change.Protected -Confirm:$false -ErrorAction Stop }
     if ($null -ne $Change.Enabled) {
-        if ($Change.Enabled) { Enable-PSGPOAccount -Identity $dn -Directory $directory -Confirm:$false -ErrorAction Stop }
-        else { Disable-PSGPOAccount -Identity $dn -Directory $directory -Confirm:$false -ErrorAction Stop }
+        if ($Change.Enabled) { Enable-HMADAccount -Identity $dn -Directory $directory -Confirm:$false -ErrorAction Stop }
+        else { Disable-HMADAccount -Identity $dn -Directory $directory -Confirm:$false -ErrorAction Stop }
     }
 }
 
 # Writes attributes in bytes (a picture, certificates, a security descriptor), which
-# Set-PSGPOObject takes as texts: a change of the entry, asked to the add-ons and in the audit log.
+# Set-HMADObject takes as texts: a change of the entry, asked to the add-ons and in the audit log.
 function Set-PSGPOActiveDirectoryByteAttribute {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Private: the commands that call it ask first.')]
@@ -703,7 +703,7 @@ function New-PSGPOActiveDirectoryObject {
     } catch {
         $failure = $_
         if ($made) {
-            try { Remove-PSGPOObject -Identity $Target.DistinguishedName -Directory $directory -Confirm:$false -ErrorAction Stop }
+            try { Remove-HMADObject -Identity $Target.DistinguishedName -Directory $directory -Confirm:$false -ErrorAction Stop }
             catch { Write-Warning "$($Target.DistinguishedName) was made, then a part of it was refused, and it could not be deleted again: $($_.Exception.GetBaseException().Message)" }
         }
         Write-PSGPOActiveDirectoryError -Cmdlet $Cmdlet -ErrorObject $failure -TargetObject $Target.DistinguishedName
@@ -750,7 +750,7 @@ function Set-PSGPOActiveDirectoryPassword {
     $dn = $Target.DistinguishedName
     $account = $directory.FindAccount($dn)
     if (-not $OldPassword) {
-        if ($account -is [GPOToolsUser]) { Set-PSGPOAccountPassword -Identity $dn -NewPassword $NewPassword -Directory $directory -Confirm:$false -ErrorAction Stop; return }
+        if ($account -is [GPOToolsUser]) { Set-HMADAccountPassword -Identity $dn -NewPassword $NewPassword -Directory $directory -Confirm:$false -ErrorAction Stop; return }
         # HMAD resets the passwords of the users: the one of a computer goes the same way.
         $directory.AssertWritable()
         if ($directory -is [GPOToolsLdapDirectory]) { Write-PSGPOLdapAccountPassword -Directory $directory -Account $account -Password $NewPassword }
@@ -835,8 +835,8 @@ function Set-PSGPOActiveDirectoryMember {
     $known = @($Member | Where-Object { @($_.GetText('objectClass') | Where-Object { $_ -in 'user', 'group', 'computer', 'contact' }).Count } | ForEach-Object { $_.DistinguishedName })
     $others = @($Member | Where-Object { $_.DistinguishedName -notin $known } | ForEach-Object { $_.DistinguishedName })
     if ($known.Count) {
-        if ($Change -eq 'Add') { Add-PSGPOGroupMember -Identity $Group -Members $known -Directory $Directory -Confirm:$false -ErrorAction Stop }
-        else { Remove-PSGPOGroupMember -Identity $Group -Members $known -Directory $Directory -Confirm:$false -ErrorAction Stop }
+        if ($Change -eq 'Add') { Add-HMADGroupMember -Identity $Group -Members $known -Directory $Directory -Confirm:$false -ErrorAction Stop }
+        else { Remove-HMADGroupMember -Identity $Group -Members $known -Directory $Directory -Confirm:$false -ErrorAction Stop }
     }
     if (-not $others.Count) { return }
     # Those already there, or gone, left: a domain controller refuses them.
@@ -844,7 +844,7 @@ function Set-PSGPOActiveDirectoryMember {
     $others = @($others | Where-Object { ($_ -in $now) -eq ($Change -eq 'Remove') })
     if (-not $others.Count) { return }
     $parameters = @{ $Change = @{ member = $others } }
-    Set-PSGPOObject -Identity $Group -Directory $Directory @parameters -Confirm:$false -ErrorAction Stop
+    Set-HMADObject -Identity $Group -Directory $Directory @parameters -Confirm:$false -ErrorAction Stop
 }
 
 # The entries of the members of a group: those of its attribute member, and those whose primary

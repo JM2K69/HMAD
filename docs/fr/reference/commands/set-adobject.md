@@ -169,6 +169,6 @@ Protects what is directly in an organizational unit.
 
 ## Voir aussi
 
-- [Set-PSGPOObject](set-psgpoobject.md)
+- [Set-HMADObject](set-hmadobject.md)
 - [Get-ADObject](get-adobject.md)
 - [Toutes les commandes](../commands.md)

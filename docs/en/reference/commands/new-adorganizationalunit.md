@@ -190,6 +190,6 @@ Makes one at the root of the domain that can be deleted at once.
 
 ## Related
 
-- [New-PSGPOOrganizationalUnit](new-psgpoorganizationalunit.md)
+- [New-HMADOrganizationalUnit](new-hmadorganizationalunit.md)
 - [Remove-ADOrganizationalUnit](remove-adorganizationalunit.md)
 - [All the commands](../commands.md)

@@ -80,6 +80,6 @@ Deletes the site links of a site without asking.
 
 ## Voir aussi
 
-- [Remove-PSGPOReplicationSiteLink](remove-psgporeplicationsitelink.md)
+- [Remove-HMADReplicationSiteLink](remove-hmadreplicationsitelink.md)
 - [Get-ADReplicationSiteLink](get-adreplicationsitelink.md)
 - [Toutes les commandes](../commands.md)

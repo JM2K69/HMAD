@@ -95,7 +95,7 @@ function New-ADFineGrainedPasswordPolicy {
         https://jm2k69.github.io/HMAD/en/reference/commands/new-adfinegrainedpasswordpolicy/
 
     .LINK
-        New-PSGPOFineGrainedPasswordPolicy
+        New-HMADFineGrainedPasswordPolicy
 
     .LINK
         Add-ADFineGrainedPasswordPolicySubject

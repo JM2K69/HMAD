@@ -34,7 +34,7 @@ Function Get-GPPermission {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/get-gppermission/
     .LINK
-        Get-PSGPOPermission
+        Get-HMADPermission
     #>
     [CmdletBinding(DefaultParameterSetName = 'SourcebyGUID')]
     [Alias('Get-GPPermissions')]

@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# The passwords HMAD generates (PSGPOPassword.ps1, New-PSGPOPassword): random passwords and
+# The passwords HMAD generates (PSGPOPassword.ps1, New-HMADPassword): random passwords and
 # passphrases, the word lists written for HMAD, the names of the account left out, the password
 # policy of the domain and the PSO of an account (PSGPOTools.PasswordPolicy.tests.ps1 reads them).
 BeforeDiscovery {
@@ -30,7 +30,7 @@ InModuleScope -ModuleName HMAD {
         AfterEach { $null = Set-PSGPOLanguage -Language 'en-US' }
 
         It 'Generates passwords of random characters: 16, one of each class, none that looks alike, each another' {
-            $Passwords = @(New-PSGPOPassword -Count 200)
+            $Passwords = @(New-HMADPassword -Count 200)
             $Passwords.Count | Should -Be 200
             @($Passwords | Sort-Object -Unique -CaseSensitive).Count | Should -Be 200
             foreach ($Password in $Passwords) {
@@ -46,7 +46,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Draws every character it may give' {
             $Seen = @{}
-            foreach ($Character in (-join @(New-PSGPOPassword -Count 1000)).ToCharArray()) { $Seen["$Character"] = 1 + [int]$Seen["$Character"] }
+            foreach ($Character in (-join @(New-HMADPassword -Count 1000)).ToCharArray()) { $Seen["$Character"] = 1 + [int]$Seen["$Character"] }
             $Allowed = (-join $script:PSGPOPasswordCharacters.Values).ToCharArray() | Where-Object { -not $script:PSGPOAmbiguousCharacters.Contains($_) }
             @($Allowed | Where-Object { -not $Seen.ContainsKey("$_") }) | Should -BeNullOrEmpty
             @($Seen.Values | Where-Object { $_ -lt 120 }) | Should -BeNullOrEmpty -Because 'each one about 235 times in 16000 characters'
@@ -54,7 +54,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Generates a password of letters and digits only, of the length asked' {
-            foreach ($Password in @(New-PSGPOPassword -NoSymbol -Length 10 -Count 50)) {
+            foreach ($Password in @(New-HMADPassword -NoSymbol -Length 10 -Count 50)) {
                 $Password | Should -MatchExactly '^[A-Za-z0-9]{10}$'
             }
             { New-PSGPORandomPassword -Length 3 } | Should -Throw '*3 characters cannot hold one of each of its 4 classes*'
@@ -62,47 +62,47 @@ InModuleScope -ModuleName HMAD {
 
         It 'Follows the configuration of the domain: the kind, the length, the symbols, the characters that look alike' {
             Set-TestPasswordSetting @{ Length = 12; Symbols = $false; ExcludeAmbiguous = $false }
-            $Passwords = @(New-PSGPOPassword -Count 500)
+            $Passwords = @(New-HMADPassword -Count 500)
             @($Passwords | Where-Object { $_ -cnotmatch '^[A-Za-z0-9]{12}$' }) | Should -BeNullOrEmpty
             (-join $Passwords) | Should -MatchExactly '[O0Il1]' -Because 'the characters that look alike are drawn too'
             Set-TestPasswordSetting @{ Kind = 'Passphrase'; Words = 4 }
-            New-PSGPOPassword | Should -MatchExactly '^([A-Z][a-z]{3,7}-){3}[A-Z][a-z]{3,7}[2-9]$'
+            New-HMADPassword | Should -MatchExactly '^([A-Z][a-z]{3,7}-){3}[A-Z][a-z]{3,7}[2-9]$'
         }
 
         It 'Generates a passphrase of words of the language of the interface: capitalized, separated by dashes, a digit at the end' {
             $English = [System.IO.File]::ReadAllLines((Join-Path $WordFolder 'en-US.txt'))
             $French = [System.IO.File]::ReadAllLines((Join-Path $WordFolder 'fr-FR.txt'))
-            $Passphrase = New-PSGPOPassword -Kind Passphrase
+            $Passphrase = New-HMADPassword -Kind Passphrase
             $Passphrase | Should -MatchExactly '^([A-Z][a-z]{3,7}-){5}[A-Z][a-z]{3,7}[2-9]$'
             foreach ($Word in ($Passphrase -replace '\d$' -split '-')) { $English | Should -Contain $Word.ToLowerInvariant() }
             $null = Set-PSGPOLanguage -Language 'fr-FR'
-            foreach ($Word in ((New-PSGPOPassword -Kind Passphrase -WordCount 8) -replace '\d$' -split '-')) { $French | Should -Contain $Word.ToLowerInvariant() }
-            foreach ($Word in ((New-PSGPOPassword -Kind Passphrase -Language en-US) -replace '\d$' -split '-')) { $English | Should -Contain $Word.ToLowerInvariant() }
-            @(New-PSGPOPassword -Kind Passphrase -Count 50 | Sort-Object -Unique).Count | Should -Be 50
+            foreach ($Word in ((New-HMADPassword -Kind Passphrase -WordCount 8) -replace '\d$' -split '-')) { $French | Should -Contain $Word.ToLowerInvariant() }
+            foreach ($Word in ((New-HMADPassword -Kind Passphrase -Language en-US) -replace '\d$' -split '-')) { $English | Should -Contain $Word.ToLowerInvariant() }
+            @(New-HMADPassword -Kind Passphrase -Count 50 | Sort-Object -Unique).Count | Should -Be 50
         }
 
         It 'Has at least the minimum length of the password policy of the domain, and refuses a shorter one' {
             $Directory = [GPOToolsDirectory]::new('hardenbox.labo')
             (Get-PSGPOPasswordPolicyStore -Directory $Directory).DomainPolicy.MinPasswordLength = 20
-            (New-PSGPOPassword -Directory $Directory).Length | Should -Be 20
-            (New-PSGPOPassword -Directory $Directory -Length 24).Length | Should -Be 24
-            { New-PSGPOPassword -Directory $Directory -Length 12 } | Should -Throw "*password policy 'Default domain password policy' of hardenbox.labo asks 20 characters at least, not 12*"
+            (New-HMADPassword -Directory $Directory).Length | Should -Be 20
+            (New-HMADPassword -Directory $Directory -Length 24).Length | Should -Be 24
+            { New-HMADPassword -Directory $Directory -Length 12 } | Should -Throw "*password policy 'Default domain password policy' of hardenbox.labo asks 20 characters at least, not 12*"
             (Get-PSGPOPasswordPolicyStore -Directory $Directory).DomainPolicy.MinPasswordLength = 70
-            (New-PSGPOPassword -Directory $Directory -Kind Passphrase -WordCount 3).Length | Should -BeGreaterOrEqual 70 -Because 'a word more while it is shorter'
-            (New-PSGPOPassword).Length | Should -Be 16 -Because 'without a domain, the length of the configuration'
+            (New-HMADPassword -Directory $Directory -Kind Passphrase -WordCount 3).Length | Should -BeGreaterOrEqual 70 -Because 'a word more while it is shorter'
+            (New-HMADPassword).Length | Should -Be 16 -Because 'without a domain, the length of the configuration'
         }
 
         It 'Has at least the minimum length of the PSO of the account, and none of its names' {
-            $Directory = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'PasswordPolicy.sample.json')
-            (New-PSGPOPassword -Directory $Directory -Identity 'amartin').Length | Should -Be 20 -Because 'PSO - Tier 0 Admins, through its group'
-            (New-PSGPOPassword -Directory $Directory -Identity 'HARDENBOX\svc-backup').Length | Should -Be 24 -Because 'PSO - Backup account, applied to it'
-            (New-PSGPOPassword -Directory $Directory -Identity 'jdupont').Length | Should -Be 16 -Because 'the policy of the domain (7) is shorter than the configuration'
-            { New-PSGPOPassword -Directory $Directory -Identity 'bdurand' -Length 12 } | Should -Throw "*password policy 'PSO - Tier 1 Admins' of hardenbox.labo asks 16 characters at least, not 12*"
-            { New-PSGPOPassword -Identity 'amartin' } | Should -Throw '*give -Directory too*'
-            { New-PSGPOPassword -Directory $Directory -Identity 'nobody' } | Should -Throw "*No user or group named 'nobody'*"
+            $Directory = Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'PasswordPolicy.sample.json')
+            (New-HMADPassword -Directory $Directory -Identity 'amartin').Length | Should -Be 20 -Because 'PSO - Tier 0 Admins, through its group'
+            (New-HMADPassword -Directory $Directory -Identity 'HARDENBOX\svc-backup').Length | Should -Be 24 -Because 'PSO - Backup account, applied to it'
+            (New-HMADPassword -Directory $Directory -Identity 'jdupont').Length | Should -Be 16 -Because 'the policy of the domain (7) is shorter than the configuration'
+            { New-HMADPassword -Directory $Directory -Identity 'bdurand' -Length 12 } | Should -Throw "*password policy 'PSO - Tier 1 Admins' of hardenbox.labo asks 16 characters at least, not 12*"
+            { New-HMADPassword -Identity 'amartin' } | Should -Throw '*give -Directory too*'
+            { New-HMADPassword -Directory $Directory -Identity 'nobody' } | Should -Throw "*No user or group named 'nobody'*"
             $script:Names = $null
             Mock Get-PSGPOAccountNamePart { $script:Names = $AccountName; , [string[]]@() }
-            $null = New-PSGPOPassword -Directory $Directory -Identity 'svc-sql' -AccountName 'SQL Server'
+            $null = New-HMADPassword -Directory $Directory -Identity 'svc-sql' -AccountName 'SQL Server'
             $script:Names | Should -Be @('SQL Server', 'svc-sql', 'svc-sql') -Because 'the names given, then its account and its name'
         }
 
@@ -113,15 +113,15 @@ InModuleScope -ModuleName HMAD {
             Test-PSGPOPasswordNamePart -Text 'xyMart7!' -NamePart 'Martin' | Should -BeFalse
             $script:Draws = [System.Collections.Generic.Queue[string]]::new([string[]]@('Kp7#Martin2@xyzQ', 'Kp7#Wq2@xyzQrstU'))
             Mock New-PSGPORandomPassword { $script:Draws.Dequeue() }
-            New-PSGPOPassword -AccountName 'Alice Martin' | Should -Be 'Kp7#Wq2@xyzQrstU' -Because 'drawn again'
+            New-HMADPassword -AccountName 'Alice Martin' | Should -Be 'Kp7#Wq2@xyzQrstU' -Because 'drawn again'
             $script:Tries = 0
             Mock New-PSGPORandomPassword { $script:Tries++; 'Kp7#Martin2@xyzQ' }
-            { New-PSGPOPassword -AccountName 'Alice Martin' } | Should -Throw '*No password without the names of the account*'
+            { New-HMADPassword -AccountName 'Alice Martin' } | Should -Throw '*No password without the names of the account*'
             $script:Tries | Should -Be 100
         }
 
         It 'Gives the password as a SecureString' {
-            $Secure = New-PSGPOPassword -AsSecureString
+            $Secure = New-HMADPassword -AsSecureString
             $Secure | Should -BeOfType ([securestring])
             $Secure.IsReadOnly() | Should -BeTrue
             (ConvertFrom-SecureString -SecureString $Secure -AsPlainText).Length | Should -Be 16

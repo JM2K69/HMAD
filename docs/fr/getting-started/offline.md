@@ -84,10 +84,10 @@ Ensuite, pour que rien ne soit jamais cherché sur internet :
 | `PSGPOTOOLS_SKIP_UPDATE_CHECK=1` | la PowerShell Gallery n'est pas lue pour une version plus récente |
 
 Les fichiers ADMX viennent du magasin central du domaine, ou de `%windir%\PolicyDefinitions` ;
-sous Linux, du paquet de Microsoft copié avec le module : `Install-PSGPOAdmx -MsiPath` l'installe,
+sous Linux, du paquet de Microsoft copié avec le module : `Install-HMADAdmx -MsiPath` l'installe,
 vérifié comme un téléchargement ([Installation](installation.md#les-fichiers-admx)). La fenêtre qui
 [propose le magasin central](installation.md#central-store-proposed) télécharge ses fichiers : sans
-internet, créez plutôt le magasin avec `Install-PSGPOAdmx -CentralStore -MsiPath`.
+internet, créez plutôt le magasin avec `Install-HMADAdmx -CentralStore -MsiPath`.
 
 ## Le runtime est vérifié à chaque fois
 

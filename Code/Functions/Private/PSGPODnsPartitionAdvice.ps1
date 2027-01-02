@@ -1,5 +1,5 @@
 <#
-    The recommendation of Repair-PSGPODnsPartition when HMAD opens (Start-PSGPOMainWindow): the
+    The recommendation of Repair-HMADDnsPartition when HMAD opens (Start-PSGPOMainWindow): the
     partitions of the DNS of a domain made by Samba have no domain of reference, and a domain
     controller of Windows refuses new names there. HMAD writes nothing by itself: the window says it
     in a banner, with the command to run, to an account that may write the setting.
@@ -21,12 +21,12 @@ function Get-PSGPODnsPartitionAdvice {
         [hashtable]$DomainParameters = @{}
     )
 
-    $directory = Get-PSGPODirectory @DomainParameters -ErrorAction Stop
+    $directory = Get-HMADDirectory @DomainParameters -ErrorAction Stop
     if (@((Get-PSGPOUserSetting).DnsPartitionDeclined) -contains $directory.DomainName) { return }
     $missing = @($directory.ReadDnsPartitions() | Where-Object { -not $_.ReferenceDomain })
     # An account that may not write it has nothing to do about it.
     if (-not $missing.Count -or @($missing | Where-Object { -not $_.CanWrite }).Count) { return }
-    $command = 'Repair-PSGPODnsPartition'
+    $command = 'Repair-HMADDnsPartition'
     if ($DomainParameters.Server) { $command += " -Server $($DomainParameters.Server)" }
     if ($DomainParameters.UseSsl) { $command += ' -UseSsl' }
     if ($DomainParameters.Credential) { $command += ' -Credential (Get-Credential)' }

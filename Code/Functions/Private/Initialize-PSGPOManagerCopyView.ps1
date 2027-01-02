@@ -1,7 +1,7 @@
 <#
     Copy... (the context menu of a GPO or of a link to it), as Copy and Paste of GPMC: a new GPO
     of the domain with the settings, the status, the WMI filter and the comment of the GPO
-    (Copy-PSGPOContent, as Copy-PSGPO), not its links; the permissions of a new GPO, or those of
+    (Copy-PSGPOContent, as Copy-HMADGpo), not its links; the permissions of a new GPO, or those of
     the GPO (Preserve the existing permissions). Made in the background: the files of the GPO are
     read and written.
 

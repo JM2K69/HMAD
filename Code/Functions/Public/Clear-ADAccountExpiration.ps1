@@ -44,7 +44,7 @@ function Clear-ADAccountExpiration {
         https://jm2k69.github.io/HMAD/en/reference/commands/clear-adaccountexpiration/
 
     .LINK
-        Set-PSGPOObject
+        Set-HMADObject
 
     .LINK
         Set-ADAccountExpiration

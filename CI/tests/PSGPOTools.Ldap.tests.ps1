@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# Platform detection and reading of the directory over LDAP (Get-PSGPODirectory). The model is
+# Platform detection and reading of the directory over LDAP (Get-HMADDirectory). The model is
 # built from LDAP search entries without a server; the tests against a real domain controller
 # run only when PSGPOTOOLS_TEST_LDAP_SERVER names one (with a Kerberos ticket on Linux):
 #   PSGPOTOOLS_TEST_LDAP_SERVER=dc.hardenbox.labo pwsh -File CI/Invoke-Tests.ps1
@@ -333,7 +333,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Reads the domain from its PDC emulator, found by the domain controller the name of the domain reaches' {
-            $Read = Get-PSGPODirectory -WarningVariable Warnings 3>$null
+            $Read = Get-HMADDirectory -WarningVariable Warnings 3>$null
             $Read.Server | Should -Be 'dc1.hardenbox.labo'
             $Read.PdcEmulator | Should -Be 'dc1.hardenbox.labo'
             $Read.IsPdcEmulator() | Should -BeTrue
@@ -342,7 +342,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Warns when -Server is another domain controller, and reads from it' {
-            $Read = Get-PSGPODirectory -Server 'dc2.hardenbox.labo' -WarningVariable Warnings 3>$null
+            $Read = Get-HMADDirectory -Server 'dc2.hardenbox.labo' -WarningVariable Warnings 3>$null
             $Read.Server | Should -Be 'dc2.hardenbox.labo'
             $Read.PdcEmulator | Should -Be 'dc1.hardenbox.labo'
             $Read.IsPdcEmulator() | Should -BeFalse
@@ -351,14 +351,14 @@ InModuleScope -ModuleName HMAD {
 
         It 'Reads from the domain controller found when the PDC emulator cannot be reached' {
             $script:Down = 'dc1.hardenbox.labo'
-            $Read = Get-PSGPODirectory -WarningVariable Warnings 3>$null
+            $Read = Get-HMADDirectory -WarningVariable Warnings 3>$null
             $Read.Server | Should -Be 'dc2.hardenbox.labo'
             @($Warnings | Where-Object { "$_" -like 'The PDC emulator*' }) | Should -BeLike 'The PDC emulator of the domain, dc1.hardenbox.labo, cannot be read (*unavailable*): the domain is read from dc2.hardenbox.labo.'
         }
 
         It 'Reads a domain whose PDC emulator is not known from the domain controller found' {
             $Set.Domain.Attributes.Remove('fsmoroleowner')
-            $Read = Get-PSGPODirectory 3>$null
+            $Read = Get-HMADDirectory 3>$null
             $Read.Server | Should -Be 'dc2.hardenbox.labo'
             $Read.PdcEmulator | Should -BeNullOrEmpty
             $Read.IsPdcEmulator() | Should -BeTrue -Because 'nothing says another one is'
@@ -417,7 +417,7 @@ InModuleScope -ModuleName HMAD {
             @{ Case = 'a domain that could not be read'; Demo = $null; Error = 'LDAP connection failed'; Expected = 'Domain controller not reached' }
             @{ Case = 'no directory'; Demo = $null; Error = $null; Expected = 'No directory read' }
         ) {
-            $Directory = if ($null -ne $Demo) { Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json') }
+            $Directory = if ($null -ne $Demo) { Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json') }
             if ($Demo) { $Directory.IsDemonstration = $true }
             $Items = @(Get-PSGPOStatusBarItem -Platform $Workstation -Directory $Directory -DirectoryError $Error)
             $Items[3].Text | Should -Be $Expected
@@ -444,7 +444,7 @@ InModuleScope -ModuleName HMAD {
         BeforeEach {
             $script:Opened = $null
             Mock Start-PSGPOManagerWindow { $script:Opened = @{ Directory = $Directory; DirectoryError = $DirectoryError; StartView = $StartView } }
-            Mock Get-PSGPODirectory { New-TestLdapDirectory }
+            Mock Get-HMADDirectory { New-TestLdapDirectory }
             # The ADMX files as loaded: no window asking for them, no central store looked for.
             Mock Show-PSGPOAdmxWindow { $true }
             Mock Get-PSGPOAdmxStartSource { @{ Path = $null; UICulture = $null; CentralStore = @() } }
@@ -455,7 +455,7 @@ InModuleScope -ModuleName HMAD {
         It 'Reads the domain of the computer and opens on it' {
             Mock Get-PSGPOPlatform { [GPOToolsPlatform]@{ OperatingSystem = 'Linux'; DomainName = 'hardenbox.labo' } }
             Show-GPOManagerAvalonia
-            Should -Invoke Get-PSGPODirectory -Times 1 -Exactly -ParameterFilter { -not $Server -and -not $Credential -and -not $UseSsl }
+            Should -Invoke Get-HMADDirectory -Times 1 -Exactly -ParameterFilter { -not $Server -and -not $Credential -and -not $UseSsl }
             $script:Opened.Directory.DomainName | Should -Be 'hardenbox.labo'
             $script:Opened.StartView | Should -Be 'Management'
             $script:Opened.DirectoryError | Should -BeNullOrEmpty
@@ -465,7 +465,7 @@ InModuleScope -ModuleName HMAD {
         It 'Shows the sample directory as a demonstration when no domain is discovered' {
             Mock Get-PSGPOPlatform { [GPOToolsPlatform]@{ OperatingSystem = 'Windows' } }
             Show-GPOManagerAvalonia
-            Should -Invoke Get-PSGPODirectory -Times 0 -Exactly
+            Should -Invoke Get-HMADDirectory -Times 0 -Exactly
             $script:Opened.Directory.DomainName | Should -Be 'hardenbox.labo'
             $script:Opened.Directory.IsDemonstration | Should -BeTrue
             $script:Opened.DirectoryError | Should -BeNullOrEmpty
@@ -474,7 +474,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Opens without directory, and warns, when the sample directory cannot be read' {
             Mock Get-PSGPOPlatform { [GPOToolsPlatform]@{ OperatingSystem = 'Linux' } }
-            Mock Import-PSGPODirectory { throw 'file not found' }
+            Mock Import-HMADDirectory { throw 'file not found' }
             Show-GPOManagerAvalonia -WarningVariable Warnings 3>$null
             $Warnings | Should -BeLike '*demonstration directory cannot be read: file not found'
             $script:Opened.Directory | Should -BeNullOrEmpty
@@ -484,7 +484,7 @@ InModuleScope -ModuleName HMAD {
             Mock Get-PSGPOPlatform { [GPOToolsPlatform]@{ OperatingSystem = 'Windows' } }
             $Credential = [pscredential]::new('administrator', (ConvertTo-SecureString 'not-used' -AsPlainText -Force))
             Show-GPOManagerAvalonia -Server 'dc.hardenbox.labo' -Credential $Credential -UseSsl
-            Should -Invoke Get-PSGPODirectory -Times 1 -Exactly -ParameterFilter {
+            Should -Invoke Get-HMADDirectory -Times 1 -Exactly -ParameterFilter {
                 $Server -eq 'dc.hardenbox.labo' -and $Credential.UserName -eq 'administrator' -and $UseSsl
             }
             $script:Opened.Directory | Should -Not -BeNullOrEmpty
@@ -492,7 +492,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Opens with the reason, not the demonstration, when the domain cannot be read, and warns' {
             Mock Get-PSGPOPlatform { [GPOToolsPlatform]@{ OperatingSystem = 'Linux'; DomainName = 'hardenbox.labo' } }
-            Mock Get-PSGPODirectory { throw 'LDAP connection to dc.hardenbox.labo:389 failed: no ticket' }
+            Mock Get-HMADDirectory { throw 'LDAP connection to dc.hardenbox.labo:389 failed: no ticket' }
             Show-GPOManagerAvalonia -WarningVariable Warnings 3>$null
             $Warnings | Should -BeLike '*could not be read: LDAP connection to dc.hardenbox.labo:389 failed: no ticket'
             # Sample data next to a domain that exists would mislead.
@@ -505,7 +505,7 @@ InModuleScope -ModuleName HMAD {
             $Given = [GPOToolsDirectory]::new('offline.test')
             Show-GPOManagerAvalonia -Directory $Given
             Should -Invoke Get-PSGPOPlatform -Times 0 -Exactly
-            Should -Invoke Get-PSGPODirectory -Times 0 -Exactly
+            Should -Invoke Get-HMADDirectory -Times 0 -Exactly
             $script:Opened.Directory | Should -Be $Given
         }
 
@@ -770,9 +770,9 @@ InModuleScope -ModuleName HMAD {
         }
     }
 
-    Describe 'Get-PSGPODirectory against a domain controller' -Skip:(-not $LdapServer) {
+    Describe 'Get-HMADDirectory against a domain controller' -Skip:(-not $LdapServer) {
         BeforeAll {
-            $Directory = Get-PSGPODirectory -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
+            $Directory = Get-HMADDirectory -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
         }
 
         It 'Reads the domain of the domain controller' {
@@ -867,7 +867,7 @@ for value in sys.argv[2:]:
             $Account.Container | Should -BeFalse
             @($Account.Sids) | Should -Contain 'S-1-5-11'
             @($Account.Sids | Where-Object { $_ -match '-516$' }).Count | Should -Be 1 -Because 'the group Domain Controllers, from tokenGroups'
-            $Result = Get-PSGPOModeling -Directory $Directory -Computer $Dc -User 'Administrator'
+            $Result = Get-HMADModeling -Directory $Directory -Computer $Dc -User 'Administrator'
             $Result.ComputerSom | Should -Be "OU=Domain Controllers,$($Directory.Domain.DistinguishedName)"
             $Result.UserSom | Should -Be $Directory.Domain.DistinguishedName -Because 'CN=Users is not an OU'
             # Applied; Empty when its computer part has no settings, as Windows: a Samba domain just
@@ -877,7 +877,7 @@ for value in sys.argv[2:]:
             $Empty = Test-PSGPOModelingEmpty -Directory $Directory -Gpo $DcPolicy.Gpo -Scope Computer
             $DcPolicy.Reason | Should -Be $(if ($Empty) { 'Empty' } else { 'Applied' }) -Because "its version $($DcPolicy.Gpo.GetComputerVersion()), its extensions '$($DcPolicy.Gpo.MachineExtensionNames)'"
             @((Get-PSGPOModelingAccount -Directory $Directory -Name 'Administrator' -Kind User).Sids | Where-Object { $_ -match '-512$' }).Count | Should -Be 1 -Because 'Domain Admins'
-            { Get-PSGPOModeling -Directory $Directory -Computer 'Administrator' } | Should -Throw "*No computer named 'Administrator'*"
+            { Get-HMADModeling -Directory $Directory -Computer 'Administrator' } | Should -Throw "*No computer named 'Administrator'*"
         }
 
         It 'Names the account it is read with, and its rights' {
@@ -894,7 +894,7 @@ for value in sys.argv[2:]:
             $Server = $env:PSGPOTOOLS_TEST_LDAP_SERVER
             $Scripts = Join-Path $PSScriptRoot '..' '..' 'docs' 'assets' 'scripts' 'linux'
             $Module = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
-            $Directory = Get-PSGPODirectory -Server $Server
+            $Directory = Get-HMADDirectory -Server $Server
             $DomainDN = $Directory.Domain.DistinguishedName
             function Invoke-LabScript {
                 param([string]$Name, [string[]]$Argument)
@@ -907,7 +907,7 @@ for value in sys.argv[2:]:
         It 'Creates the OUs of the tiers, their groups and the accounts of the technicians, then keeps them' {
             $Run = Invoke-LabScript 'New-PSGPOTierLab.ps1'
             $Run.ExitCode | Should -Be 0 -Because $Run.Output
-            $Read = Get-PSGPODirectory -Server $Server
+            $Read = Get-HMADDirectory -Server $Server
             foreach ($Ou in 'OU=Servers,OU=Tier 1', 'OU=Groups,OU=Tier 1', 'OU=Workstations,OU=Tier 2', 'OU=Users,OU=Tier 2', 'OU=Groups,OU=Tier 2') {
                 $Read.FindSom("$Ou,$DomainDN") | Should -Not -BeNullOrEmpty -Because "$Ou was created"
             }
@@ -948,7 +948,7 @@ for value in sys.argv[2:]:
                     $Held = Invoke-LabScript 'Grant-PSGPOTierDelegation.ps1'
                     $Held.ExitCode | Should -Not -Be 0
                     $Held.Output | Should -Match 'there is no central store'
-                    @(Initialize-PSGPOWorkflow -Server $Server 3>$null | Where-Object { $_.Target -like '\\*' -and $_.Account -like 'GPO-Tier*' -and $_.State -eq 'Present' }) |
+                    @(Initialize-HMADWorkflow -Server $Server 3>$null | Where-Object { $_.Target -like '\\*' -and $_.Account -like 'GPO-Tier*' -and $_.State -eq 'Present' }) |
                         Should -BeNullOrEmpty -Because 'no creator creates folders in Policies yet'
                     $null = Invoke-PSGPOSmbClient -Server $Server -Share 'SYSVOL' -Command "mkdir `"$Store`""
                     $StoreCreated = $true
@@ -959,7 +959,7 @@ for value in sys.argv[2:]:
                 $Acl | Should -BeLike "*$LinkAce*"
                 $Acl | Should -BeLike "*(OA;CI;RPWP;f30e3bbf-9ff0-11d1-b603-0000f80367c1;;$Sid)*"
                 # The rights of the creation of GPOs, all there.
-                $Rights = @(Initialize-PSGPOWorkflow -Server $Server)
+                $Rights = @(Initialize-HMADWorkflow -Server $Server)
                 $Rights.Count | Should -BeGreaterThan 0
                 @($Rights | Where-Object State -NE 'Present') | Should -BeNullOrEmpty -Because 'the script gave every right of the creation of GPOs'
                 # Never Group Policy Creator Owners.
@@ -970,7 +970,7 @@ for value in sys.argv[2:]:
                 $Again.Output | Should -Not -Match 'now writes|Added' -Because 'what is there is kept'
 
                 # The posture of the domain: the delegation of the lab is what it expects.
-                $Posture = @(Test-PSGPOSecurityPosture -Server $Server)
+                $Posture = @(Test-HMADSecurityPosture -Server $Server)
                 @($Posture | Where-Object { $_.Severity -eq 'High' }) | Should -BeNullOrEmpty -Because ($Posture | Format-List | Out-String)
             } finally {
                 if ($StoreCreated) { $null = Invoke-PSGPOSmbClient -Server $Server -Share 'SYSVOL' -Command "rmdir `"$Store`"" }
@@ -987,7 +987,7 @@ for value in sys.argv[2:]:
         BeforeAll {
             $Server = $env:PSGPOTOOLS_TEST_LDAP_SERVER
             $Module = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
-            $Directory = Get-PSGPODirectory -Server $Server
+            $Directory = Get-HMADDirectory -Server $Server
             # The configuration of the domain kept as it is, its workflow on for the test, every
             # other setting kept; written back byte for byte at the end.
             $Original = $Directory.ReadConfigurationFile()
@@ -1009,7 +1009,7 @@ for value in sys.argv[2:]:
             # what the script outputs last, as JSON, and every line it wrote.
             function Invoke-AsTier1 {
                 param([string]$Script)
-                $Code = "Import-Module '$Module' 3>`$null; & (Get-Module HMAD) { `$d = Get-PSGPODirectory -Server '$Server' 3>`$null; $Script } | ConvertTo-Json -Compress -Depth 4"
+                $Code = "Import-Module '$Module' 3>`$null; & (Get-Module HMAD) { `$d = Get-HMADDirectory -Server '$Server' 3>`$null; $Script } | ConvertTo-Json -Compress -Depth 4"
                 $Saved = $env:KRB5CCNAME
                 try {
                     $env:KRB5CCNAME = $Tier1Cache
@@ -1025,9 +1025,9 @@ for value in sys.argv[2:]:
             $DomainSid = (Get-PSGPOAccountGroupSid -Connection (New-PSGPODirectoryConnection -Directory $Directory) -DomainDistinguishedName $Directory.Domain.DistinguishedName -Account $Directory.Account)[0] -replace '-\d+$'
         }
         AfterAll {
-            $Read = Get-PSGPODirectory -Server $Server
+            $Read = Get-HMADDirectory -Server $Server
             foreach ($Name in 'CI - Approval', 'CI - Approval changed') {
-                if ($Read.FindGpo($Name)) { Remove-PSGPO -Directory $Read -Name $Name -NoBackup -Confirm:$false 3>$null | Out-Null }
+                if ($Read.FindGpo($Name)) { Remove-HMADGpo -Directory $Read -Name $Name -NoBackup -Confirm:$false 3>$null | Out-Null }
             }
             if ($Original) { $Directory.WriteConfigurationFile($Original) } else { $Directory.WriteConfigurationFile($null) }
         }
@@ -1052,8 +1052,8 @@ try {
             $Pending.Owner | Should -Not -Be "$DomainSid-512" -Because 'its creator owns it'
 
             # The administrator approves it: Tier 0 owns it, the permissions the creator added are gone.
-            $Read = Get-PSGPODirectory -Server $Server
-            $Result = Approve-PSGPO -Directory $Read -Name 'CI - Approval' -CreatorRights ReadOnly -ApplyTo 'Authenticated Users' -BackupPath (Join-Path $TestDrive 'backups') -Confirm:$false 3>$null
+            $Read = Get-HMADDirectory -Server $Server
+            $Result = Approve-HMADGpo -Directory $Read -Name 'CI - Approval' -CreatorRights ReadOnly -ApplyTo 'Authenticated Users' -BackupPath (Join-Path $TestDrive 'backups') -Confirm:$false 3>$null
             $Result.Problem | Should -BeNullOrEmpty
             @($Result.RemovedPermissions | Where-Object { $_ -match "$DomainSid-513" }).Count | Should -BeGreaterThan 0 -Because 'the approver is told'
             $Approved = Get-GpoDescriptor $Created.Result.Dn
@@ -1079,7 +1079,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
         It 'Does not approve a GPO its creator changed after the review' {
             $Created = Invoke-AsTier1 "`$gpo = `$d.NewGpo('CI - Approval changed'); [pscustomobject]@{ State = `$gpo.ApprovalState }"
             $Created.Result.State | Should -Be 'Pending' -Because $Created.Output
-            $Read = Get-PSGPODirectory -Server $Server
+            $Read = Get-HMADDirectory -Server $Server
             $Gpo = $Read.FindGpo('CI - Approval changed')
             $Stamp = Get-PSGPOReviewStamp -Directory $Read -Gpo $Gpo
 
@@ -1088,7 +1088,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
 
             { Invoke-PSGPOApproval -Directory $Read -Gpo $Gpo -CreatorRights ReadOnly -ApplyTo (Resolve-PSGPOApplyTo -Directory $Read -Name 'Authenticated Users') -BackupPath (Join-Path $TestDrive 'backups') -ReviewStamp $Stamp } |
                 Should -Throw -ExpectedMessage '*changed since it was reviewed*'
-            (Get-PSGPODirectory -Server $Server).FindGpo('CI - Approval changed').ApprovalState | Should -Be 'Pending'
+            (Get-HMADDirectory -Server $Server).FindGpo('CI - Approval changed').ApprovalState | Should -Be 'Pending'
         }
     }
 
@@ -1096,7 +1096,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
         BeforeAll {
             $Server = $env:PSGPOTOOLS_TEST_LDAP_SERVER
             $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-            $Directory = Get-PSGPODirectory -Server $Server
+            $Directory = Get-HMADDirectory -Server $Server
             $OuName = "PSGPOTools test $Stamp"
             $OuDN = "OU=$OuName,$($Directory.Domain.DistinguishedName)"
             $GpoName = "PSGPOTools test GPO $Stamp"
@@ -1108,7 +1108,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $FromStarterName = "PSGPOTools test GPO from starter $Stamp"
             # An OU of the test, then the directory read again to have it.
             $null = Invoke-PSGPOSambaTool -ArgumentList 'ou', 'add', $OuDN, '-H', "ldap://$Server", '--use-kerberos=required'
-            $Directory = Get-PSGPODirectory -Server $Server
+            $Directory = Get-HMADDirectory -Server $Server
             $Ou = $Directory.FindSom($OuDN)
             # The changes of the tests go to an audit log of the test, not to that of the account.
             $script:AuditLog = Join-Path $TestDrive 'audit'
@@ -1118,7 +1118,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
         AfterAll {
             # Everything the tests created, whatever failed.
             foreach ($Name in $GpoName, $SecondName, $TerminalName, $ImportName, $RulesName, $CopyName, $FromStarterName) {
-                $Gpo = (Get-PSGPODirectory -Server $Server).FindGpo($Name)
+                $Gpo = (Get-HMADDirectory -Server $Server).FindGpo($Name)
                 if (-not $Gpo) { continue }
                 $Id = '{' + $Gpo.Id.ToString().ToUpperInvariant() + '}'
                 try { $null = Invoke-PSGPOSambaTool -ArgumentList 'gpo', 'dellink', $OuDN, $Id, '-H', "ldap://$Server", '--use-kerberos=required' } catch { }
@@ -1127,7 +1127,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             try { $null = Invoke-PSGPOSambaTool -ArgumentList 'ou', 'delete', $OuDN, '-H', "ldap://$Server", '--use-kerberos=required', '--force-subtree-delete' } catch { Write-Warning $_ }
         }
 
-        It 'Copies ADMX files into Policies of SYSVOL, as Install-PSGPOAdmx -CentralStore does' {
+        It 'Copies ADMX files into Policies of SYSVOL, as Install-HMADAdmx -CentralStore does' {
             # A folder of the test beside the central store, not the central store of the domain.
             $Folder = "PSGPOTools test admx $Stamp"
             $Source = Join-Path $TestDrive 'admx'
@@ -1171,7 +1171,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $Gpo.Id | Should -Not -Be ([guid]::Empty)
             $Gpo.FileSysPath | Should -BeLike "*\Policies\{$($Gpo.Id.ToString())}"
 
-            $Read = Get-PSGPODirectory -Server $Server
+            $Read = Get-HMADDirectory -Server $Server
             $Again = $Read.FindGpo($GpoName)
             $Again.Id | Should -Be $Gpo.Id
             $Again.Version | Should -Be 0
@@ -1184,7 +1184,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $Directory.WriteGpoComment($Gpo, "Comment of the test $Stamp`nsecond line")
             $Bytes = Read-PSGPOSysvolFile -Directory $Directory -Gpo $Gpo -Path 'GPO.cmt'
             $Bytes[0..1] | Should -Be @(0xFF, 0xFE) -Because 'UTF-16 with its mark, as GPMC writes it'
-            $Read = Get-PSGPODirectory -Server $Server
+            $Read = Get-HMADDirectory -Server $Server
             $Again = $Read.FindGpo($GpoName)
             $Read.ReadGpoComment($Again) | Should -Be "Comment of the test $Stamp`r`nsecond line"
             $Again.Version | Should -Be $Version -Because 'the comment is not a setting the computers apply'
@@ -1197,7 +1197,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             # Linked as the administrators of the forest do, with their tools.
             $null = Invoke-PSGPOSambaTool -ArgumentList 'gpo', 'setlink', $Site, $Id, '-H', "ldap://$Server", '--use-kerberos=required'
             try {
-                $Read = Get-PSGPODirectory -Server $Server
+                $Read = Get-HMADDirectory -Server $Server
                 $Default = $Read.FindSite('Default-First-Site-Name')
                 $Default | Should -Not -BeNullOrEmpty -Because "the sites: $(@($Read.Sites.Name) -join ', ')"
                 $Default.DistinguishedName | Should -Be $Site
@@ -1205,7 +1205,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
                 @($Default.Links | Where-Object { [object]::ReferenceEquals($_.Gpo, $Again) }).Count | Should -Be 1
                 @($Read.GetSiteLinksOf($Again).Som.Name) | Should -Be @('Default-First-Site-Name')
                 { $Read.RemoveLink($Default, $Default.Links[0]) } | Should -Throw '*read, not changed*'
-                @(Find-PSGPO -Directory $Read -LinkedTo 'Default-First-Site-Name').DisplayName | Should -Contain $GpoName
+                @(Find-HMADGpo -Directory $Read -LinkedTo 'Default-First-Site-Name').DisplayName | Should -Contain $GpoName
             } finally {
                 try { $null = Invoke-PSGPOSambaTool -ArgumentList 'gpo', 'dellink', $Site, $Id, '-H', "ldap://$Server", '--use-kerberos=required' } catch { Write-Warning $_ }
             }
@@ -1217,21 +1217,21 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $Computers = Resolve-PSGPOApplyTo -Directory $Directory -Name 'Domain Computers'
             $Location = Get-PSGPOSysvolLocation -Directory $Directory -Gpo $Gpo
 
-            (Set-PSGPOPermission -Name $GpoName -Directory $Directory -Account 'Domain Users' -Permission GpoEdit -Confirm:$false).Permission | Should -Be 'GpoEdit'
-            (Get-PSGPOPermission -Name $GpoName -Server $Server | Where-Object Sid -EQ $Users.Sid).Permission | Should -Be 'GpoEdit' -Because 'the domain stored it'
+            (Set-HMADPermission -Name $GpoName -Directory $Directory -Account 'Domain Users' -Permission GpoEdit -Confirm:$false).Permission | Should -Be 'GpoEdit'
+            (Get-HMADPermission -Name $GpoName -Server $Server | Where-Object Sid -EQ $Users.Sid).Permission | Should -Be 'GpoEdit' -Because 'the domain stored it'
             $Folder = Get-PSGPOSysvolItemAcl -Directory $Directory -Share $Location.Share -Path $Location.Path
             @($Folder.Dacl | Where-Object Sid -EQ $Users.Sid).Count | Should -Be 1 -Because 'the SYSVOL folder takes the ACL of the GPO'
 
-            Set-PSGPOPermission -Name $GpoName -Directory $Directory -Account 'Domain Computers' -SecurityFiltering Add -Confirm:$false | Out-Null
-            Set-PSGPOPermission -Name $GpoName -Directory $Directory -Account 'Authenticated Users' -SecurityFiltering Remove -Confirm:$false | Out-Null
-            $Read = (Get-PSGPODirectory -Server $Server).FindGpo($GpoName)
+            Set-HMADPermission -Name $GpoName -Directory $Directory -Account 'Domain Computers' -SecurityFiltering Add -Confirm:$false | Out-Null
+            Set-HMADPermission -Name $GpoName -Directory $Directory -Account 'Authenticated Users' -SecurityFiltering Remove -Confirm:$false | Out-Null
+            $Read = (Get-HMADDirectory -Server $Server).FindGpo($GpoName)
             $Read.SecurityFiltering | Should -Be @($Computers.Name)
 
             # As it was: only Authenticated Users applies it, Domain Users has no permission.
-            Set-PSGPOPermission -Name $GpoName -Directory $Directory -Account 'Authenticated Users' -SecurityFiltering Add -Confirm:$false | Out-Null
-            Set-PSGPOPermission -Name $GpoName -Directory $Directory -Account 'Domain Computers' -Permission None -Confirm:$false | Out-Null
-            Set-PSGPOPermission -Name $GpoName -Directory $Directory -Account 'Domain Users' -Permission None -Confirm:$false | Out-Null
-            $Rows = @(Get-PSGPOPermission -Name $GpoName -Server $Server)
+            Set-HMADPermission -Name $GpoName -Directory $Directory -Account 'Authenticated Users' -SecurityFiltering Add -Confirm:$false | Out-Null
+            Set-HMADPermission -Name $GpoName -Directory $Directory -Account 'Domain Computers' -Permission None -Confirm:$false | Out-Null
+            Set-HMADPermission -Name $GpoName -Directory $Directory -Account 'Domain Users' -Permission None -Confirm:$false | Out-Null
+            $Rows = @(Get-HMADPermission -Name $GpoName -Server $Server)
             $Rows.Sid | Should -Not -Contain $Users.Sid
             ($Rows | Where-Object Sid -EQ 'S-1-5-11').Permission | Should -Be 'GpoApply'
             $Folder = Get-PSGPOSysvolItemAcl -Directory $Directory -Share $Location.Share -Path $Location.Path
@@ -1253,9 +1253,9 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $Users = Resolve-PSGPOApplyTo -Directory $Directory -Name 'Domain Users'
 
             # Its own GPO: the tests that follow write to a GPO without settings.
-            $Result = Import-PSGPO -Path $Root -TargetName $ImportName -CreateIfNeeded -MigrationTable $Table -Directory $Directory -NoBackup -Confirm:$false
+            $Result = Import-HMADGpo -Path $Root -TargetName $ImportName -CreateIfNeeded -MigrationTable $Table -Directory $Directory -NoBackup -Confirm:$false
             $Result.Source.Kind | Should -Be 'GPMC'
-            $Read = (Get-PSGPODirectory -Server $Server).FindGpo($ImportName)
+            $Read = (Get-HMADDirectory -Server $Server).FindGpo($ImportName)
             $Template = [System.Text.Encoding]::Unicode.GetString($Directory.ReadSecurityTemplate($Read))
             $Template | Should -BeLike "*SeBatchLogonRight = ``*$($Users.Sid),``*S-1-5-32-551*" -Because 'APPLY_TEST of the other domain is Domain Users of this one'
             $Read.MachineExtensionNames | Should -BeLike '*827D319E-6EAC-11D2-A4EA-00C04F79F83A*' -Because 'the computers apply the security settings it has now'
@@ -1271,7 +1271,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $SecondLink = $Directory.NewLink($Ou, $Second)
             $SecondLink.Order | Should -Be 2 -Because 'a new link has the lowest precedence'
 
-            $ReadOu = (Get-PSGPODirectory -Server $Server).FindSom($OuDN)
+            $ReadOu = (Get-HMADDirectory -Server $Server).FindSom($OuDN)
             @($ReadOu.Links.Gpo.DisplayName) | Should -Be @($GpoName, $SecondName)
             @($ReadOu.Links.Enabled) | Should -Be @($true, $true)
         }
@@ -1279,7 +1279,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
         It 'Refuses to link the same GPO twice, and changes nothing' {
             $Gpo = $Directory.FindGpo($GpoName)
             { $Directory.NewLink($Ou, $Gpo) } | Should -Throw -ExpectedMessage '*already linked*'
-            (Get-PSGPODirectory -Server $Server).FindSom($OuDN).Links.Count | Should -Be 2
+            (Get-HMADDirectory -Server $Server).FindSom($OuDN).Links.Count | Should -Be 2
         }
 
         It 'Enforces, disables and moves a link, and blocks the inheritance of the OU, as the domain reads them back' {
@@ -1288,7 +1288,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $Directory.MoveLink($Ou, $Second, 1)
             $Directory.SetBlockInheritance($Ou, $true)
 
-            $ReadOu = (Get-PSGPODirectory -Server $Server).FindSom($OuDN)
+            $ReadOu = (Get-HMADDirectory -Server $Server).FindSom($OuDN)
             @($ReadOu.Links | Sort-Object Order | ForEach-Object { $_.Gpo.DisplayName }) | Should -Be @($SecondName, $GpoName)
             $ReadSecond = $ReadOu.Links | Where-Object { $_.Gpo.DisplayName -eq $SecondName }
             $ReadSecond.Enabled | Should -BeFalse
@@ -1299,7 +1299,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $Directory.SetLink($Ou, $Second, $true, $false)
             $Directory.MoveLink($Ou, $Second, 2)
             $Directory.SetBlockInheritance($Ou, $false)
-            $ReadOu = (Get-PSGPODirectory -Server $Server).FindSom($OuDN)
+            $ReadOu = (Get-HMADDirectory -Server $Server).FindSom($OuDN)
             @($ReadOu.Links | Sort-Object Order | ForEach-Object { $_.Gpo.DisplayName }) | Should -Be @($GpoName, $SecondName)
             @($ReadOu.Links.Enabled) | Should -Be @($true, $true)
             $ReadOu.BlockInheritance | Should -BeFalse
@@ -1311,7 +1311,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $Filter = $Directory.NewWmiFilter($FilterName, 'Test of PSGPOTools', @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = "SELECT * FROM Win32_OperatingSystem WHERE Caption LIKE '%;%'" }))
             try {
                 $Directory.SetWmiFilter($Gpo, $Filter)
-                $Read = Get-PSGPODirectory -Server $Server
+                $Read = Get-HMADDirectory -Server $Server
                 $ReadFilter = $Read.FindWmiFilter($FilterName)
                 $ReadFilter.Id | Should -Be $Filter.Id
                 $ReadFilter.Description | Should -Be 'Test of PSGPOTools'
@@ -1322,7 +1322,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
                 $Directory.EditWmiFilter($Filter, "$FilterName (changed)", '', @(
                         [pscustomobject]@{ Namespace = 'root\CIMv2'; Query = 'SELECT * FROM Win32_OperatingSystem WHERE ProductType = 1' }
                         [pscustomobject]@{ Namespace = 'root\StandardCimv2'; Query = 'SELECT * FROM MSFT_NetAdapter' }))
-                $Read = Get-PSGPODirectory -Server $Server
+                $Read = Get-HMADDirectory -Server $Server
                 $ReadFilter = $Read.FindWmiFilter("$FilterName (changed)")
                 $ReadFilter.Id | Should -Be $Filter.Id
                 $ReadFilter.Description | Should -BeNullOrEmpty
@@ -1334,12 +1334,12 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
 
                 { $Directory.RemoveWmiFilter($Filter) } | Should -Throw -ExpectedMessage '*is used by*'
                 $Directory.SetWmiFilter($Gpo, $null)
-                (Get-PSGPODirectory -Server $Server).FindGpo($GpoName).WmiFilterId | Should -BeNullOrEmpty
+                (Get-HMADDirectory -Server $Server).FindGpo($GpoName).WmiFilterId | Should -BeNullOrEmpty
             } finally {
                 if ($Gpo.WmiFilterId) { $Directory.SetWmiFilter($Gpo, $null) }
                 $Directory.RemoveWmiFilter($Filter)
             }
-            (Get-PSGPODirectory -Server $Server).FindWmiFilter($FilterName) | Should -BeNullOrEmpty
+            (Get-HMADDirectory -Server $Server).FindWmiFilter($FilterName) | Should -BeNullOrEmpty
         }
 
         It 'Exports a WMI filter of the domain to a .mof file, with its author and dates, and imports it again' {
@@ -1347,20 +1347,20 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $Filter = $Directory.NewWmiFilter($FilterName, 'Test "MOF" of PSGPOTools', @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = "SELECT * FROM Win32_OperatingSystem WHERE Caption LIKE '%\%'" }))
             $Folder = Join-Path $TestDrive "mof-$Stamp"
             try {
-                $Read = Get-PSGPODirectory -Server $Server
+                $Read = Get-HMADDirectory -Server $Server
                 $ReadFilter = $Read.FindWmiFilter($FilterName)
                 $ReadFilter.Author | Should -Be $Directory.Account
                 $ReadFilter.CreationDate | Should -Be $Filter.CreationDate
-                $File = Export-PSGPOWmiFilter -Directory $Read -Name $FilterName -Path $Folder
+                $File = Export-HMADWmiFilter -Directory $Read -Name $FilterName -Path $Folder
                 $Mof = ConvertFrom-PSGPOWmiFilterMof -Bytes ([System.IO.File]::ReadAllBytes($File.FullName))
                 $Mof.Domain | Should -Be $Directory.DomainName
                 $Mof.Id | Should -Be $Filter.Id
                 $Mof.CreationDate | Should -Be $Filter.CreationDate
                 $Mof.Description | Should -Be 'Test "MOF" of PSGPOTools'
 
-                $Imported = Import-PSGPOWmiFilter -Directory $Directory -Path $File.FullName -Name "$FilterName (imported)"
+                $Imported = Import-HMADWmiFilter -Directory $Directory -Path $File.FullName -Name "$FilterName (imported)"
                 $Imported.Id | Should -Not -Be $Filter.Id
-                $Again = (Get-PSGPODirectory -Server $Server).FindWmiFilter("$FilterName (imported)")
+                $Again = (Get-HMADDirectory -Server $Server).FindWmiFilter("$FilterName (imported)")
                 $Again.GetQueryText() | Should -Be $Filter.GetQueryText()
                 $Again.Description | Should -Be 'Test "MOF" of PSGPOTools'
             } finally {
@@ -1375,31 +1375,31 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $FilterName = "PSGPOTools test WMI delegation $Stamp"
             $Users = Resolve-PSGPOApplyTo -Directory $Directory -Name 'Domain Users'
             $Filter = $Directory.NewWmiFilter($FilterName, '', @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = 'SELECT * FROM Win32_Battery' }))
-            $Level = { param($Name) @(Get-PSGPOWmiFilterPermission -Server $Server -Name $(if ($Name) { $Name }) | Where-Object Sid -EQ $Users.Sid | ForEach-Object { "$($_.Permission)$(if ($_.Inherited) { ' inherited' })" }) -join ',' }
+            $Level = { param($Name) @(Get-HMADWmiFilterPermission -Server $Server -Name $(if ($Name) { $Name }) | Where-Object Sid -EQ $Users.Sid | ForEach-Object { "$($_.Permission)$(if ($_.Inherited) { ' inherited' })" }) -join ',' }
             try {
-                @(Get-PSGPOWmiFilterPermission -Directory $Directory | Where-Object Permission -EQ 'WmiFullControl').Count | Should -BeGreaterThan 0 -Because 'the administrators of the domain create and change every filter'
-                $null = Set-PSGPOWmiFilterPermission -Directory $Directory -Account $Users.Sid -Permission WmiCreate -Confirm:$false
+                @(Get-HMADWmiFilterPermission -Directory $Directory | Where-Object Permission -EQ 'WmiFullControl').Count | Should -BeGreaterThan 0 -Because 'the administrators of the domain create and change every filter'
+                $null = Set-HMADWmiFilterPermission -Directory $Directory -Account $Users.Sid -Permission WmiCreate -Confirm:$false
                 & $Level | Should -Be 'WmiCreate'
                 & $Level $FilterName | Should -BeNullOrEmpty
-                $null = Set-PSGPOWmiFilterPermission -Directory $Directory -Account $Users.Sid -Permission WmiFullControl -Confirm:$false
+                $null = Set-HMADWmiFilterPermission -Directory $Directory -Account $Users.Sid -Permission WmiFullControl -Confirm:$false
                 & $Level | Should -Be 'WmiFullControl'
                 & $Level $FilterName | Should -Be 'WmiFullControl inherited' -Because 'the domain gives the filters what the container gives them'
-                $null = Set-PSGPOWmiFilterPermission -Directory $Directory -Account $Users.Sid -Permission None -Confirm:$false
+                $null = Set-HMADWmiFilterPermission -Directory $Directory -Account $Users.Sid -Permission None -Confirm:$false
                 & $Level | Should -BeNullOrEmpty
                 & $Level $FilterName | Should -BeNullOrEmpty
 
-                $null = Set-PSGPOWmiFilterPermission -Directory $Directory -Name $FilterName -Account $Users.Sid -Permission WmiEdit -Confirm:$false
+                $null = Set-HMADWmiFilterPermission -Directory $Directory -Name $FilterName -Account $Users.Sid -Permission WmiEdit -Confirm:$false
                 & $Level $FilterName | Should -Be 'WmiEdit'
-                $null = Set-PSGPOWmiFilterPermission -Directory $Directory -Name $FilterName -Account $Users.Sid -Permission None -Confirm:$false
+                $null = Set-HMADWmiFilterPermission -Directory $Directory -Name $FilterName -Account $Users.Sid -Permission None -Confirm:$false
                 & $Level $FilterName | Should -BeNullOrEmpty
             } finally {
-                $null = Set-PSGPOWmiFilterPermission -Directory $Directory -Account $Users.Sid -Permission None -Confirm:$false -ErrorAction SilentlyContinue
+                $null = Set-HMADWmiFilterPermission -Directory $Directory -Account $Users.Sid -Permission None -Confirm:$false -ErrorAction SilentlyContinue
                 $Directory.RemoveWmiFilter($Filter)
             }
         }
 
         It 'Writes the changes the domain accepted to the audit log' {
-            $Entries = @(Get-PSGPOAuditLog -Path $script:AuditLog -Domain $Directory.DomainName)
+            $Entries = @(Get-HMADAuditLog -Path $script:AuditLog -Domain $Directory.DomainName)
             @($Entries.Action) | Should -Contain 'NewGpo'
             @($Entries.Action) | Should -Contain 'NewLink'
             @($Entries.Action) | Should -Contain 'SetLink'
@@ -1410,9 +1410,9 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
         }
 
         It 'Reads the domain again in place, as Refresh does' {
-            $Console = Get-PSGPODirectory -Server $Server
+            $Console = Get-HMADDirectory -Server $Server
             $Held = $Console
-            $Other = Get-PSGPODirectory -Server $Server
+            $Other = Get-HMADDirectory -Server $Server
             $Other.SetBlockInheritance($Other.FindSom($OuDN), $true)
             try {
                 Update-PSGPODirectoryFromDomain -Directory $Console
@@ -1424,7 +1424,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
         }
 
         It 'Keeps the change another console made to the links meanwhile' {
-            $Other = Get-PSGPODirectory -Server $Server
+            $Other = Get-HMADDirectory -Server $Server
             $OtherOu = $Other.FindSom($OuDN)
             $Second = $Ou.Links | Where-Object { $_.Gpo.DisplayName -eq $SecondName }
             $Directory.SetLink($Ou, $Second, $true, $true)
@@ -1432,7 +1432,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $OtherSecond = $OtherOu.Links | Where-Object { $_.Gpo.DisplayName -eq $SecondName }
             $Other.MoveLink($OtherOu, $OtherSecond, 1)
             $OtherSecond.Enforced | Should -BeTrue -Because 'the enforced link the first console set is kept'
-            $ReadOu = (Get-PSGPODirectory -Server $Server).FindSom($OuDN)
+            $ReadOu = (Get-HMADDirectory -Server $Server).FindSom($OuDN)
             ($ReadOu.Links | Where-Object { $_.Gpo.DisplayName -eq $SecondName }).Enforced | Should -BeTrue
             ($ReadOu.Links | Where-Object { $_.Gpo.DisplayName -eq $SecondName }).Order | Should -Be 1
             $Other.SetLink($OtherOu, $OtherSecond, $true, $false)
@@ -1443,25 +1443,25 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
         }
 
         It 'Writes the settings of a rule set in a new GPO, which the domain reads back, and audits it' {
-            $Set = Get-PSGPOPolicyRuleSet -Path (Join-Path $PSScriptRoot 'Fixtures' 'PolicyRules' 'gpo2policyrules.PolicyRules')
-            $Result = Import-PSGPOPolicyRuleSet -Directory $Directory -RuleSet $Set -TargetName $RulesName -PolicyName 'HMAD Test - Computer' -CreateIfNeeded -NoBackup -Confirm:$false 3>$null
+            $Set = Get-HMADPolicyRuleSet -Path (Join-Path $PSScriptRoot 'Fixtures' 'PolicyRules' 'gpo2policyrules.PolicyRules')
+            $Result = Import-HMADPolicyRuleSet -Directory $Directory -RuleSet $Set -TargetName $RulesName -PolicyName 'HMAD Test - Computer' -CreateIfNeeded -NoBackup -Confirm:$false 3>$null
             $Result.Registry | Should -Be 16
             $Result.SecurityTemplate | Should -Be 14
             $Result.Audit | Should -Be 4
 
             # Read again from the domain: every setting of the set, but the one it has no data of.
-            $Read = Get-PSGPODirectory -Server $Server
-            $Again = Get-PSGPOPolicyRuleSet -Directory $Read -Name $RulesName -SetName 'Domain'
+            $Read = Get-HMADDirectory -Server $Server
+            $Again = Get-HMADPolicyRuleSet -Directory $Read -Name $RulesName -SetName 'Domain'
             $Imported = [GPOToolsPolicyRuleSet]::new('Set')
             foreach ($Rule in $Set.Rules) { if ($Rule.PolicyName -eq 'HMAD Test - Computer') { $Imported.Rules.Add($Rule) } }
-            $Rows = @(Compare-PSGPOPolicyRuleSet -RuleSet $Imported, $Again -DifferenceOnly)
+            $Rows = @(Compare-HMADPolicyRuleSet -RuleSet $Imported, $Again -DifferenceOnly)
             @($Rows | ForEach-Object Setting) | Should -Be @('BigEndian')
             $Gpo = $Read.FindGpo($RulesName)
             $Gpo.MachineExtensionNames.Contains('[{F3CCC681-B74C-4060-9F26-CD84525DCA2A}{0F3F3735-573D-9804-99E4-AB2A69BA5FD4}]') | Should -BeTrue -Because $Gpo.MachineExtensionNames
             $Gpo.GetComputerVersion() | Should -BeGreaterThan 0
             $Gpo.GetUserVersion() | Should -BeGreaterThan 0
             # Read as the audit log reads itself: with a central log (Audit.Path), each tier has a folder.
-            @(Get-PSGPOAuditLog -Path $script:AuditLog -Domain $Directory.DomainName | Where-Object Action -EQ 'ImportPolicyRuleSet').Count | Should -Be 1
+            @(Get-HMADAuditLog -Path $script:AuditLog -Domain $Directory.DomainName | Where-Object Action -EQ 'ImportPolicyRuleSet').Count | Should -Be 1
         }
 
         It 'Copies a GPO to a new GPO, its files, extensions, comment and permissions with it, as Copy and Paste of GPMC' {
@@ -1469,11 +1469,11 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $Directory.WriteGpoComment($Source, "Copied by the test $Stamp")
             $Users = Resolve-PSGPOApplyTo -Directory $Directory -Name 'Domain Users'
             $Directory.SetGpoPermission($Source, $Users.Sid, 'GpoRead')
-            $Copy = Copy-PSGPO -Directory $Directory -Name $RulesName -TargetName $CopyName -CopyAcl -Confirm:$false -ErrorVariable CopyErrors 3>$null
+            $Copy = Copy-HMADGpo -Directory $Directory -Name $RulesName -TargetName $CopyName -CopyAcl -Confirm:$false -ErrorVariable CopyErrors 3>$null
             @($CopyErrors) | Should -BeNullOrEmpty -Because "the copy writes everything: $(@($CopyErrors) -join ' | ')"
 
             # Read again from the domain: the same files, but GPT.INI (its own version).
-            $Read = Get-PSGPODirectory -Server $Server
+            $Read = Get-HMADDirectory -Server $Server
             $From = $Read.FindGpo($RulesName)
             $Again = $Read.FindGpo($CopyName)
             $Again.Id | Should -Be $Copy.Id
@@ -1498,10 +1498,10 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $Root = "$($Directory.DomainName)\StarterGPOs"
             # The folder of the Starter GPOs: deleted at the end when the test created it.
             $HadFolder = $null -ne (Read-PSGPOSysvolTree -Directory $Directory -Share 'SYSVOL' -Path $Root -AllowMissing)
-            $Starter = New-PSGPOStarterGpo -Directory $Directory -Name $StarterName -Description "Starter of the test`nsecond line" -FromGpo $RulesName -Confirm:$false
+            $Starter = New-HMADStarterGpo -Directory $Directory -Name $StarterName -Description "Starter of the test`nsecond line" -FromGpo $RulesName -Confirm:$false
             try {
-                $Read = Get-PSGPODirectory -Server $Server
-                $Again = @(Get-PSGPOStarterGpo -Directory $Read -Name $StarterName)
+                $Read = Get-HMADDirectory -Server $Server
+                $Again = @(Get-HMADStarterGpo -Directory $Read -Name $StarterName)
                 $Again.Count | Should -Be 1
                 $Again[0].Id | Should -Be $Starter.Id
                 $Again[0].Type | Should -Be 'Custom'
@@ -1511,23 +1511,23 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
                 $Source = Read-PSGPOSysvolFile -Directory $Read -Gpo $Read.FindGpo($RulesName) -Path 'Machine\Registry.pol'
                 [Linq.Enumerable]::SequenceEqual([byte[]]$Again[0].Files['Machine\Registry.pol'], [byte[]]$Source) | Should -BeTrue
 
-                $null = New-PSGPO -Directory $Read -Name $FromStarterName -StarterGpo $StarterName -Confirm:$false
-                $Domain = Get-PSGPODirectory -Server $Server
+                $null = New-HMADGpo -Directory $Read -Name $FromStarterName -StarterGpo $StarterName -Confirm:$false
+                $Domain = Get-HMADDirectory -Server $Server
                 $Gpo = $Domain.FindGpo($FromStarterName)
                 $Gpo.MachineExtensionNames | Should -BeLike '*{35378EAC-683F-11D2-A89A-00C04FBBCFA2}{0F6B957D-509E-11D1-A7CC-0000F87571E3}*'
                 $Gpo.GetComputerVersion() | Should -BeGreaterThan 0
                 [Linq.Enumerable]::SequenceEqual([byte[]](Read-PSGPOSysvolFile -Directory $Domain -Gpo $Gpo -Path 'Machine\Registry.pol'), [byte[]]$Source) | Should -BeTrue
-                @(Get-PSGPOAuditLog -Path $script:AuditLog -Domain $Directory.DomainName | Where-Object Action -EQ 'SaveStarterGpo').Count | Should -BeGreaterThan 0
+                @(Get-HMADAuditLog -Path $script:AuditLog -Domain $Directory.DomainName | Where-Object Action -EQ 'SaveStarterGpo').Count | Should -BeGreaterThan 0
             } finally {
-                Remove-PSGPOStarterGpo -Directory $Directory -Name $StarterName -Confirm:$false
+                Remove-HMADStarterGpo -Directory $Directory -Name $StarterName -Confirm:$false
                 if (-not $HadFolder) { Remove-PSGPOSysvolTree -Directory $Directory -Share 'SYSVOL' -Path $Root }
             }
-            @(Get-PSGPOStarterGpoData -Directory (Get-PSGPODirectory -Server $Server) | Where-Object DisplayName -EQ $StarterName) | Should -BeNullOrEmpty
-            @(Get-PSGPOAuditLog -Path $script:AuditLog -Domain $Directory.DomainName | Where-Object Action -EQ 'RemoveStarterGpo').Count | Should -Be 1
+            @(Get-PSGPOStarterGpoData -Directory (Get-HMADDirectory -Server $Server) | Where-Object DisplayName -EQ $StarterName) | Should -BeNullOrEmpty
+            @(Get-HMADAuditLog -Path $script:AuditLog -Domain $Directory.DomainName | Where-Object Action -EQ 'RemoveStarterGpo').Count | Should -Be 1
         }
 
         It 'Writes the Registry.pol of the GPO in SYSVOL and increases its version' {
-            Initialize-PSGPOAdmx -Path (Resolve-Path (Join-Path $PSScriptRoot '..' '..' 'sources' 'PolicyDefinitions')).Path -UICulture 'en-US' 3>$null
+            Initialize-HMADAdmx -Path (Resolve-Path (Join-Path $PSScriptRoot '..' '..' 'sources' 'PolicyDefinitions')).Path -UICulture 'en-US' 3>$null
             $Policy = [GPOToolsUtility]::Policies | Where-Object { $_.ID -eq 'AxISURLZonePolicies' } | Select-Object -First 1
             $Gpo = $Directory.FindGpo($GpoName)
             $Directory.ReadPolicyFile($Gpo, 'Machine') | Should -BeNullOrEmpty -Because 'a new GPO has no setting'
@@ -1538,7 +1538,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $Gpo.GetComputerVersion() | Should -Be 1
 
             # Read again from the domain: the file, its setting, the version and the extension.
-            $Read = Get-PSGPODirectory -Server $Server
+            $Read = Get-HMADDirectory -Server $Server
             $Again = $Read.FindGpo($GpoName)
             $Again.Version | Should -Be 1
             $Bytes = $Read.ReadPolicyFile($Again, 'Machine')
@@ -1558,21 +1558,21 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $UserPol = [GPOToolsRegistryPol]::new()
             Set-PSGPOPolicyState -Policy $UserPolicy -Pol $UserPol -State Enabled -Value @{ DisallowCplsList = [string[]]@('Microsoft.Mouse') }
             $Read.WritePolicyFile($Again, 'User', $UserPol.ToBytes())
-            (Get-PSGPODirectory -Server $Server).FindGpo($GpoName).Version | Should -Be 0x00010001
+            (Get-HMADDirectory -Server $Server).FindGpo($GpoName).Version | Should -Be 0x00010001
 
             # The first directory read the GPO before that change, as another console would have:
             # it refuses to write its copy over it, and writes nothing.
             $Other = [GPOToolsRegistryPol]::new()
             { $Directory.WritePolicyFile($Gpo, 'Machine', $Other.ToBytes()) } | Should -Throw -ExpectedMessage '*changed since it was read (version 1, now 65537)*'
             [Linq.Enumerable]::SequenceEqual([byte[]]$Read.ReadPolicyFile($Again, 'Machine'), [byte[]]$Pol.ToBytes()) | Should -BeTrue
-            (Get-PSGPODirectory -Server $Server).FindGpo($GpoName).Version | Should -Be 0x00010001
+            (Get-HMADDirectory -Server $Server).FindGpo($GpoName).Version | Should -Be 0x00010001
             # Read again, it writes: the GPO the next tests change.
-            $Gpo.Version = (Get-PSGPODirectory -Server $Server).FindGpo($GpoName).Version
+            $Gpo.Version = (Get-HMADDirectory -Server $Server).FindGpo($GpoName).Version
         }
 
         It 'Writes the security settings of the GPO in GptTmpl.inf, which Samba reads back' {
             $Gpo = $Directory.FindGpo($GpoName)
-            $Before = (Get-PSGPODirectory -Server $Server).FindGpo($GpoName).Version
+            $Before = (Get-HMADDirectory -Server $Server).FindGpo($GpoName).Version
             $Template = [GPOToolsSecurityTemplate]::Parse($Directory.ReadSecurityTemplate($Gpo))
             $Template.IsEmpty() | Should -BeTrue -Because 'a new GPO has no security setting'
             $Catalog = Get-PSGPOSecuritySetting
@@ -1582,7 +1582,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             Set-PSGPOSecurityValue -Template $Template -Setting ($Catalog | Where-Object Key -EQ 'SeBackupPrivilege') -Value @('*S-1-5-32-544')
             $Directory.WriteSecurityTemplate($Gpo, $Template.ToBytes())
 
-            $Read = Get-PSGPODirectory -Server $Server
+            $Read = Get-HMADDirectory -Server $Server
             $Again = $Read.FindGpo($GpoName)
             $Again.Version | Should -Be ($Before + 1) -Because 'the computer version increases'
             [Linq.Enumerable]::SequenceEqual([byte[]]$Read.ReadSecurityTemplate($Again), [byte[]]$Template.ToBytes()) | Should -BeTrue
@@ -1601,12 +1601,12 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
         It 'Writes the preferences of the GPO in SYSVOL and declares their extension as GPMC does' {
             $Gpo = $Directory.FindGpo($GpoName)
             $Registry = Get-PSGPOPreferenceExtension -Id Registry
-            $Before = (Get-PSGPODirectory -Server $Server).FindGpo($GpoName).Version
+            $Before = (Get-HMADDirectory -Server $Server).FindGpo($GpoName).Version
             $File = [GPOToolsPreferenceFile]::Create($Registry.Root, $Registry.RootClsid)
             $null = New-PSGPOPreferenceItem -File $File -Type $Registry.Items[0] -Values @{ key = 'SOFTWARE\PSGPOTools'; name = 'Test'; type = 'REG_SZ'; value = 'on' }
             $Directory.WritePreferenceFile($Gpo, 'Machine', $Registry.Path, $File.ToBytes(), $Registry.Cse, $Registry.Tool)
 
-            $Read = Get-PSGPODirectory -Server $Server
+            $Read = Get-HMADDirectory -Server $Server
             $Again = $Read.FindGpo($GpoName)
             $Again.Version | Should -Be ($Before + 1)
             [Linq.Enumerable]::SequenceEqual([byte[]]$Read.ReadPreferenceFile($Again, 'Machine', $Registry.Path), [byte[]]$File.ToBytes()) | Should -BeTrue
@@ -1618,7 +1618,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
         It 'Backs up the GPO from SYSVOL until it changes, and tells what changed' {
             $Root = Join-Path $TestDrive 'domain-backups'
             $Gpo = $Directory.FindGpo($GpoName)
-            $First = Backup-PSGPO -Directory $Directory -Path $Root -Name $GpoName
+            $First = Backup-HMADGpo -Directory $Directory -Path $Root -Name $GpoName
             $First.Result | Should -Be 'Created'
             $First.Modified | Should -Not -BeNullOrEmpty -Because 'whenChanged of the GPO names the backup'
             @($First.Files.Path) | Should -Contain 'GPT.INI'
@@ -1626,21 +1626,21 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             @($First.Files.Path) | Should -Contain 'Machine\Microsoft\Windows NT\SecEdit\GptTmpl.inf'
             [Linq.Enumerable]::SequenceEqual([System.IO.File]::ReadAllBytes((Join-Path $First.Path 'Files' 'Machine' 'Registry.pol')),
                 [byte[]]$Directory.ReadPolicyFile($Gpo, 'Machine')) | Should -BeTrue
-            (Backup-PSGPO -Directory $Directory -Path $Root -Name $GpoName).Result | Should -Be 'Unchanged'
+            (Backup-HMADGpo -Directory $Directory -Path $Root -Name $GpoName).Result | Should -Be 'Unchanged'
 
             $Template = [GPOToolsSecurityTemplate]::Parse($Directory.ReadSecurityTemplate($Gpo))
             Set-PSGPOSecurityValue -Template $Template -Setting (Get-PSGPOSecuritySetting | Where-Object Key -EQ 'MinimumPasswordLength') -Value 16
             $Directory.WriteSecurityTemplate($Gpo, $Template.ToBytes())
-            $Second = Backup-PSGPO -Directory $Directory -Path $Root -Name $GpoName
+            $Second = Backup-HMADGpo -Directory $Directory -Path $Root -Name $GpoName
             $Second.Result | Should -Be 'Created'
-            $Change = Compare-PSGPOBackup -ReferenceBackup $First -DifferenceBackup $Second | Where-Object Name -EQ 'Minimum password length'
+            $Change = Compare-HMADBackup -ReferenceBackup $First -DifferenceBackup $Second | Where-Object Name -EQ 'Minimum password length'
             "$($Change.Change): $($Change.Before) -> $($Change.After)" | Should -Be 'Changed: 14 characters -> 16 characters'
 
             # Back to the first backup: its files in SYSVOL, a higher version in GPT.INI and the directory.
-            $Before = (Get-PSGPODirectory -Server $Server).FindGpo($GpoName).Version
-            $Result = Restore-PSGPO -Backup $First -Directory $Directory -Confirm:$false
+            $Before = (Get-HMADDirectory -Server $Server).FindGpo($GpoName).Version
+            $Result = Restore-HMADGpo -Backup $First -Directory $Directory -Confirm:$false
             $Result.BackupBefore | Should -Not -BeNullOrEmpty
-            $Read = Get-PSGPODirectory -Server $Server
+            $Read = Get-HMADDirectory -Server $Server
             $Again = $Read.FindGpo($GpoName)
             $Again.GetComputerVersion() | Should -Be (($Before -band 0xFFFF) + 1)
             $Again.GetUserVersion() | Should -Be (($Before -shr 16) + 1)
@@ -1648,14 +1648,14 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $Template = [GPOToolsSecurityTemplate]::Parse($Read.ReadSecurityTemplate($Again))
             $Template.GetValue('System Access', 'MinimumPasswordLength') | Should -Be '14'
             $Again.MachineExtensionNames | Should -Be $First.MachineExtensionNames
-            $Restored = Backup-PSGPO -Directory $Read -Path $Root -Name $GpoName
-            Compare-PSGPOBackup -ReferenceBackup $First -DifferenceBackup $Restored | Should -BeNullOrEmpty
+            $Restored = Backup-HMADGpo -Directory $Read -Path $Root -Name $GpoName
+            Compare-HMADBackup -ReferenceBackup $First -DifferenceBackup $Restored | Should -BeNullOrEmpty
         }
 
         It 'Sets the GPO status and the security filtering groups, consistent in SYSVOL' {
             $Gpo = $Directory.FindGpo($SecondName)
             $Directory.SetGpoStatus($Gpo, 1)
-            (Get-PSGPODirectory -Server $Server).FindGpo($SecondName).GetStatus() | Should -Be 'User configuration settings disabled'
+            (Get-HMADDirectory -Server $Server).FindGpo($SecondName).GetStatus() | Should -Be 'User configuration settings disabled'
 
             # In the OU of the test, deleted with it.
             $Groups = $Directory.NewFilteringGroups($Gpo, $OuDN)
@@ -1677,7 +1677,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $Check = Invoke-PSGPONativeCommand -FilePath (Get-PSGPOPlatform).SambaToolPath -ArgumentList 'gpo', 'aclcheck', '-H', "ldap://$Server", '--use-kerberos=required', '--no-pass'
             $CheckText = "$($Check.Output -join "`n")`n$($Check.Error)"
             $Found = foreach ($Guid in @([regex]::Matches($CheckText, '\\Policies\\\{([0-9A-Fa-f-]{36})\}') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)) {
-                $Bad = (Get-PSGPODirectory -Server $Server).Gpos | Where-Object Id -EQ ([guid]$Guid)
+                $Bad = (Get-HMADDirectory -Server $Server).Gpos | Where-Object Id -EQ ([guid]$Guid)
                 $Connection = New-PSGPODirectoryConnection -Directory $Directory
                 try { $DsSddl = (Get-PSGPODomainSecurityDescriptor -Connection $Connection -DistinguishedName $Bad.DistinguishedName).ToSddl() } finally { $Connection.Dispose() }
                 $Location = Get-PSGPOSysvolLocation -Directory $Directory -Gpo $Bad
@@ -1687,7 +1687,7 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             { $Directory.NewFilteringGroups($Gpo, $OuDN) } | Should -Throw -ExpectedMessage '*already exists*'
 
             # Read again with the domain: the names of the groups, as GPMC shows the filtering.
-            $Read = Get-PSGPODirectory -Server $Server
+            $Read = Get-HMADDirectory -Server $Server
             $Read.FindGpo($SecondName).SecurityFiltering | Should -Be @("APPLY_$SecondName")
             $Read.FindGpo($SecondName).DeniedTo | Should -Be @("DENY_$SecondName")
             ($Read.Gpos | Where-Object Id -EQ ([guid]'31B2F340-016D-11D2-945F-00C04FB984F9')).SecurityFiltering | Should -Be @('Authenticated Users')
@@ -1698,16 +1698,16 @@ $written = try { $d.WritePolicyFile($gpo, 'Machine', [byte[]](0x50, 0x52, 0x65, 
             $Id = $Gpo.Id
             try {
                 $Directory.RenameGpo($Gpo, "$SecondName renamed")
-                $Read = Get-PSGPODirectory -Server $Server
+                $Read = Get-HMADDirectory -Server $Server
                 $Stale = $Read.Gpos | Where-Object Id -EQ $Id
                 $Stale.DisplayName | Should -Be "$SecondName renamed"
                 $Stale.FileSysPath | Should -Be $Gpo.FileSysPath -Because 'its GUID, so its folder, does not change'
                 $Directory.RenameGpo($Gpo, $SecondName)
                 { $Read.RenameGpo($Stale, "$SecondName again") } | Should -Throw -ExpectedMessage '*changed in the domain meanwhile*'
-                (Get-PSGPODirectory -Server $Server).FindGpo($SecondName).Id | Should -Be $Id
+                (Get-HMADDirectory -Server $Server).FindGpo($SecondName).Id | Should -Be $Id
             } finally {
                 # The other tests and the cleanup find it by its name.
-                $Now = (Get-PSGPODirectory -Server $Server).Gpos | Where-Object Id -EQ $Id
+                $Now = (Get-HMADDirectory -Server $Server).Gpos | Where-Object Id -EQ $Id
                 if ($Now -and $Now.DisplayName -ne $SecondName) { Set-PSGPODomainGpoName -Directory $Directory -Gpo $Now -DisplayName $SecondName }
                 $Gpo.DisplayName = $SecondName
             }
@@ -1726,12 +1726,12 @@ Import-Module '$Module'
             $Output = & timeout 90 script -qec "$Pwsh -NoProfile -File $Script" /dev/null 2>&1
             $LASTEXITCODE | Should -Be 0 -Because "the command ended: $($Output -join ' ')"
             ($Output -join "`n") | Should -Match 'created as \{'
-            (Get-PSGPODirectory -Server $Server).FindGpo($TerminalName) | Should -Not -BeNullOrEmpty
+            (Get-HMADDirectory -Server $Server).FindGpo($TerminalName) | Should -Not -BeNullOrEmpty
         }
 
         It 'Adds a link to the links the domain has now, not to a stale copy' {
             # A stale copy of the OU: someone removes a link after it was read.
-            $Stale = Get-PSGPODirectory -Server $Server
+            $Stale = Get-HMADDirectory -Server $Server
             $StaleOu = $Stale.FindSom($OuDN)
             $StaleOu.Links.Count | Should -Be 2
             $Id = '{' + $Directory.FindGpo($SecondName).Id.ToString().ToUpperInvariant() + '}'
@@ -1743,16 +1743,16 @@ Import-Module '$Module'
             $Expected = @($GpoName, 'Default Domain Policy')
             @($StaleOu.Links.Gpo.DisplayName) | Should -Be $Expected
             $Link.Order | Should -Be 2
-            @((Get-PSGPODirectory -Server $Server).FindSom($OuDN).Links.Gpo.DisplayName) | Should -Be $Expected
+            @((Get-HMADDirectory -Server $Server).FindSom($OuDN).Links.Gpo.DisplayName) | Should -Be $Expected
         }
 
         It 'Deletes the links of an OU, the gPLink removed with the last one, and keeps the GPOs' {
-            $Read = Get-PSGPODirectory -Server $Server
+            $Read = Get-HMADDirectory -Server $Server
             $ReadOu = $Read.FindSom($OuDN)
             $Read.RemoveLink($ReadOu, ($ReadOu.Links | Where-Object { $_.Gpo.DisplayName -eq $GpoName }))
             @($ReadOu.Links.Gpo.DisplayName) | Should -Be @('Default Domain Policy')
             $ReadOu.Links[0].Order | Should -Be 1
-            @((Get-PSGPODirectory -Server $Server).FindSom($OuDN).Links.Gpo.DisplayName) | Should -Be @('Default Domain Policy')
+            @((Get-HMADDirectory -Server $Server).FindSom($OuDN).Links.Gpo.DisplayName) | Should -Be @('Default Domain Policy')
 
             # A stale copy whose link is gone from the domain: refused, nothing written.
             $StaleOu = $Directory.FindSom($OuDN)
@@ -1765,31 +1765,31 @@ Import-Module '$Module'
             try { $Entry = Invoke-PSGPOLdapSearch -Connection $Connection -SearchBase $OuDN -Scope Base -Attribute 'gPLink' }
             finally { $Connection.Dispose() }
             Get-PSGPOLdapValue $Entry 'gPLink' | Should -BeNullOrEmpty -Because 'samba-tool gpo dellink removes the attribute with the last link'
-            (Get-PSGPODirectory -Server $Server).FindGpo($GpoName) | Should -Not -BeNullOrEmpty -Because 'the GPO itself is kept'
+            (Get-HMADDirectory -Server $Server).FindGpo($GpoName) | Should -Not -BeNullOrEmpty -Because 'the GPO itself is kept'
         }
 
         It 'Deletes a GPO, its links first, then creates it again from its backup' {
             $Root = Join-Path $TestDrive "bin-$([guid]::NewGuid())"
-            $Read = Get-PSGPODirectory -Server $Server
+            $Read = Get-HMADDirectory -Server $Server
             $Gpo = $Read.FindGpo($TerminalName)
             if (-not $Gpo) { $Gpo = $Read.NewGpo($TerminalName) }
             $ReadOu = $Read.FindSom($OuDN)
             $null = $Read.NewLink($ReadOu, $Gpo)
             $Id = $Gpo.Id
 
-            $Removed = Remove-PSGPO -Name $TerminalName -Directory $Read -BackupPath $Root -Confirm:$false
+            $Removed = Remove-HMADGpo -Name $TerminalName -Directory $Read -BackupPath $Root -Confirm:$false
             $Removed.Links | Should -Be @($OuDN)
-            $Fresh = Get-PSGPODirectory -Server $Server
+            $Fresh = Get-HMADDirectory -Server $Server
             $Fresh.FindGpo($TerminalName) | Should -BeNullOrEmpty
             @($Fresh.FindSom($OuDN).Links | Where-Object GpoDistinguishedName -Like "*$Id*").Count | Should -Be 0 -Because 'its links were deleted first'
             $Location = Get-PSGPOSysvolLocation -Directory $Fresh -Gpo $Gpo
             Read-PSGPOSysvolFile -Directory $Fresh -Gpo $Gpo -Path 'GPT.INI' | Should -BeNullOrEmpty -Because "its folder $($Location.Path) is gone"
 
-            $Restored = Get-PSGPOBackup -Path $Root -Deleted -Directory $Fresh | Where-Object Id -EQ $Id | Restore-PSGPO -Directory $Fresh -RestoreLink -Confirm:$false
+            $Restored = Get-HMADBackup -Path $Root -Deleted -Directory $Fresh | Where-Object Id -EQ $Id | Restore-HMADGpo -Directory $Fresh -RestoreLink -Confirm:$false
             $Restored.Problems | Should -BeNullOrEmpty
-            $Again = (Get-PSGPODirectory -Server $Server).FindGpo($TerminalName)
+            $Again = (Get-HMADDirectory -Server $Server).FindGpo($TerminalName)
             $Again.Id | Should -Be $Restored.Id
-            @((Get-PSGPODirectory -Server $Server).FindSom($OuDN).Links.Gpo.DisplayName) | Should -Contain $TerminalName
+            @((Get-HMADDirectory -Server $Server).FindSom($OuDN).Links.Gpo.DisplayName) | Should -Contain $TerminalName
         }
     }
 
@@ -1799,7 +1799,7 @@ Import-Module '$Module'
             $Stamp = Get-Date -Format 'MMddHHmmss'
             $Ldap = "ldap://$Server"
             # The policies as the domain has them now.
-            function Get-TestPasswordStore { Get-PSGPOPasswordPolicyStore -Directory (Get-PSGPODirectory -SkipGpo -Server $Server) }
+            function Get-TestPasswordStore { Get-PSGPOPasswordPolicyStore -Directory (Get-HMADDirectory -SkipGpo -Server $Server) }
             # A user of the test, in a global and in a domain local security group of the test.
             $UserName = "psotest$Stamp"
             $GlobalName = "PSO test global $Stamp"
@@ -1836,59 +1836,59 @@ Import-Module '$Module'
             $Store.DomainPolicy.PasswordHistoryCount | Should -BeGreaterOrEqual 0
             $Store.CanCreate | Should -BeTrue -Because 'the account of the tests administers the domain'
             $Store.GroupRule | Should -Be $(if ($Store.ServerType -eq 'Samba AD') { 'Security' } else { 'GlobalSecurity' })
-            $Default = Get-PSGPODefaultPasswordPolicy -Server $Server
+            $Default = Get-HMADDefaultPasswordPolicy -Server $Server
             $Default.MinPasswordLength | Should -Be $Store.DomainPolicy.MinPasswordLength
         }
 
         It 'Creates a PSO applied to a group, protected from accidental deletion, as the domain controller applies it' {
-            $New = New-PSGPOFineGrainedPasswordPolicy -Server $Server -Name $PolicyName -Precedence 50 -MinPasswordLength 15 -MaxPasswordAge 0 -LockoutThreshold 5 -LockoutDuration 0 -AppliesTo $GlobalName -Description 'HMAD test' -Confirm:$false
+            $New = New-HMADFineGrainedPasswordPolicy -Server $Server -Name $PolicyName -Precedence 50 -MinPasswordLength 15 -MaxPasswordAge 0 -LockoutThreshold 5 -LockoutDuration 0 -AppliesTo $GlobalName -Description 'HMAD test' -Confirm:$false
             $New.Id | Should -Not -Be ([guid]::Empty)
-            $Read = Get-PSGPOFineGrainedPasswordPolicy -Server $Server -Name $PolicyName
+            $Read = Get-HMADFineGrainedPasswordPolicy -Server $Server -Name $PolicyName
             $Read.MinPasswordLength | Should -Be 15
             $Read.MaxPasswordAge | Should -Be ([TimeSpan]::Zero)
             $Read.LockoutDuration | Should -Be ([TimeSpan]::Zero)
             $Read.ProtectedFromAccidentalDeletion | Should -BeTrue -Because 'the domain stored the deny ACE of Everyone'
             $Read.AppliesTo | Should -HaveCount 1
-            $Result = Get-PSGPOResultantPasswordPolicy -Server $Server -Identity $UserName
+            $Result = Get-HMADResultantPasswordPolicy -Server $Server -Identity $UserName
             $Result.Source | Should -Be 'DomainController'
             $Result.AppliedPolicy | Should -Be $PolicyName
             $Result.Differs | Should -BeFalse -Because 'the computation finds what the domain controller applies'
-            Remove-PSGPOFineGrainedPasswordPolicy -Server $Server -Name $PolicyName -Confirm:$false -ErrorVariable Problem -ErrorAction SilentlyContinue
+            Remove-HMADFineGrainedPasswordPolicy -Server $Server -Name $PolicyName -Confirm:$false -ErrorVariable Problem -ErrorAction SilentlyContinue
             "$Problem" | Should -BeLike '*protected from accidental deletion*'
             $Audit = @(Get-Content -LiteralPath (Get-ChildItem -LiteralPath $script:AuditLog -Filter '*.jsonl')[0].FullName | ConvertFrom-Json)
             ($Audit | Where-Object Action -EQ 'NewPasswordPolicy').Details.MinPasswordLength | Should -Be 15
         }
 
         It 'Renames it and applies it directly, and refuses a change made meanwhile' {
-            $Set = Set-PSGPOFineGrainedPasswordPolicy -Server $Server -Name $PolicyName -NewName $RenamedName -Precedence 40 -Confirm:$false
+            $Set = Set-HMADFineGrainedPasswordPolicy -Server $Server -Name $PolicyName -NewName $RenamedName -Precedence 40 -Confirm:$false
             $Set.DistinguishedName | Should -BeLike "CN=$RenamedName,CN=Password Settings Container,*"
-            (Add-PSGPOFineGrainedPasswordPolicySubject -Server $Server -Name $RenamedName -Subject $UserName -Confirm:$false).AppliesTo | Should -HaveCount 2
-            $Result = Get-PSGPOResultantPasswordPolicy -Server $Server -Identity $UserName
+            (Add-HMADFineGrainedPasswordPolicySubject -Server $Server -Name $RenamedName -Subject $UserName -Confirm:$false).AppliesTo | Should -HaveCount 2
+            $Result = Get-HMADResultantPasswordPolicy -Server $Server -Identity $UserName
             $Result.AppliedPolicy | Should -Be $RenamedName
             $Result.Candidates[0].AppliesThrough | Should -Contain 'Direct'
             # Read here, then changed by another console: the first one is refused.
             $Store = Get-TestPasswordStore
             $Policy = $Store.FindPolicy($RenamedName)
-            $null = Set-PSGPOFineGrainedPasswordPolicy -Server $Server -Name $RenamedName -MinPasswordLength 16 -Confirm:$false
+            $null = Set-HMADFineGrainedPasswordPolicy -Server $Server -Name $RenamedName -MinPasswordLength 16 -Confirm:$false
             $Changed = $Policy.Clone(); $Changed.MinPasswordLength = 17
             { $Store.SetPolicy($Policy, $Changed) } | Should -Throw -ExpectedMessage '*changed in the domain meanwhile*'
-            (Get-PSGPOFineGrainedPasswordPolicy -Server $Server -Name $RenamedName).MinPasswordLength | Should -Be 16
+            (Get-HMADFineGrainedPasswordPolicy -Server $Server -Name $RenamedName).MinPasswordLength | Should -Be 16
         }
 
         It 'Finds the PSO the domain controller applies through a domain local group' {
-            $null = New-PSGPOFineGrainedPasswordPolicy -Server $Server -Name $LocalPolicyName -Precedence 1 -AppliesTo $LocalName -ProtectedFromAccidentalDeletion $false -Confirm:$false
-            $null = Remove-PSGPOFineGrainedPasswordPolicySubject -Server $Server -Name $RenamedName -Subject $UserName -Confirm:$false
-            $Result = Get-PSGPOResultantPasswordPolicy -Server $Server -Identity $UserName
+            $null = New-HMADFineGrainedPasswordPolicy -Server $Server -Name $LocalPolicyName -Precedence 1 -AppliesTo $LocalName -ProtectedFromAccidentalDeletion $false -Confirm:$false
+            $null = Remove-HMADFineGrainedPasswordPolicySubject -Server $Server -Name $RenamedName -Subject $UserName -Confirm:$false
+            $Result = Get-HMADResultantPasswordPolicy -Server $Server -Identity $UserName
             $Result.Differs | Should -BeFalse -Because 'Samba AD and Windows count their own groups, and the computation follows the domain controller'
             $Expected = if ((Get-TestPasswordStore).ServerType -eq 'Samba AD') { $LocalPolicyName } else { $RenamedName }
             $Result.AppliedPolicy | Should -Be $Expected
         }
 
         It 'Deletes a PSO once its protection is cleared' {
-            $null = Set-PSGPOFineGrainedPasswordPolicy -Server $Server -Name $RenamedName -ProtectedFromAccidentalDeletion $false -Confirm:$false
-            (Get-PSGPOFineGrainedPasswordPolicy -Server $Server -Name $RenamedName).ProtectedFromAccidentalDeletion | Should -BeFalse
-            Remove-PSGPOFineGrainedPasswordPolicy -Server $Server -Name $RenamedName, $LocalPolicyName -Confirm:$false
-            @(Get-PSGPOFineGrainedPasswordPolicy -Server $Server -Name "PSO test*$Stamp") | Should -BeNullOrEmpty
+            $null = Set-HMADFineGrainedPasswordPolicy -Server $Server -Name $RenamedName -ProtectedFromAccidentalDeletion $false -Confirm:$false
+            (Get-HMADFineGrainedPasswordPolicy -Server $Server -Name $RenamedName).ProtectedFromAccidentalDeletion | Should -BeFalse
+            Remove-HMADFineGrainedPasswordPolicy -Server $Server -Name $RenamedName, $LocalPolicyName -Confirm:$false
+            @(Get-HMADFineGrainedPasswordPolicy -Server $Server -Name "PSO test*$Stamp") | Should -BeNullOrEmpty
         }
     }
 }

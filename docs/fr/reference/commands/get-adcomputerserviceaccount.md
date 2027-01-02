@@ -82,6 +82,6 @@ Those of all the computers.
 
 ## Voir aussi
 
-- [Get-PSGPOObject](get-psgpoobject.md)
+- [Get-HMADObject](get-hmadobject.md)
 - [Get-ADServiceAccount](get-adserviceaccount.md)
 - [Toutes les commandes](../commands.md)

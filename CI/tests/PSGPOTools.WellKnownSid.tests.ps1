@@ -156,13 +156,13 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Completion of the parameters that take an account' {
         It 'Completes <Line> with <Expected>' -ForEach @(
-            @{ Line = 'Approve-PSGPO -ApplyTo Auth'; Expected = "'Authenticated Users'" }
-            @{ Line = 'Approve-PSGPO -DenyTo Domain'; Expected = "'Domain Admins'" }
-            @{ Line = 'Set-PSGPOPermission -Account Admins'; Expected = "'Admins du domaine'" }
-            @{ Line = "Set-PSGPOWmiFilterPermission -Account 'Tout"; Expected = "'Tout le monde'" }
-            @{ Line = 'Grant-PSGPODelegation -Principal Domain'; Expected = "'Domain Admins'" }
-            @{ Line = 'Add-PSGPOObjectPermission -Principal Auth'; Expected = "'Authenticated Users'" }
-            @{ Line = 'Set-PSGPOObjectOwner -Owner Admins'; Expected = "'Admins du domaine'" }
+            @{ Line = 'Approve-HMADGpo -ApplyTo Auth'; Expected = "'Authenticated Users'" }
+            @{ Line = 'Approve-HMADGpo -DenyTo Domain'; Expected = "'Domain Admins'" }
+            @{ Line = 'Set-HMADPermission -Account Admins'; Expected = "'Admins du domaine'" }
+            @{ Line = "Set-HMADWmiFilterPermission -Account 'Tout"; Expected = "'Tout le monde'" }
+            @{ Line = 'Grant-HMADDelegation -Principal Domain'; Expected = "'Domain Admins'" }
+            @{ Line = 'Add-HMADObjectPermission -Principal Auth'; Expected = "'Authenticated Users'" }
+            @{ Line = 'Set-HMADObjectOwner -Owner Admins'; Expected = "'Admins du domaine'" }
         ) {
             $Completion = TabExpansion2 -inputScript $Line -cursorColumn $Line.Length
             @($Completion.CompletionMatches.CompletionText) | Should -Contain $Expected

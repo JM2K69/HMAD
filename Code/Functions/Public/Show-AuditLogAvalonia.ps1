@@ -4,7 +4,7 @@ function Show-AuditLogAvalonia {
         Cross-platform (Windows/Linux/macOS) graphical audit log: what the consoles and the commands
         changed in the domain.
     .DESCRIPTION
-        The audit log of HMAD (Get-PSGPOAuditLog) in a window: each change the domain accepted, from
+        The audit log of HMAD (Get-HMADAuditLog) in a window: each change the domain accepted, from
         a console or a command, newest first, with when, which account, from which computer, on
         which domain controller, what and on what (a GPO, a container, the configuration).
 
@@ -28,7 +28,7 @@ function Show-AuditLogAvalonia {
     .PARAMETER Path
         Folder of the audit log, instead of Audit.Path of the configuration of the domain.
     .PARAMETER Directory
-        The domain (Get-PSGPODirectory), already read: its configuration gives the folder of the log.
+        The domain (Get-HMADDirectory), already read: its configuration gives the folder of the log.
     .PARAMETER Server
         Domain controller to read the configuration of the domain from: its DNS name. By default, the
         domain of the computer.
@@ -50,7 +50,7 @@ function Show-AuditLogAvalonia {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/show-auditlogavalonia/
     .LINK
-        Get-PSGPOAuditLog
+        Get-HMADAuditLog
     #>
     [CmdletBinding(DefaultParameterSetName = 'Domain')]
     param(

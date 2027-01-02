@@ -20,7 +20,7 @@ A name is the exact display name of one GPO, without its case: no wildcard, and 
 
 The GPO returned has the properties of Microsoft's: Id, DisplayName, DomainName, Owner, GpoStatus, Description, CreationTime, ModificationTime, User and Computer (DSVersion, SysvolVersion, Enabled), WmiFilter, Path; DisplayName, GpoStatus, Description, User.Enabled, Computer.Enabled and WmiFilter can be set, which changes the GPO in the domain. Its methods: GenerateReport, GenerateReportToFile, Backup, Delete, Rename, GetSecurityInfo, IsAclConsistent and MakeAclConsistent.
 
-What differs: its .NET type is PSGPOGpo, so a parameter typed [Microsoft.GroupPolicy.Gpo] refuses it; a SysvolVersion of 65535 is a folder that cannot be read; the methods Import, CopyTo and SetSecurityInfo do not exist (Import-GPO, Copy-GPO, Set-GPPermission). Its property Source, hidden, is the GPO of the directory of HMAD (Get-PSGPODirectory).
+What differs: its .NET type is PSGPOGpo, so a parameter typed [Microsoft.GroupPolicy.Gpo] refuses it; a SysvolVersion of 65535 is a folder that cannot be read; the methods Import, CopyTo and SetSecurityInfo do not exist (Import-GPO, Copy-GPO, Set-GPPermission). Its property Source, hidden, is the GPO of the directory of HMAD (Get-HMADDirectory).
 
 ## Parameters
 
@@ -94,5 +94,5 @@ Disables the user settings of a GPO.
 
 ## Related
 
-- [Get-PSGPODirectory](get-psgpodirectory.md)
+- [Get-HMADDirectory](get-hmaddirectory.md)
 - [All the commands](../commands.md)

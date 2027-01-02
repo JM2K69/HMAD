@@ -37,7 +37,7 @@ flowchart TB
         trees[New-PSGPODirectoryTree<br/>New-PSGPOPolicyTree<br/>Get-PSGPODirectoryDetail]
     end
     subgraph Commands[Public commands]
-        cmds[Get-PSGPODirectory, Backup-PSGPO,<br/>Restore-PSGPO, Approve-PSGPO<br/>and the other PSGPO commands]
+        cmds[Get-HMADDirectory, Backup-HMADGpo,<br/>Restore-HMADGpo, Approve-HMADGpo<br/>and the other HMAD commands]
     end
     subgraph Model[Model - classes]
         dir[GPOToolsDirectory<br/>in memory]
@@ -64,9 +64,9 @@ console (`NewGpo`, `NewLink`, `RemoveLink`, `SetGpoStatus`, `NewFilteringGroups`
 `RestoreGpo`, `ApproveGpo`, `WritePolicyFile`...): they check what is asked (rights, names,
 default GPOs...), then call a hidden `Save*` / `Load*` method that does the work.
 
-- In memory (`Import-PSGPODirectory`, the demonstration environment, the tests), these methods
+- In memory (`Import-HMADDirectory`, the demonstration environment, the tests), these methods
   keep the changes in memory.
-- `GPOToolsLdapDirectory` (`Get-PSGPODirectory`) overrides them to write to the domain.
+- `GPOToolsLdapDirectory` (`Get-HMADDirectory`) overrides them to write to the domain.
 
 So the window and the commands are the same code for a domain and for the tests, and a change the
 domain refuses leaves the model as it was.
@@ -83,7 +83,7 @@ orders the PSOs that concern an account, with the groups each domain controller 
 The objects of the domain are in the same directory, in `GPOToolsAdDirectory`, the class
 `GPOToolsDirectory` inherits: the containers (`GPOToolsContainer`), the users, groups, computers and
 contacts (`GPOToolsObject` and its classes), their properties, permissions, delegations and roles, the
-DNS zones and the sites. `GPOToolsLdapDirectory` writes them over LDAP. `Get-PSGPODirectory -SkipGpo`
+DNS zones and the sites. `GPOToolsLdapDirectory` writes them over LDAP. `Get-HMADDirectory -SkipGpo`
 reads the domain without its GPOs: the consoles and the commands of the objects need none. A DHCP
 server is an object of its own (`GPOToolsDhcpServer`), with a class for each kind of server: Windows
 (RPC), Kea (its REST API) and ISC dhcpd (OMAPI and its files).

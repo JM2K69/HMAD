@@ -88,6 +88,6 @@ Says which domain controllers would be moved.
 
 ## Voir aussi
 
-- [Move-PSGPOReplicationServer](move-psgporeplicationserver.md)
+- [Move-HMADReplicationServer](move-hmadreplicationserver.md)
 - [Get-ADDomainController](get-addomaincontroller.md)
 - [Toutes les commandes](../commands.md)

@@ -49,7 +49,7 @@ function Add-ADPrincipalGroupMembership {
         https://jm2k69.github.io/HMAD/en/reference/commands/add-adprincipalgroupmembership/
 
     .LINK
-        Add-PSGPOGroupMember
+        Add-HMADGroupMember
 
     .LINK
         Get-ADPrincipalGroupMembership

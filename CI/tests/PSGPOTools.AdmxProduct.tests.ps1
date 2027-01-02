@@ -1,7 +1,7 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# The ADMX files of other products than Windows (PSGPOAdmxProduct.ps1, Install-PSGPOProductAdmx,
-# Get-PSGPOProductAdmx): the catalog that pins their packages and files, the reading of a package
+# The ADMX files of other products than Windows (PSGPOAdmxProduct.ps1, Install-HMADProductAdmx,
+# Get-HMADProductAdmx): the catalog that pins their packages and files, the reading of a package
 # (zip archive, cabinet, the cabinet a program holds) and its files found by their content, the
 # check of a folder given with -SourcePath, and the install into a folder or the central store
 # (the download mocked). The real packages are installed on the labs.
@@ -125,18 +125,18 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Lists the products, their languages and the files they share' {
-            $Products = @(Get-PSGPOProductAdmx)
+            $Products = @(Get-HMADProductAdmx)
             $Products.Count | Should -Be $script:Pinned.Count
             $Office = $Products | Where-Object Name -EQ 'Office'
             $Office.PSObject.TypeNames | Should -Contain 'PSGPOTools.AdmxProduct'
             $Office.Languages | Should -Contain 'fr-FR'
             $Office.AdmxFiles | Should -Contain 'word16.admx'
-            (Get-PSGPOProductAdmx -Name chrome).Shared | Should -Be @('google.admx') -Because 'Google Update holds google.admx too'
-            (Get-PSGPOProductAdmx -Name Firefox).Shared | Should -BeNullOrEmpty
+            (Get-HMADProductAdmx -Name chrome).Shared | Should -Be @('google.admx') -Because 'Google Update holds google.admx too'
+            (Get-HMADProductAdmx -Name Firefox).Shared | Should -BeNullOrEmpty
         }
 
         It 'Names the products it pins, and -SourcePath, for another one' {
-            { Get-PSGPOProductAdmx -Name Zoom } | Should -Throw "*pins no ADMX files of 'Zoom'*Office, Firefox*-SourcePath*"
+            { Get-HMADProductAdmx -Name Zoom } | Should -Throw "*pins no ADMX files of 'Zoom'*Office, Firefox*-SourcePath*"
         }
     }
 
@@ -253,7 +253,7 @@ InModuleScope -ModuleName HMAD {
         }
     }
 
-    Describe 'Install-PSGPOProductAdmx' {
+    Describe 'Install-HMADProductAdmx' {
         BeforeAll {
             Mock Read-PSGPOAdmxProductFile { $script:Vendor, $script:Suite, $script:Other }
             Mock Invoke-WebRequest { Copy-Item -LiteralPath $script:Downloads[[System.IO.Path]::GetFileNameWithoutExtension(([uri]$Uri).Segments[-1])] -Destination $OutFile }
@@ -266,7 +266,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Installs the .admx files and the languages asked for of a product, from its publisher' {
-            $Result = Install-PSGPOProductAdmx -Name Vendor -Path $script:Target -UICulture fr-FR -Confirm:$false
+            $Result = Install-HMADProductAdmx -Name Vendor -Path $script:Target -UICulture fr-FR -Confirm:$false
             $Result.PSObject.TypeNames | Should -Contain 'PSGPOTools.AdmxInstall'
             $Result.Path | Should -Be ([System.IO.Path]::GetFullPath($script:Target))
             $Result.Product | Should -Be 'Vendor'
@@ -279,60 +279,60 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Leaves a language a product does not have with a warning, refuses when it has none of them' {
-            $Result = Install-PSGPOProductAdmx -Name Suite -Path $script:Target -UICulture en-US, fr-FR -Confirm:$false -WarningVariable Warnings 3>$null
+            $Result = Install-HMADProductAdmx -Name Suite -Path $script:Target -UICulture en-US, fr-FR -Confirm:$false -WarningVariable Warnings 3>$null
             $Result.Languages | Should -Be @('en-US')
             "$Warnings" | Should -BeLike '*Test Suite 1.0 has no fr-FR .adml files*en-US*'
-            { Install-PSGPOProductAdmx -Name Vendor -Path $script:Target -UICulture de-DE -Confirm:$false 3>$null } | Should -Throw '*None of the languages asked for (de-DE) in Test Vendor 1.0: en-US, fr-FR*'
+            { Install-HMADProductAdmx -Name Vendor -Path $script:Target -UICulture de-DE -Confirm:$false 3>$null } | Should -Throw '*None of the languages asked for (de-DE) in Test Vendor 1.0: en-US, fr-FR*'
         }
 
         It 'Installs several products, and every language with -AllLanguages' {
-            $Results = @(Install-PSGPOProductAdmx -Name Vendor, Suite -Path $script:Target -AllLanguages -Confirm:$false)
+            $Results = @(Install-HMADProductAdmx -Name Vendor, Suite -Path $script:Target -AllLanguages -Confirm:$false)
             $Results.Product | Should -Be @('Vendor', 'Suite')
             $Results[0].Languages | Should -Be @('en-US', 'fr-FR')
             @(Get-ChildItem -LiteralPath $script:Target -File -Filter '*.admx').Name | Sort-Object | Should -Be @('Common.admx', 'Suite.admx', 'Vendor.admx', 'windows.admx')
         }
 
         It 'Replaces the files of a product already there with -Force only, not for a file it shares' {
-            $null = Install-PSGPOProductAdmx -Name Suite -Path $script:Target -UICulture en-US -Confirm:$false
-            { Install-PSGPOProductAdmx -Name Suite -Path $script:Target -UICulture en-US -Confirm:$false } | Should -Throw '*ADMX files of Test Suite 1.0 are already in*(Suite.admx)*-Force*'
-            $Result = Install-PSGPOProductAdmx -Name Other -Path $script:Target -UICulture en-US -Confirm:$false
+            $null = Install-HMADProductAdmx -Name Suite -Path $script:Target -UICulture en-US -Confirm:$false
+            { Install-HMADProductAdmx -Name Suite -Path $script:Target -UICulture en-US -Confirm:$false } | Should -Throw '*ADMX files of Test Suite 1.0 are already in*(Suite.admx)*-Force*'
+            $Result = Install-HMADProductAdmx -Name Other -Path $script:Target -UICulture en-US -Confirm:$false
             $Result.Files | Should -Be 4 -Because 'Common.admx, shared with Suite, does not stop it'
-            $null = Install-PSGPOProductAdmx -Name Suite -Path $script:Target -UICulture en-US -Force -Confirm:$false
+            $null = Install-HMADProductAdmx -Name Suite -Path $script:Target -UICulture en-US -Force -Confirm:$false
         }
 
         It 'Refuses a file that declares the namespace of a file of another name already there' {
             [System.IO.File]::WriteAllText((Join-Path $script:Target 'Contoso-old.admx'), (New-TestAdmx 'Contoso.Policies.Vendor'))
-            { Install-PSGPOProductAdmx -Name Vendor -Path $script:Target -UICulture en-US -Confirm:$false } | Should -Throw '*Vendor.admx declares the namespace Contoso.Policies.Vendor, which Contoso-old.admx*declares already*nothing is installed*'
+            { Install-HMADProductAdmx -Name Vendor -Path $script:Target -UICulture en-US -Confirm:$false } | Should -Throw '*Vendor.admx declares the namespace Contoso.Policies.Vendor, which Contoso-old.admx*declares already*nothing is installed*'
             Test-Path -LiteralPath (Join-Path $script:Target 'Vendor.admx') | Should -BeFalse
         }
 
         It 'Warns when the files of Windows the product uses are not there' {
             Remove-Item -LiteralPath (Join-Path $script:Target 'windows.admx')
-            $null = Install-PSGPOProductAdmx -Name Vendor -Path $script:Target -UICulture en-US -Confirm:$false -WarningVariable Warnings 3>$null
-            "$Warnings" | Should -BeLike '*use those of Windows (windows.admx)*Install-PSGPOAdmx*'
+            $null = Install-HMADProductAdmx -Name Vendor -Path $script:Target -UICulture en-US -Confirm:$false -WarningVariable Warnings 3>$null
+            "$Warnings" | Should -BeLike '*use those of Windows (windows.admx)*Install-HMADAdmx*'
         }
 
         It 'Refuses a download that is not the package pinned, and installs nothing' {
             Mock Invoke-WebRequest { [System.IO.File]::WriteAllBytes($OutFile, [byte[]](1..10)) }
-            { Install-PSGPOProductAdmx -Name Vendor -Path $script:Target -Confirm:$false } | Should -Throw '*download of https://contoso.example/Vendor.zip is not the package HMAD pins, Test Vendor 1.0*nothing is installed*'
+            { Install-HMADProductAdmx -Name Vendor -Path $script:Target -Confirm:$false } | Should -Throw '*download of https://contoso.example/Vendor.zip is not the package HMAD pins, Test Vendor 1.0*nothing is installed*'
             Test-Path -LiteralPath (Join-Path $script:Target 'Vendor.admx') | Should -BeFalse
         }
 
         It 'Installs from -PackagePath without downloading, for one product' {
-            $Result = Install-PSGPOProductAdmx -Name Vendor -PackagePath $script:VendorZip -Path $script:Target -UICulture en-US -Confirm:$false
+            $Result = Install-HMADProductAdmx -Name Vendor -PackagePath $script:VendorZip -Path $script:Target -UICulture en-US -Confirm:$false
             $Result.Files | Should -Be 2
             Should -Invoke Invoke-WebRequest -Times 0 -Exactly
-            { Install-PSGPOProductAdmx -Name Vendor, Suite -PackagePath $script:VendorZip -Path $script:Target -Confirm:$false } | Should -Throw '*-PackagePath with one product*'
-            { Install-PSGPOProductAdmx -Name Vendor -PackagePath (Join-Path $TestDrive 'missing.zip') -Path $script:Target -Confirm:$false } | Should -Throw "*No file*missing.zip*Vendor.zip*"
+            { Install-HMADProductAdmx -Name Vendor, Suite -PackagePath $script:VendorZip -Path $script:Target -Confirm:$false } | Should -Throw '*-PackagePath with one product*'
+            { Install-HMADProductAdmx -Name Vendor -PackagePath (Join-Path $TestDrive 'missing.zip') -Path $script:Target -Confirm:$false } | Should -Throw "*No file*missing.zip*Vendor.zip*"
         }
 
         It 'Says to give the package with -PackagePath when it cannot be downloaded' {
             Mock Invoke-WebRequest { throw 'No such host is known.' }
-            { Install-PSGPOProductAdmx -Name Vendor -Path $script:Target -Confirm:$false } | Should -Throw '*Cannot download https://contoso.example/Vendor.zip*https://contoso.example/admx*-PackagePath*'
+            { Install-HMADProductAdmx -Name Vendor -Path $script:Target -Confirm:$false } | Should -Throw '*Cannot download https://contoso.example/Vendor.zip*https://contoso.example/admx*-PackagePath*'
         }
 
         It 'Downloads nothing with -WhatIf' {
-            Install-PSGPOProductAdmx -Name Vendor -Path $script:Target -WhatIf | Should -BeNullOrEmpty
+            Install-HMADProductAdmx -Name Vendor -Path $script:Target -WhatIf | Should -BeNullOrEmpty
             Should -Invoke Invoke-WebRequest -Times 0 -Exactly
             Test-Path -LiteralPath (Join-Path $script:Target 'Vendor.admx') | Should -BeFalse
         }
@@ -342,7 +342,7 @@ InModuleScope -ModuleName HMAD {
             $null = New-Item -ItemType Directory -Path (Join-Path $Source 'en-us'), (Join-Path $Source 'fr-fr') -Force
             [System.IO.File]::WriteAllText((Join-Path $Source 'Zoom.admx'), (New-TestAdmx 'Zoom.Policies'))
             foreach ($Culture in 'en-us', 'fr-fr') { [System.IO.File]::WriteAllText((Join-Path $Source $Culture 'Zoom.adml'), (New-TestAdml 'Zoom')) }
-            $Result = Install-PSGPOProductAdmx -SourcePath $Source -Path $script:Target -AllLanguages -Confirm:$false
+            $Result = Install-HMADProductAdmx -SourcePath $Source -Path $script:Target -AllLanguages -Confirm:$false
             $Result.Product | Should -BeNullOrEmpty
             $Result.Files | Should -Be 3
             @(Get-ChildItem -LiteralPath $script:Target -Directory).Name | Should -BeExactly @('en-US', 'fr-FR') -Because 'the SYSVOL of Samba tells fr-fr and fr-FR apart'
@@ -354,9 +354,9 @@ InModuleScope -ModuleName HMAD {
             $null = New-Item -ItemType Directory -Path (Join-Path $Source 'en-US') -Force
             [System.IO.File]::WriteAllText((Join-Path $Source 'Zoom.admx'), (New-TestAdmx 'Zoom.Policies'))
             [System.IO.File]::WriteAllText((Join-Path $Source 'en-US' 'Zoom.adml'), (New-TestAdml 'Zoom' -WithoutHelp))
-            { Install-PSGPOProductAdmx -SourcePath $Source -Path $script:Target -UICulture en-US -Confirm:$false } | Should -Throw "*GPMC cannot read the ADMX files of*1 problems*lacks 1 strings*nothing is installed*"
+            { Install-HMADProductAdmx -SourcePath $Source -Path $script:Target -UICulture en-US -Confirm:$false } | Should -Throw "*GPMC cannot read the ADMX files of*1 problems*lacks 1 strings*nothing is installed*"
             Test-Path -LiteralPath (Join-Path $script:Target 'Zoom.admx') | Should -BeFalse
-            { Install-PSGPOProductAdmx -SourcePath (Join-Path $TestDrive 'nowhere') -Path $script:Target -Confirm:$false } | Should -Throw "*No folder*nowhere*"
+            { Install-HMADProductAdmx -SourcePath (Join-Path $TestDrive 'nowhere') -Path $script:Target -Confirm:$false } | Should -Throw "*No folder*nowhere*"
         }
 
         It 'Writes the central store of the domain controller, and the audit log' {
@@ -368,7 +368,7 @@ InModuleScope -ModuleName HMAD {
                 '\\dc.hardenbox.labo\SYSVOL\hardenbox.labo\Policies\PolicyDefinitions'
             }
             Mock Write-PSGPOAuditEntry { }
-            $Result = Install-PSGPOProductAdmx -Name Other -CentralStore -Directory $Directory -UICulture en-US -Confirm:$false
+            $Result = Install-HMADProductAdmx -Name Other -CentralStore -Directory $Directory -UICulture en-US -Confirm:$false
             $Result.Path | Should -Be '\\dc.hardenbox.labo\SYSVOL\hardenbox.labo\Policies\PolicyDefinitions'
             $script:Copied | Should -Be @('Common.admx', 'en-US/Common.adml', 'en-US/Other.adml', 'Other.admx')
             Should -Invoke Write-PSGPOAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'InstallAdmx' -and $Details.Product -eq 'Other' -and $Details.Version -eq '1.0' -and $Details.Files -eq 4 -and $Details.Sha256 -eq $script:Other.Sha256 }
@@ -378,13 +378,13 @@ InModuleScope -ModuleName HMAD {
             $Directory = [GPOToolsLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc.hardenbox.labo', 'Samba AD')
             Mock Get-PSGPOAdmxCentralStoreFile { 'windows.admx', 'vendor.admx' }
             Mock Copy-PSGPOAdmxCentralStore { }
-            { Install-PSGPOProductAdmx -Name Vendor -CentralStore -Directory $Directory -Confirm:$false } | Should -Throw "*already in '\\dc.hardenbox.labo\SYSVOL\hardenbox.labo\Policies\PolicyDefinitions' (Vendor.admx)*-Force*"
+            { Install-HMADProductAdmx -Name Vendor -CentralStore -Directory $Directory -Confirm:$false } | Should -Throw "*already in '\\dc.hardenbox.labo\SYSVOL\hardenbox.labo\Policies\PolicyDefinitions' (Vendor.admx)*-Force*"
             Should -Invoke Copy-PSGPOAdmxCentralStore -Times 0 -Exactly
             Should -Invoke Invoke-WebRequest -Times 0 -Exactly
         }
 
         It 'Refuses the central store of a domain that is not read from a domain controller' {
-            { Install-PSGPOProductAdmx -Name Vendor -CentralStore -Directory ([GPOToolsDirectory]::new('hardenbox.labo')) -Confirm:$false } | Should -Throw '*central store is in SYSVOL*'
+            { Install-HMADProductAdmx -Name Vendor -CentralStore -Directory ([GPOToolsDirectory]::new('hardenbox.labo')) -Confirm:$false } | Should -Throw '*central store is in SYSVOL*'
         }
 
         It 'Lists the .admx files of the central store of a Samba domain controller (smbclient)' -Skip:$IsWindows {

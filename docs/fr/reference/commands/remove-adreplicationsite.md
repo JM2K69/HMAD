@@ -80,6 +80,6 @@ Deletes several sites without asking.
 
 ## Voir aussi
 
-- [Remove-PSGPOReplicationSite](remove-psgporeplicationsite.md)
+- [Remove-HMADReplicationSite](remove-hmadreplicationsite.md)
 - [Move-ADDirectoryServer](move-addirectoryserver.md)
 - [Toutes les commandes](../commands.md)

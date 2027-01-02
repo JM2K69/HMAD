@@ -100,6 +100,6 @@ Enables the disabled computers of an organizational unit.
 
 ## Voir aussi
 
-- [Enable-PSGPOAccount](enable-psgpoaccount.md)
+- [Enable-HMADAccount](enable-hmadaccount.md)
 - [Disable-ADAccount](disable-adaccount.md)
 - [Toutes les commandes](../commands.md)

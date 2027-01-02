@@ -88,6 +88,6 @@ Deletes a computer and the objects it holds.
 
 ## Voir aussi
 
-- [Remove-PSGPOObject](remove-psgpoobject.md)
+- [Remove-HMADObject](remove-hmadobject.md)
 - [Get-ADComputer](get-adcomputer.md)
 - [Toutes les commandes](../commands.md)

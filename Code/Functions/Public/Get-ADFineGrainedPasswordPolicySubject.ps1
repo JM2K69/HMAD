@@ -44,7 +44,7 @@ function Get-ADFineGrainedPasswordPolicySubject {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-adfinegrainedpasswordpolicysubject/
 
     .LINK
-        Get-PSGPOFineGrainedPasswordPolicy
+        Get-HMADFineGrainedPasswordPolicy
 
     .LINK
         Add-ADFineGrainedPasswordPolicySubject

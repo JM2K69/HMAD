@@ -4,7 +4,7 @@
 
     The backups: those of GPMC (Backup-GPO, the Backup command of GPMC: a folder per backup, named
     by its ID, with bkupInfo.xml, Backup.xml and DomainSysvol\GPO\Machine|User), and those of
-    HMAD (Backup-PSGPO). Backup.xml lists the accounts of the GPO (SecurityGroups: SID,
+    HMAD (Backup-HMADGpo). Backup.xml lists the accounts of the GPO (SecurityGroups: SID,
     sAMAccountName, type, NetBIOS and DNS domain, UPN) and its client-side extensions.
 
     The migration table, as the Migration Table Editor of GPMC writes it (UTF-16):

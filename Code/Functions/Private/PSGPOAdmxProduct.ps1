@@ -1,7 +1,7 @@
 <#
     The ADMX files of other products than Windows (Office, Firefox, Adobe Acrobat and Reader,
     Edge, Chrome, Google Update), neither shipped with the module nor kept in its repository: the
-    files are their publishers' to publish. Install-PSGPOProductAdmx downloads the package of the
+    files are their publishers' to publish. Install-HMADProductAdmx downloads the package of the
     publisher and installs its .admx and .adml files. Resources/AdmxProducts.json pins each
     package (its address, size and SHA-256) and each of its files: its path in a PolicyDefinitions
     folder and the SHA-256 of its content. The files are found in the package by their content,
@@ -27,7 +27,7 @@ function Get-PSGPOAdmxProductCatalog {
     if (-not $Name) { return $products }
     foreach ($item in $Name) {
         $found = $products | Where-Object { [string]::Equals($_.Name, $item, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
-        if (-not $found) { throw "HMAD pins no ADMX files of '$item': $(@($products.Name) -join ', ') (Get-PSGPOProductAdmx). Install the ADMX files of another product with -SourcePath." }
+        if (-not $found) { throw "HMAD pins no ADMX files of '$item': $(@($products.Name) -join ', ') (Get-HMADProductAdmx). Install the ADMX files of another product with -SourcePath." }
         $found
     }
 }

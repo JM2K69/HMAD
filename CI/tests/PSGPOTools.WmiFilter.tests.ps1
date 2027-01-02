@@ -37,37 +37,37 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'WMI filters of a directory in memory' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Gpo = $Directory.FindGpo('C - Laptops - Power Management')
         }
 
         It 'Creates a filter, links a GPO to it, and shows it in the details' {
-            $Filter = New-PSGPOWmiFilter -Directory $Directory -Name 'Laptops' -Query 'SELECT * FROM Win32_Battery' -Description 'Computers with a battery'
+            $Filter = New-HMADWmiFilter -Directory $Directory -Name 'Laptops' -Query 'SELECT * FROM Win32_Battery' -Description 'Computers with a battery'
             $Filter.Queries | Should -Be 'root\CIMv2: SELECT * FROM Win32_Battery'
-            (Set-PSGPO -Directory $Directory -Name $Gpo.DisplayName -WmiFilter 'Laptops').WmiFilterId | Should -Be $Filter.Id
-            @((Get-PSGPOWmiFilter -Directory $Directory -Name 'Laptops').Gpos) | Should -Be @('C - Laptops - Power Management')
+            (Set-HMADGpo -Directory $Directory -Name $Gpo.DisplayName -WmiFilter 'Laptops').WmiFilterId | Should -Be $Filter.Id
+            @((Get-HMADWmiFilter -Directory $Directory -Name 'Laptops').Gpos) | Should -Be @('C - Laptops - Power Management')
             $Detail = Get-PSGPODirectoryDetail -Directory $Directory -Item $Gpo
             ($Detail.Properties | Where-Object Key -EQ 'WMI filter').Value | Should -Be 'Laptops (root\CIMv2: SELECT * FROM Win32_Battery)'
-            { New-PSGPOWmiFilter -Directory $Directory -Name 'laptops' -Query 'SELECT * FROM Win32_Battery' } | Should -Throw -ExpectedMessage '*already exists*'
+            { New-HMADWmiFilter -Directory $Directory -Name 'laptops' -Query 'SELECT * FROM Win32_Battery' } | Should -Throw -ExpectedMessage '*already exists*'
         }
 
         It 'Does not delete a filter a GPO uses, then deletes it once unlinked' {
-            $null = New-PSGPOWmiFilter -Directory $Directory -Name 'Laptops' -Query 'SELECT * FROM Win32_Battery'
-            $null = Set-PSGPO -Directory $Directory -Name $Gpo.DisplayName -WmiFilter 'Laptops'
-            Remove-PSGPOWmiFilter -Directory $Directory -Name 'Laptops' -Confirm:$false -ErrorVariable Problem -ErrorAction SilentlyContinue
+            $null = New-HMADWmiFilter -Directory $Directory -Name 'Laptops' -Query 'SELECT * FROM Win32_Battery'
+            $null = Set-HMADGpo -Directory $Directory -Name $Gpo.DisplayName -WmiFilter 'Laptops'
+            Remove-HMADWmiFilter -Directory $Directory -Name 'Laptops' -Confirm:$false -ErrorVariable Problem -ErrorAction SilentlyContinue
             "$Problem" | Should -BeLike '*is used by C - Laptops - Power Management*'
-            $null = Set-PSGPO -Directory $Directory -Name $Gpo.DisplayName -NoWmiFilter
+            $null = Set-HMADGpo -Directory $Directory -Name $Gpo.DisplayName -NoWmiFilter
             $Gpo.WmiFilterId | Should -BeNullOrEmpty
-            Remove-PSGPOWmiFilter -Directory $Directory -Name 'Laptops' -Confirm:$false
+            Remove-HMADWmiFilter -Directory $Directory -Name 'Laptops' -Confirm:$false
             $Directory.WmiFilters.Count | Should -Be 0
         }
 
         It 'Changes the name, description and queries of a filter, the GPO linked to it keeping it' {
             $Filter = $Directory.NewWmiFilter('Laptops', 'Computers with a battery', @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = 'SELECT * FROM Win32_Battery' }))
             $Directory.SetWmiFilter($Gpo, $Filter)
-            $null = New-PSGPOWmiFilter -Directory $Directory -Name 'Workstations' -Query 'SELECT * FROM Win32_OperatingSystem WHERE ProductType = 1'
+            $null = New-HMADWmiFilter -Directory $Directory -Name 'Workstations' -Query 'SELECT * FROM Win32_OperatingSystem WHERE ProductType = 1'
 
-            $Result = Set-PSGPOWmiFilter -Directory $Directory -Name 'Laptops' -NewName 'Portables' -Query 'SELECT * FROM Win32_Battery', 'SELECT * FROM Win32_PortableBattery'
+            $Result = Set-HMADWmiFilter -Directory $Directory -Name 'Laptops' -NewName 'Portables' -Query 'SELECT * FROM Win32_Battery', 'SELECT * FROM Win32_PortableBattery'
             $Result.Name | Should -Be 'Portables'
             $Result.Queries | Should -Be 'root\CIMv2: SELECT * FROM Win32_Battery; root\CIMv2: SELECT * FROM Win32_PortableBattery'
             $Result.Description | Should -Be 'Computers with a battery' -Because 'what is not given does not change'
@@ -75,16 +75,16 @@ InModuleScope -ModuleName HMAD {
             $Gpo.WmiFilterId | Should -Be $Filter.Id
             @($Directory.WmiFilters.Name) | Should -Be @('Portables', 'Workstations') -Because 'the filters stay sorted by name'
 
-            $Result = Set-PSGPOWmiFilter -Directory $Directory -Name 'Portables' -Description '' -Namespace 'root\cimv2'
+            $Result = Set-HMADWmiFilter -Directory $Directory -Name 'Portables' -Description '' -Namespace 'root\cimv2'
             $Result.Description | Should -BeNullOrEmpty
             $Result.Queries | Should -BeLike 'root\cimv2: *; root\cimv2: *'
 
-            { Set-PSGPOWmiFilter -Directory $Directory -Name 'Portables' -NewName 'workstations' } | Should -Throw -ExpectedMessage "*'workstations' already exists*"
-            { Set-PSGPOWmiFilter -Directory $Directory -Name 'Portables' } | Should -Throw -ExpectedMessage '*what changes*'
-            { Set-PSGPOWmiFilter -Directory $Directory -Name 'Nothing' -Description '' } | Should -Throw -ExpectedMessage "*No WMI filter named 'Nothing'*"
+            { Set-HMADWmiFilter -Directory $Directory -Name 'Portables' -NewName 'workstations' } | Should -Throw -ExpectedMessage "*'workstations' already exists*"
+            { Set-HMADWmiFilter -Directory $Directory -Name 'Portables' } | Should -Throw -ExpectedMessage '*what changes*'
+            { Set-HMADWmiFilter -Directory $Directory -Name 'Nothing' -Description '' } | Should -Throw -ExpectedMessage "*No WMI filter named 'Nothing'*"
             { $Directory.EditWmiFilter($Filter, 'Portables', '', @()) } | Should -Throw -ExpectedMessage '*at least one query*'
             # A name that only changes its case is the same filter.
-            (Set-PSGPOWmiFilter -Directory $Directory -Name 'Portables' -NewName 'PORTABLES').Name | Should -Be 'PORTABLES'
+            (Set-HMADWmiFilter -Directory $Directory -Name 'Portables' -NewName 'PORTABLES').Name | Should -Be 'PORTABLES'
         }
 
         It 'Shows WMI Filters and each filter, with its queries and the GPOs using it' {
@@ -108,32 +108,32 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Refuses an unknown filter and a call that changes nothing' {
-            { Set-PSGPO -Directory $Directory -Name $Gpo.DisplayName -WmiFilter 'Nothing' } | Should -Throw -ExpectedMessage "*No WMI filter named 'Nothing'*"
-            { Set-PSGPO -Directory $Directory -Name $Gpo.DisplayName } | Should -Throw -ExpectedMessage '*what changes*'
+            { Set-HMADGpo -Directory $Directory -Name $Gpo.DisplayName -WmiFilter 'Nothing' } | Should -Throw -ExpectedMessage "*No WMI filter named 'Nothing'*"
+            { Set-HMADGpo -Directory $Directory -Name $Gpo.DisplayName } | Should -Throw -ExpectedMessage '*what changes*'
         }
 
         It 'Backs up the filter of a GPO, shows when it changed, and links it again at the restore' {
             $Root = Join-Path $TestDrive "wmi-$([guid]::NewGuid())"
             $Filter = $Directory.NewWmiFilter('Laptops', '', @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = 'SELECT * FROM Win32_Battery' }))
             $Directory.SetWmiFilter($Gpo, $Filter)
-            $With = Backup-PSGPO -Directory $Directory -Path $Root -Name $Gpo.DisplayName
+            $With = Backup-HMADGpo -Directory $Directory -Path $Root -Name $Gpo.DisplayName
             $With.WmiFilter.Name | Should -Be 'Laptops'
             $With.HasWmiFilter | Should -BeTrue
 
             $Directory.SetWmiFilter($Gpo, $null)
-            $Without = Backup-PSGPO -Directory $Directory -Path $Root -Name $Gpo.DisplayName
+            $Without = Backup-HMADGpo -Directory $Directory -Path $Root -Name $Gpo.DisplayName
             $Without.Result | Should -Be 'Created' -Because 'the GPO changed: its WMI filter'
-            $Change = @(Compare-PSGPOBackup -ReferenceBackup $With -DifferenceBackup $Without) | Where-Object Name -EQ 'WMI filter'
+            $Change = @(Compare-HMADBackup -ReferenceBackup $With -DifferenceBackup $Without) | Where-Object Name -EQ 'WMI filter'
             $Change.Change | Should -Be 'Removed'
 
-            $Result = Restore-PSGPO -Backup $With -Directory $Directory -Confirm:$false
+            $Result = Restore-HMADGpo -Backup $With -Directory $Directory -Confirm:$false
             $Gpo.WmiFilterId | Should -Be $Filter.Id -Because 'the restore links it again'
             $Result.Problems | Should -BeNullOrEmpty
 
             # A filter deleted since: the restore says so.
             $Directory.SetWmiFilter($Gpo, $null)
             $Directory.RemoveWmiFilter($Filter)
-            $Result = Restore-PSGPO -Backup $With -Directory $Directory -Confirm:$false
+            $Result = Restore-HMADGpo -Backup $With -Directory $Directory -Confirm:$false
             "$($Result.Problems)" | Should -BeLike "*WMI filter 'Laptops' is not in the domain anymore*"
         }
     }
@@ -158,7 +158,7 @@ InModuleScope -ModuleName HMAD {
             $All = 0x100F01FF
         }
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Filter = $Directory.NewWmiFilter('Laptops', '', @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = 'SELECT * FROM Win32_Battery' }))
         }
 
@@ -203,25 +203,25 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Delegates the creation of the filters and the change of one; the filters inherit the full control of the container' {
-            @(Get-PSGPOWmiFilterPermission -Directory $Directory | ForEach-Object { "$($_.Trustee)=$($_.Permission)" }) |
+            @(Get-HMADWmiFilterPermission -Directory $Directory | ForEach-Object { "$($_.Trustee)=$($_.Permission)" }) |
                 Should -Be @('Domain Admins=WmiFullControl', 'Enterprise Admins=WmiFullControl', 'Administrators=WmiCreate', 'Group Policy Creator Owners=WmiCreate')
-            $Row = Set-PSGPOWmiFilterPermission -Directory $Directory -Account 'GPO-Tier1-Admins' -Permission WmiCreate
+            $Row = Set-HMADWmiFilterPermission -Directory $Directory -Account 'GPO-Tier1-Admins' -Permission WmiCreate
             $Row.Permission | Should -Be 'WmiCreate'
             $Row.WmiFilter | Should -BeNullOrEmpty
-            (Get-PSGPOWmiFilterPermission -Directory $Directory -Name 'Laptops' | Where-Object Trustee -EQ 'GPO-Tier1-Admins') | Should -BeNullOrEmpty -Because 'Creator owner changes the filters it creates only'
-            $null = Set-PSGPOWmiFilterPermission -Directory $Directory -Account 'GPO-Tier1-Admins' -Permission WmiFullControl
-            $Inherited = Get-PSGPOWmiFilterPermission -Directory $Directory -Name 'Laptops' | Where-Object Trustee -EQ 'GPO-Tier1-Admins'
+            (Get-HMADWmiFilterPermission -Directory $Directory -Name 'Laptops' | Where-Object Trustee -EQ 'GPO-Tier1-Admins') | Should -BeNullOrEmpty -Because 'Creator owner changes the filters it creates only'
+            $null = Set-HMADWmiFilterPermission -Directory $Directory -Account 'GPO-Tier1-Admins' -Permission WmiFullControl
+            $Inherited = Get-HMADWmiFilterPermission -Directory $Directory -Name 'Laptops' | Where-Object Trustee -EQ 'GPO-Tier1-Admins'
             "$($Inherited.Permission) $($Inherited.Inherited)" | Should -Be 'WmiFullControl True'
 
-            $Row = Set-PSGPOWmiFilterPermission -Directory $Directory -Name 'Lap*' -Account 'GPO-Tier2-Admins' -Permission WmiEdit
+            $Row = Set-HMADWmiFilterPermission -Directory $Directory -Name 'Lap*' -Account 'GPO-Tier2-Admins' -Permission WmiEdit
             "$($Row.WmiFilter) $($Row.Permission) $($Row.Inherited)" | Should -Be 'Laptops WmiEdit False'
-            $null = Set-PSGPOWmiFilterPermission -Directory $Directory -Name 'Laptops' -Account 'GPO-Tier2-Admins' -Permission None
-            Get-PSGPOWmiFilterPermission -Directory $Directory -Name 'Laptops' | Where-Object Trustee -EQ 'GPO-Tier2-Admins' | Should -BeNullOrEmpty
-            Set-PSGPOWmiFilterPermission -Directory $Directory -Name 'Laptops' -Account 'GPO-Tier2-Admins' -Permission WmiEdit -WhatIf
-            Get-PSGPOWmiFilterPermission -Directory $Directory -Name 'Laptops' | Where-Object Trustee -EQ 'GPO-Tier2-Admins' | Should -BeNullOrEmpty
+            $null = Set-HMADWmiFilterPermission -Directory $Directory -Name 'Laptops' -Account 'GPO-Tier2-Admins' -Permission None
+            Get-HMADWmiFilterPermission -Directory $Directory -Name 'Laptops' | Where-Object Trustee -EQ 'GPO-Tier2-Admins' | Should -BeNullOrEmpty
+            Set-HMADWmiFilterPermission -Directory $Directory -Name 'Laptops' -Account 'GPO-Tier2-Admins' -Permission WmiEdit -WhatIf
+            Get-HMADWmiFilterPermission -Directory $Directory -Name 'Laptops' | Where-Object Trustee -EQ 'GPO-Tier2-Admins' | Should -BeNullOrEmpty
 
-            { Set-PSGPOWmiFilterPermission -Directory $Directory -Name 'Laptops' -Account 'GPO-Tier2-Admins' -Permission WmiCreate } | Should -Throw -ExpectedMessage '*WmiCreate is a permission of WMI Filters*'
-            { Set-PSGPOWmiFilterPermission -Directory $Directory -Account 'GPO-Tier2-Admins' -Permission WmiEdit } | Should -Throw -ExpectedMessage '*WmiEdit is a permission of a filter*'
+            { Set-HMADWmiFilterPermission -Directory $Directory -Name 'Laptops' -Account 'GPO-Tier2-Admins' -Permission WmiCreate } | Should -Throw -ExpectedMessage '*WmiCreate is a permission of WMI Filters*'
+            { Set-HMADWmiFilterPermission -Directory $Directory -Account 'GPO-Tier2-Admins' -Permission WmiEdit } | Should -Throw -ExpectedMessage '*WmiEdit is a permission of a filter*'
             $Filter.CanEdit = $false
             { $Directory.SetWmiFilterPermission($Filter, 'GPO-Tier2-Admins', 'WmiEdit') } | Should -Throw -ExpectedMessage "*cannot change the permissions of the WMI filter 'Laptops'*"
         }
@@ -234,7 +234,7 @@ InModuleScope -ModuleName HMAD {
             $WindowsMof = Join-Path $PSScriptRoot 'Fixtures' 'WmiFilter' 'windows-export.mof'
         }
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.Account = 'HARDENBOX\bob'
             $Root = Join-Path $TestDrive "mof-$([guid]::NewGuid())"
         }
@@ -268,16 +268,16 @@ InModuleScope -ModuleName HMAD {
                     [pscustomobject]@{ Namespace = 'root\CIMv2'; Query = 'SELECT * FROM Win32_Battery' }
                     [pscustomobject]@{ Namespace = 'root\WMI'; Query = 'SELECT * FROM BatteryStatus WHERE Voltage > 0' }))
             $null = $Directory.NewWmiFilter('Workstations', '', @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = 'SELECT * FROM Win32_OperatingSystem WHERE ProductType = 1' }))
-            $Files = @(Export-PSGPOWmiFilter -Directory $Directory -Name '*' -Path $Root)
+            $Files = @(Export-HMADWmiFilter -Directory $Directory -Name '*' -Path $Root)
             @($Files.Name) | Should -Be @('Laptops_ battery.mof', 'Workstations.mof')
-            { Export-PSGPOWmiFilter -Directory $Directory -Name '*' -Path (Join-Path $Root 'one.mof') } | Should -Throw -ExpectedMessage '*give a folder for the 2 WMI filters*'
-            Export-PSGPOWmiFilter -Directory $Directory -Name 'Workstations' -Path $Root -ErrorVariable Problem -ErrorAction SilentlyContinue
+            { Export-HMADWmiFilter -Directory $Directory -Name '*' -Path (Join-Path $Root 'one.mof') } | Should -Throw -ExpectedMessage '*give a folder for the 2 WMI filters*'
+            Export-HMADWmiFilter -Directory $Directory -Name 'Workstations' -Path $Root -ErrorVariable Problem -ErrorAction SilentlyContinue
             "$Problem" | Should -BeLike '*exists*-Force replaces it*'
-            (Export-PSGPOWmiFilter -Directory $Directory -Name 'Workstations' -Path (Join-Path $Root 'Workstations.mof') -Force).Name | Should -Be 'Workstations.mof'
+            (Export-HMADWmiFilter -Directory $Directory -Name 'Workstations' -Path (Join-Path $Root 'Workstations.mof') -Force).Name | Should -Be 'Workstations.mof'
 
             # Into another domain: the same filters.
-            $Other = Import-PSGPODirectory -Path $SamplePath
-            $Imported = @($Files | Import-PSGPOWmiFilter -Directory $Other)
+            $Other = Import-HMADDirectory -Path $SamplePath
+            $Imported = @($Files | Import-HMADWmiFilter -Directory $Other)
             @($Imported.Name) | Should -Be @('Laptops: battery', 'Workstations')
             $Copy = $Other.FindWmiFilter('Laptops: battery')
             $Copy.Description | Should -Be 'Computers with a battery'
@@ -285,10 +285,10 @@ InModuleScope -ModuleName HMAD {
             $Copy.Id | Should -Not -Be $Laptops.Id -Because 'an imported filter gets a new Id'
 
             # Into the same domain: refused under the same name, imported under another one.
-            Import-PSGPOWmiFilter -Directory $Directory -Path $Files[0].FullName -ErrorVariable Problem -ErrorAction SilentlyContinue
+            Import-HMADWmiFilter -Directory $Directory -Path $Files[0].FullName -ErrorVariable Problem -ErrorAction SilentlyContinue
             "$Problem" | Should -BeLike "*'Laptops: battery' already exists*Give it another name with -Name.*"
-            (Import-PSGPOWmiFilter -Directory $Directory -Path $Files[0].FullName -Name 'Laptops (copy)').Queries | Should -Be $Laptops.GetQueryText()
-            Import-PSGPOWmiFilter -Directory $Directory -Path $Files[1].FullName -WhatIf
+            (Import-HMADWmiFilter -Directory $Directory -Path $Files[0].FullName -Name 'Laptops (copy)').Queries | Should -Be $Laptops.GetQueryText()
+            Import-HMADWmiFilter -Directory $Directory -Path $Files[1].FullName -WhatIf
             @($Directory.WmiFilters.Name) | Should -Be @('Laptops (copy)', 'Laptops: battery', 'Workstations')
         }
 
@@ -321,14 +321,14 @@ instance of MSFT_SomFilter { ID = "{D8D7BCE7-71A4-4BB9-9F4C-6322B132BF43}"; Name
             { ConvertFrom-PSGPOWmiFilterMof -Text '' } | Should -Throw -ExpectedMessage '*no instance of MSFT_SomFilter*'
             $Bad = Join-Path $TestDrive 'bad.mof'
             Set-Content -LiteralPath $Bad -Value 'class Something { };'
-            Import-PSGPOWmiFilter -Directory $Directory -Path $Bad -ErrorVariable Problem -ErrorAction SilentlyContinue
+            Import-HMADWmiFilter -Directory $Directory -Path $Bad -ErrorVariable Problem -ErrorAction SilentlyContinue
             "$Problem" | Should -BeLike '*bad.mof is not imported*'
         }
     }
 
     Describe 'WMI filter creator: ready-made queries, WQL, test and export without a domain' {
         It 'Has ready-made queries that are valid WQL, each with its category, source and parameters filled' {
-            $Templates = @(Get-PSGPOWmiQueryTemplate)
+            $Templates = @(Get-HMADWmiQueryTemplate)
             $Templates.Count | Should -BeGreaterThan 60
             @($Templates.Id | Select-Object -Unique).Count | Should -Be $Templates.Count -Because 'an Id names one query'
             $Classes = @((Get-PSGPOWmiCatalog).Classes.Name)
@@ -345,14 +345,14 @@ instance of MSFT_SomFilter { ID = "{D8D7BCE7-71A4-4BB9-9F4C-6322B132BF43}"; Name
         }
 
         It 'Fills the parameters of a query: a number times its multiplier, a choice by its value or text, a text escaped' {
-            (Get-PSGPOWmiQueryTemplate -Id Memory -Value @{ Memory = '16' }).Query | Should -Be 'SELECT * FROM Win32_ComputerSystem WHERE TotalPhysicalMemory >= 16000000000'
-            (Get-PSGPOWmiQueryTemplate -Id FreeSpace -Value @{ Free = '1,5' }).Query | Should -Be "SELECT * FROM Win32_LogicalDisk WHERE DeviceID = 'C:' AND FreeSpace >= 1610612736"
-            (Get-PSGPOWmiQueryTemplate -Id WindowsServerVersion -Value @{ Build = 'Windows Server 2022 (20348)' }).Query | Should -BeLike "*BuildNumber = '20348'*"
-            (Get-PSGPOWmiQueryTemplate -Id FolderExists -Value @{ Path = "C:\O'Neil" }).Query | Should -Be "SELECT * FROM Win32_Directory WHERE Name = 'C:\\O\'Neil'"
-            { Get-PSGPOWmiQueryTemplate -Id Memory -Value @{ Memory = 'lots' } } | Should -Throw -ExpectedMessage 'Memory (GB) is a number: lots is not one.'
-            { Get-PSGPOWmiQueryTemplate -Id Edition -Value @{ Sku = 'Home' } } | Should -Throw -ExpectedMessage 'Home is not a choice of Edition.'
-            { Get-PSGPOWmiQueryTemplate -Id Nothing } | Should -Throw -ExpectedMessage "No ready-made WMI query 'Nothing'*"
-            @(Get-PSGPOWmiQueryTemplate -Category 'Virtual*').Id | Should -Contain 'VMwareGuest'
+            (Get-HMADWmiQueryTemplate -Id Memory -Value @{ Memory = '16' }).Query | Should -Be 'SELECT * FROM Win32_ComputerSystem WHERE TotalPhysicalMemory >= 16000000000'
+            (Get-HMADWmiQueryTemplate -Id FreeSpace -Value @{ Free = '1,5' }).Query | Should -Be "SELECT * FROM Win32_LogicalDisk WHERE DeviceID = 'C:' AND FreeSpace >= 1610612736"
+            (Get-HMADWmiQueryTemplate -Id WindowsServerVersion -Value @{ Build = 'Windows Server 2022 (20348)' }).Query | Should -BeLike "*BuildNumber = '20348'*"
+            (Get-HMADWmiQueryTemplate -Id FolderExists -Value @{ Path = "C:\O'Neil" }).Query | Should -Be "SELECT * FROM Win32_Directory WHERE Name = 'C:\\O\'Neil'"
+            { Get-HMADWmiQueryTemplate -Id Memory -Value @{ Memory = 'lots' } } | Should -Throw -ExpectedMessage 'Memory (GB) is a number: lots is not one.'
+            { Get-HMADWmiQueryTemplate -Id Edition -Value @{ Sku = 'Home' } } | Should -Throw -ExpectedMessage 'Home is not a choice of Edition.'
+            { Get-HMADWmiQueryTemplate -Id Nothing } | Should -Throw -ExpectedMessage "No ready-made WMI query 'Nothing'*"
+            @(Get-HMADWmiQueryTemplate -Category 'Virtual*').Id | Should -Contain 'VMwareGuest'
         }
 
         It 'Checks the syntax of WQL and says where it is wrong: <Query>' -ForEach @(
@@ -395,34 +395,34 @@ instance of MSFT_SomFilter { ID = "{D8D7BCE7-71A4-4BB9-9F4C-6322B132BF43}"; Name
 
         It 'Exports a filter written without a domain, as GPMC reads it, and refuses a query that is not valid' {
             $Root = Join-Path $TestDrive 'creator'
-            $Query = Get-PSGPOWmiQueryTemplate -Id Laptops, Os64
-            $File = [pscustomobject]@{ Name = 'Laptops 64'; Description = 'Created offline'; Queries = $Query } | Export-PSGPOWmiFilter -Path $Root -Domain 'contoso.com'
+            $Query = Get-HMADWmiQueryTemplate -Id Laptops, Os64
+            $File = [pscustomobject]@{ Name = 'Laptops 64'; Description = 'Created offline'; Queries = $Query } | Export-HMADWmiFilter -Path $Root -Domain 'contoso.com'
             $File.Name | Should -Be 'Laptops 64.mof'
             $Read = ConvertFrom-PSGPOWmiFilterMof -Bytes ([System.IO.File]::ReadAllBytes($File.FullName))
             $Read.Name | Should -Be 'Laptops 64'
             $Read.Domain | Should -Be 'contoso.com'
             @($Read.Queries.Query) | Should -Be @($Query.Query)
             $Read.Id | Should -Not -Be ([guid]::Empty)
-            { [pscustomobject]@{ Name = 'Bad'; Queries = @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = 'SELECT * FROM' }) } | Export-PSGPOWmiFilter -Path $Root } |
+            { [pscustomobject]@{ Name = 'Bad'; Queries = @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = 'SELECT * FROM' }) } | Export-HMADWmiFilter -Path $Root } |
                 Should -Throw -ExpectedMessage "The query 'SELECT * FROM' of the WMI filter 'Bad' is not valid WQL*"
             # A domain imports it as a file of GPMC.
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            (Import-PSGPOWmiFilter -Directory $Directory -Path $File.FullName).Name | Should -Be 'Laptops 64'
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            (Import-HMADWmiFilter -Directory $Directory -Path $File.FullName).Name | Should -Be 'Laptops 64'
         }
 
         It 'Tests a filter on this computer, as Windows evaluates it' -Skip:(-not $IsWindows) {
-            $Result = Test-PSGPOWmiFilter -Query 'SELECT * FROM Win32_OperatingSystem', "SELECT * FROM Win32_Service WHERE Name = 'No service has this name'"
+            $Result = Test-HMADWmiFilter -Query 'SELECT * FROM Win32_OperatingSystem', "SELECT * FROM Win32_Service WHERE Name = 'No service has this name'"
             $Result.Applies | Should -BeFalse -Because 'a query returns nothing'
             @($Result.Queries.Result) | Should -Be @('Match', 'NoMatch')
-            $Failed = Test-PSGPOWmiFilter -Query 'SELECT * FROM Win32_Nothing'
+            $Failed = Test-HMADWmiFilter -Query 'SELECT * FROM Win32_Nothing'
             $Failed.Queries[0].Result | Should -Be 'Error'
             $Failed.Applies | Should -BeFalse
-            (Get-PSGPOWmiQueryTemplate -Id Workstations, Servers | Test-PSGPOWmiFilter).Applies | Should -BeFalse -Because 'a computer is not both'
-            { Test-PSGPOWmiFilter -Query 'SELECT * FROM' } | Should -Throw -ExpectedMessage "The query 'SELECT * FROM' is not valid WQL*"
+            (Get-HMADWmiQueryTemplate -Id Workstations, Servers | Test-HMADWmiFilter).Applies | Should -BeFalse -Because 'a computer is not both'
+            { Test-HMADWmiFilter -Query 'SELECT * FROM' } | Should -Throw -ExpectedMessage "The query 'SELECT * FROM' is not valid WQL*"
         }
 
         It 'Refuses to test a filter elsewhere than on Windows' -Skip:$IsWindows {
-            { Test-PSGPOWmiFilter -Query 'SELECT * FROM Win32_OperatingSystem' } | Should -Throw -ExpectedMessage 'WMI is a service of Windows*'
+            { Test-HMADWmiFilter -Query 'SELECT * FROM Win32_OperatingSystem' } | Should -Throw -ExpectedMessage 'WMI is a service of Windows*'
         }
     }
 }

@@ -136,7 +136,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Reads the workflow of the configuration, its groups split' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.WriteConfigurationFile([System.Text.Encoding]::UTF8.GetBytes("@{ Workflow = @{ Enabled = `$true; Creators = 'GPO-Tier1-Admins, GPO-Tier2-Admins ,'; CreatorRights = 'EditSettings' } }"))
             try {
                 Use-PSGPODomainConfiguration -Directory $Directory -Force
@@ -155,7 +155,7 @@ InModuleScope -ModuleName HMAD {
             @{ Case = 'with unknown rights for the creators'; Content = "@{ Workflow = @{ CreatorRights = 'Owner' } }"; Message = '*CreatorRights must be ReadOnly or EditSettings*' }
             @{ Case = 'with two owners'; Content = "@{ Workflow = @{ ApprovedOwner = 'A, B' } }"; Message = '*ApprovedOwner is one group*' }
         ) {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.WriteConfigurationFile([System.Text.Encoding]::UTF8.GetBytes($Content))
             try {
                 "$(@(Use-PSGPODomainConfiguration -Directory $Directory -Force 3>&1))" | Should -BeLike $Message
@@ -261,7 +261,7 @@ InModuleScope -ModuleName HMAD {
                 Mock Get-PSGPOWorkflowSetting { [pscustomobject]@{ Enabled = $false } }
                 $Directory.IsDomainAdministrator = $false
                 $script:Saved = $script:PSGPOConfigurationState
-                # CN=Policies as Initialize-PSGPOWorkflow leaves it: the creators create GPOs.
+                # CN=Policies as Initialize-HMADWorkflow leaves it: the creators create GPOs.
                 $script:Policies = [GPOToolsSecurityDescriptor]::new()
                 $script:Policies.Dacl = [System.Collections.Generic.List[GPOToolsAce]]::new()
                 $script:Policies.Dacl.Add([GPOToolsAce]::new(5, 0, 0x1, "$Domain-520", [guid]'f30e3bc2-9ff0-11d1-b603-0000f80367c1'))
@@ -402,7 +402,7 @@ InModuleScope -ModuleName HMAD {
             $script:Store = $null
             $Rows = [System.Collections.Generic.List[object]]::new()
             { Set-PSGPODomainWorkflowDelegation -Directory $Directory -Apply | ForEach-Object { $Rows.Add($_) } } |
-                Should -Throw 'Nothing was changed: there is no central store*Install-PSGPOAdmx -CentralStore*then run Initialize-PSGPOWorkflow -Apply again.'
+                Should -Throw 'Nothing was changed: there is no central store*Install-HMADAdmx -CentralStore*then run Initialize-HMADWorkflow -Apply again.'
             @($Rows.State | Select-Object -Unique) | Should -Be @('Missing') -Because 'a creator could create the central store, and own it; the rows say what is missing'
             $Rows[-1].Account | Should -BeNullOrEmpty
             Should -Invoke Set-PSGPODomainDacl -Times 0
@@ -412,7 +412,7 @@ InModuleScope -ModuleName HMAD {
         It 'Stops a script that delegates, whatever its error preference' {
             $script:Store = $null
             Mock Use-PSGPODomainConfiguration { }
-            $Script = { $ErrorActionPreference = 'Continue'; Initialize-PSGPOWorkflow -Directory $Directory -Apply -Confirm:$false; 'went on' }
+            $Script = { $ErrorActionPreference = 'Continue'; Initialize-HMADWorkflow -Directory $Directory -Apply -Confirm:$false; 'went on' }
             { & $Script } | Should -Throw '*there is no central store*'
         }
 
@@ -438,7 +438,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Workflow of a directory in memory' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.Account = 'HARDENBOX\tech1'
             $Root = Join-Path $TestDrive "approval-$([guid]::NewGuid())"
         }
@@ -485,30 +485,30 @@ InModuleScope -ModuleName HMAD {
             $Gpo = $Directory.NewGpo('T1 - Proxy')
             $Directory.Workflow = New-Workflow -Approver $true
             $Directory.Account = 'HARDENBOX\admin'
-            Approve-PSGPO -Name 'Default Domain Policy' -Directory $Directory -BackupPath $Root -Confirm:$false -ErrorVariable Refused -ErrorAction SilentlyContinue
+            Approve-HMADGpo -Name 'Default Domain Policy' -Directory $Directory -BackupPath $Root -Confirm:$false -ErrorVariable Refused -ErrorAction SilentlyContinue
             "$Refused" | Should -BeLike '*does not wait for an approval*'
 
-            $Result = Approve-PSGPO -Name 'T1 - Proxy' -Directory $Directory -CreatorRights EditSettings -ApplyTo 'APPLY_T1 - Proxy' -BackupPath $Root -Confirm:$false
+            $Result = Approve-HMADGpo -Name 'T1 - Proxy' -Directory $Directory -CreatorRights EditSettings -ApplyTo 'APPLY_T1 - Proxy' -BackupPath $Root -Confirm:$false
             $Result.Owner | Should -Be 'Domain Admins'
             $Result.CreatedBy | Should -Be 'HARDENBOX\tech1'
             $Result.AppliedBy | Should -Be 'APPLY_T1 - Proxy'
             $Result.Problem | Should -BeNullOrEmpty
             $Gpo.ApprovalState | Should -Be 'Approved'
             $Gpo.SecurityFiltering | Should -Be @('APPLY_T1 - Proxy')
-            $Backup = Get-PSGPOBackup -Path $Root -Approved
+            $Backup = Get-HMADBackup -Path $Root -Approved
             $Backup.Id | Should -Be $Gpo.Id
             $Backup.Comment | Should -Be 'Approved by HARDENBOX\admin, created by HARDENBOX\tech1: the creators edit its settings; applied by APPLY_T1 - Proxy.'
-            (Get-PSGPODrift -Directory $Directory -Path $Root -Name 'T1 - Proxy').State | Should -Be 'InSync'
+            (Get-HMADDrift -Directory $Directory -Path $Root -Name 'T1 - Proxy').State | Should -Be 'InSync'
         }
 
         It 'Creates the security filtering groups at the approval: the GPO applies to APPLY_ and is denied to DENY_' {
             $Directory.Workflow = New-Workflow -Creator $true
             $Gpo = $Directory.NewGpo('T1 - Proxy')
             $Directory.Workflow = New-Workflow -Approver $true
-            { Approve-PSGPO -Name 'T1 - Proxy' -Directory $Directory -CreateFilteringGroups -ApplyTo 'X' -BackupPath $Root -Confirm:$false } | Should -Throw '*do not give -ApplyTo or -DenyTo*'
-            { Approve-PSGPO -Name 'T1 - Proxy' -Directory $Directory -GroupContainer 'OU=Groups' -BackupPath $Root -Confirm:$false } | Should -Throw '*-GroupContainer is where*'
+            { Approve-HMADGpo -Name 'T1 - Proxy' -Directory $Directory -CreateFilteringGroups -ApplyTo 'X' -BackupPath $Root -Confirm:$false } | Should -Throw '*do not give -ApplyTo or -DenyTo*'
+            { Approve-HMADGpo -Name 'T1 - Proxy' -Directory $Directory -GroupContainer 'OU=Groups' -BackupPath $Root -Confirm:$false } | Should -Throw '*-GroupContainer is where*'
 
-            $Result = Approve-PSGPO -Name 'T1 - Proxy' -Directory $Directory -CreateFilteringGroups -GroupContainer 'OU=Users,OU=Lyon,OU=Sites' -BackupPath $Root -Confirm:$false
+            $Result = Approve-HMADGpo -Name 'T1 - Proxy' -Directory $Directory -CreateFilteringGroups -GroupContainer 'OU=Users,OU=Lyon,OU=Sites' -BackupPath $Root -Confirm:$false
             $Result.AppliedBy | Should -Be 'APPLY_T1 - Proxy'
             $Result.DeniedTo | Should -Be 'DENY_T1 - Proxy'
             $Result.GroupsCreated | Should -Be @(
@@ -516,7 +516,7 @@ InModuleScope -ModuleName HMAD {
                 'CN=DENY_T1 - Proxy,OU=Users,OU=Lyon,OU=Sites,DC=hardenbox,DC=labo')
             $Gpo.SecurityFiltering | Should -Be @('APPLY_T1 - Proxy')
             $Gpo.DeniedTo | Should -Be @('DENY_T1 - Proxy')
-            (Get-PSGPOBackup -Path $Root -Approved).Comment | Should -BeLike '*applied by APPLY_T1 - Proxy, denied to DENY_T1 - Proxy.'
+            (Get-HMADBackup -Path $Root -Approved).Comment | Should -BeLike '*applied by APPLY_T1 - Proxy, denied to DENY_T1 - Proxy.'
         }
 
         It 'Approves a GPO with the groups it already has, and is not approved when its groups cannot be created' {
@@ -529,11 +529,11 @@ InModuleScope -ModuleName HMAD {
             $Existing.Deny.Name | Should -Be 'DENY_T1 - Proxy'
 
             # Its groups exist: creating them again fails, and the GPO stays pending.
-            { Approve-PSGPO -Name 'T1 - Proxy' -Directory $Directory -CreateFilteringGroups -BackupPath $Root -Confirm:$false -ErrorAction Stop } | Should -Throw '*security filtering groups cannot be created*already exists*'
+            { Approve-HMADGpo -Name 'T1 - Proxy' -Directory $Directory -CreateFilteringGroups -BackupPath $Root -Confirm:$false -ErrorAction Stop } | Should -Throw '*security filtering groups cannot be created*already exists*'
             $Gpo.ApprovalState | Should -Be 'Pending'
 
             # Without -ApplyTo: its own groups.
-            $Result = Approve-PSGPO -Name 'T1 - Proxy' -Directory $Directory -BackupPath $Root -Confirm:$false
+            $Result = Approve-HMADGpo -Name 'T1 - Proxy' -Directory $Directory -BackupPath $Root -Confirm:$false
             $Result.AppliedBy | Should -Be 'APPLY_T1 - Proxy'
             $Result.DeniedTo | Should -Be 'DENY_T1 - Proxy'
             $Result.GroupsCreated | Should -BeNullOrEmpty
@@ -547,7 +547,7 @@ InModuleScope -ModuleName HMAD {
     }
     Describe 'GPOs waiting for approval in the tree' {
         It 'Lists them in a node of their own, expanded when the console opens, and says how many are below an OU' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             # The first link of a GPO to an OU (not to the domain).
             $Soms = [System.Collections.Generic.List[object]]::new()
             $Queue = [System.Collections.Generic.Queue[object]]::new(@($Directory.Domain))
@@ -587,7 +587,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Shows a creator its own GPOs waiting, not the ones of another tier; an approver every one' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Soms = [System.Collections.Generic.List[object]]::new()
             $Queue = [System.Collections.Generic.Queue[object]]::new(@($Directory.Domain))
             while ($Queue.Count) { $Som = $Queue.Dequeue(); $Soms.Add($Som); foreach ($Child in $Som.Children) { $Queue.Enqueue($Child) } }

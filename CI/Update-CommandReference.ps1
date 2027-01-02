@@ -31,11 +31,15 @@ $names = @($module.ExportedFunctions.Keys | Sort-Object)
 $text = @{
     en = @{ Syntax = 'Syntax'; Description = 'Description'; Parameters = 'Parameters'; Examples = 'Examples'; Example = 'Example'; Outputs = 'Outputs'; Related = 'Related'
         Type = 'Type'; Required = 'Required'; Position = 'Position'; Default = 'Default value'; Pipeline = 'Accepts pipeline input'; Yes = 'Yes'; No = 'No'; Named = 'Named'
-        Note = 'The help of the command, as `Get-Help {0} -Full` gives it.'; All = 'All the commands'; Menu = 'Commands of HMAD'; MenuMicrosoft = 'Commands of {0}'; Object = 'Object'; Module = 'Module of Microsoft'; Commands = 'Commands'; None = 'None' }
+        Note = 'The help of the command, as `Get-Help {0} -Full` gives it.'; All = 'All the commands'; Menu = 'Commands of HMAD'; MenuMicrosoft = 'Commands of {0}'; Object = 'Object'; Module = 'Module of Microsoft'; Commands = 'Commands'; None = 'None'; Alias = 'Alias: {0}' }
     fr = @{ Syntax = 'Syntaxe'; Description = 'Description'; Parameters = 'Paramètres'; Examples = 'Exemples'; Example = 'Exemple'; Outputs = 'Sorties'; Related = 'Voir aussi'
         Type = 'Type'; Required = 'Obligatoire'; Position = 'Position'; Default = 'Valeur par défaut'; Pipeline = 'Accepte le pipeline'; Yes = 'Oui'; No = 'Non'; Named = 'Nommé'
-        Note = "L'aide de la commande, telle que ``Get-Help {0} -Full`` la donne (en anglais)."; All = 'Toutes les commandes'; Menu = 'Commandes de HMAD'; MenuMicrosoft = 'Commandes {0}'; Object = 'Objet'; Module = 'Module de Microsoft'; Commands = 'Commandes'; None = 'Aucune' }
+        Note = "L'aide de la commande, telle que ``Get-Help {0} -Full`` la donne (en anglais)."; All = 'Toutes les commandes'; Menu = 'Commandes de HMAD'; MenuMicrosoft = 'Commandes {0}'; Object = 'Objet'; Module = 'Module de Microsoft'; Commands = 'Commandes'; None = 'Aucune'; Alias = 'Alias : {0}' }
 }
+
+# The aliases of each command: its name before HMAD 1.0.0 (Verb-PSGPONoun), Start-HGPM, Get-GPPermissions...
+$aliasesOf = @{}
+foreach ($alias in $module.ExportedAliases.Values) { $aliasesOf[$alias.ResolvedCommandName] = @($aliasesOf[$alias.ResolvedCommandName]) + $alias.Name | Where-Object { $_ } | Sort-Object }
 
 # The address of the page of a command on the site, as its help links to it.
 function Get-CommandPageName { param([string]$Name) $Name.ToLowerInvariant() }
@@ -81,6 +85,10 @@ function ConvertTo-CommandPage {
     $lines.Add('')
     $lines.Add("_$($t.Note -f $Name)_")
     $lines.Add('')
+    if ($aliasesOf[$Name]) {
+        $lines.Add(($t.Alias -f ((@($aliasesOf[$Name]) | ForEach-Object { "``$_``" }) -join ', ')))
+        $lines.Add('')
+    }
     $lines.Add("## $($t.Syntax)")
     $lines.Add('')
     $lines.Add('```powershell')

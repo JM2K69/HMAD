@@ -91,6 +91,6 @@ The subnets that are in no site.
 
 ## Voir aussi
 
-- [Get-PSGPOReplicationSubnet](get-psgporeplicationsubnet.md)
+- [Get-HMADReplicationSubnet](get-hmadreplicationsubnet.md)
 - [New-ADReplicationSubnet](new-adreplicationsubnet.md)
 - [Toutes les commandes](../commands.md)

@@ -213,7 +213,7 @@ function Initialize-PSGPOManagerHistoryView {
                 $row = [AvaloniaChangeRow]::new()
                 $row.Change = Get-PSGPOText $change.Change
                 $row.ChangeBrush = $brushes[$change.Change]
-                # The report of the changes is in English (Compare-PSGPOBackup shares it).
+                # The report of the changes is in English (Compare-HMADBackup shares it).
                 $row.Location = "$($scopes[$change.Scope]) > $(ConvertTo-PSGPODisplayText $change.Path)"
                 $row.Name = ConvertTo-PSGPODisplayText (Convert-PSGPOAccountText $change.Name $names)
                 $row.Before = ConvertTo-PSGPODisplayText (Convert-PSGPOAccountText $change.Before $names)
@@ -334,7 +334,7 @@ function Initialize-PSGPOManagerHistoryView {
         $historyRestorePanel.IsVisible = $false
         if (-not $node -or $node.IsCurrent -or -not $gpo) { return }
         try {
-            $result = Restore-PSGPO -Backup $node.Backup -Directory $Directory -Confirm:$false
+            $result = Restore-HMADGpo -Backup $node.Backup -Directory $Directory -Confirm:$false
         } catch {
             Set-HistoryStatus (Get-PSGPOText 'The GPO is not restored: {0}' $_.Exception.GetBaseException().Message) -Problem
             return

@@ -215,9 +215,9 @@ function Set-PSGPOMemoryDhcpPolicy {
     for ($i = 0; $i -lt $level.Count; $i++) { $level[$i].ProcessingOrder = $i + 1 }
 }
 
-# The conditions given to New-PSGPODhcpPolicy and Set-PSGPODhcpPolicy as the cmdlets of Windows
+# The conditions given to New-HMADDhcpPolicy and Set-HMADDhcpPolicy as the cmdlets of Windows
 # take them: -MacAddress EQ, 00-15-5d* (EQ when no operator is given). A kind given without values
-# (Set-PSGPODhcpPolicy -Fqdn @()) is a condition without values: it is taken out.
+# (Set-HMADDhcpPolicy -Fqdn @()) is a condition without values: it is taken out.
 function ConvertTo-PSGPODhcpPolicyConditionList {
     [CmdletBinding()]
     [OutputType([GPOToolsDhcpPolicyCondition])]

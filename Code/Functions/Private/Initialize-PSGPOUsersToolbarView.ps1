@@ -44,7 +44,7 @@ function Initialize-PSGPOUsersToolbarView {
                 foreach ($name in $console.DomainParameters.Keys) { $read[$name] = $console.DomainParameters[$name] }
             }
             try {
-                $again = Get-PSGPODirectory @read -SkipGpo -ErrorAction Stop -WarningAction SilentlyContinue
+                $again = Get-HMADDirectory @read -SkipGpo -ErrorAction Stop -WarningAction SilentlyContinue
                 if ($console.Advanced) { $again.ReadAdvancedContainers() }
                 $console.Directory = $again
                 $console.DirectoryError = $null

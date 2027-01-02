@@ -93,6 +93,6 @@ The connections made by hand, with their schedule.
 
 ## Related
 
-- [Get-PSGPOReplicationConnection](get-psgporeplicationconnection.md)
+- [Get-HMADReplicationConnection](get-hmadreplicationconnection.md)
 - [Set-ADReplicationConnection](set-adreplicationconnection.md)
 - [All the commands](../commands.md)

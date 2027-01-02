@@ -53,7 +53,7 @@ function Move-ADObject {
         https://jm2k69.github.io/HMAD/en/reference/commands/move-adobject/
 
     .LINK
-        Move-PSGPOObject
+        Move-HMADObject
 
     .LINK
         Rename-ADObject
@@ -96,7 +96,7 @@ function Move-ADObject {
             Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -PassThru:$PassThru -Command {
                 param($Moved)
                 $path = Sync-PSGPOActiveDirectoryContainer -Directory $Moved.Directory -DistinguishedName $Moved.Path
-                Move-PSGPOObject -Identity $Moved.DistinguishedName -TargetPath $path -Directory $Moved.Directory -Confirm:$false -ErrorAction Stop
+                Move-HMADObject -Identity $Moved.DistinguishedName -TargetPath $path -Directory $Moved.Directory -Confirm:$false -ErrorAction Stop
             }
         }
     }

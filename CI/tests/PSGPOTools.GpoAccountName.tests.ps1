@@ -137,8 +137,8 @@ InModuleScope -ModuleName HMAD {
                 Mock Use-PSGPODomainConfiguration { }
                 $Gpo = $Directory.AddExistingGpo([GPOToolsGpo]@{ DisplayName = 'Logon'; Id = [guid]::NewGuid(); DistinguishedName = 'CN={0},CN=Policies,CN=System,DC=contoso,DC=com' })
                 Mock Read-PSGPOSysvolFolder { Get-LogonFile (Get-LogonTemplate $Here) }
-                foreach ($Text in 'CONTOSO\Domain Admins', 'Admins-T2', "$Here-512", "$Here-1106") { (Find-PSGPO -Directory $Directory -Setting $Text).DisplayName | Should -Be 'Logon' -Because $Text }
-                Find-PSGPO -Directory $Directory -Setting "$There-512" | Should -BeNullOrEmpty
+                foreach ($Text in 'CONTOSO\Domain Admins', 'Admins-T2', "$Here-512", "$Here-1106") { (Find-HMADGpo -Directory $Directory -Setting $Text).DisplayName | Should -Be 'Logon' -Because $Text }
+                Find-HMADGpo -Directory $Directory -Setting "$There-512" | Should -BeNullOrEmpty
             }
 
             It 'Keeps the SIDs of permissions, which are part of them, and the rest of a text' {
@@ -184,12 +184,12 @@ InModuleScope -ModuleName HMAD {
                 (Get-PSGPOImportPlan -Directory $Directory -Source $Source).Foreign | Should -BeNullOrEmpty
             }
 
-            It 'Warns of them once the settings are imported: <_>' -ForEach 'Import-PSGPO', 'Import-GPO' {
+            It 'Warns of them once the settings are imported: <_>' -ForEach 'Import-HMADGpo', 'Import-GPO' {
                 Mock Use-PSGPODomainConfiguration { }
                 Mock Resolve-PSGPOGpoDirectory { $Directory }
                 Mock Invoke-PSGPOImport { [pscustomobject]@{ Gpo = $Gpo; Migration = @(); Foreign = @('Admins-T2@model.example') } }
                 Mock ConvertTo-PSGPOGpo { }
-                if ($_ -eq 'Import-PSGPO') { $null = Import-PSGPO -Path $Root -TargetName 'Logon' -Directory $Directory -NoBackup -WarningVariable Warnings 3>$null }
+                if ($_ -eq 'Import-HMADGpo') { $null = Import-HMADGpo -Path $Root -TargetName 'Logon' -Directory $Directory -NoBackup -WarningVariable Warnings 3>$null }
                 else { Import-GPO -BackupGpoName 'Logon restrictions' -Path $Root -TargetName 'Logon' -WarningVariable Warnings 3>$null }
                 "$Warnings" | Should -BeLike "The settings imported into 'Logon' name accounts contoso.com does not have, kept as they are (give a migration table to replace them): Admins-T2@model.example."
             }
@@ -205,7 +205,7 @@ InModuleScope -ModuleName HMAD {
                 Mock Use-PSGPODomainConfiguration { }
                 Mock New-PSGPODomainGpo { }
                 $Table = New-LogonTable (Join-Path $Root 'wrong.migtable') -Destination 'Nobody-{0}'
-                { Import-PSGPO -Path $Root -TargetName 'Not there' -CreateIfNeeded -MigrationTable $Table -Directory $Directory -NoBackup } | Should -Throw -ExpectedMessage 'The import is stopped:*'
+                { Import-HMADGpo -Path $Root -TargetName 'Not there' -CreateIfNeeded -MigrationTable $Table -Directory $Directory -NoBackup } | Should -Throw -ExpectedMessage 'The import is stopped:*'
                 $Directory.FindGpo('Not there') | Should -BeNullOrEmpty
                 Should -Invoke New-PSGPODomainGpo -Times 0 -Exactly
             }

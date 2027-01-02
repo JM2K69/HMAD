@@ -1,7 +1,7 @@
 #!/bin/sh
 # Removes the link of postinst while it is still the one of the package, and the folders that led to it
 # when nothing else is in them. A purge also removes what HMAD, run as root, downloaded beside its
-# module (the ADMX files of Install-PSGPOAdmx).
+# module (the ADMX files of Install-HMADAdmx).
 set -e
 
 LINK=/usr/local/share/powershell/Modules/HMAD

@@ -1,9 +1,9 @@
 ﻿#Requires -Version 7.4
 <#
     .SYNOPSIS
-        Pins the package of a product (Office, Firefox...) and its ADMX files in HMAD/Resources/AdmxProducts.json, for Install-PSGPOProductAdmx.
+        Pins the package of a product (Office, Firefox...) and its ADMX files in HMAD/Resources/AdmxProducts.json, for Install-HMADProductAdmx.
     .DESCRIPTION
-        Install-PSGPOProductAdmx installs only the package this catalog pins for a product (its
+        Install-HMADProductAdmx installs only the package this catalog pins for a product (its
         address, size and SHA-256) and, from it, only the files pinned: the path of each .admx
         and .adml file in a PolicyDefinitions folder (<culture>/<name>.adml for an .adml file) and the
         SHA-256 of its content. Run it for a new package of a product, downloaded first, the module

@@ -69,7 +69,7 @@ function New-ADObject {
         https://jm2k69.github.io/HMAD/en/reference/commands/new-adobject/
 
     .LINK
-        New-PSGPOContact
+        New-HMADContact
 
     .LINK
         Set-ADObject

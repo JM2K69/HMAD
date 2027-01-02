@@ -64,7 +64,7 @@ function Get-PSGPOReportData {
     }
 }
 
-# Reports as an XML document of HMAD (Get-PSGPOReport -ReportType Xml), in English.
+# Reports as an XML document of HMAD (Get-HMADReport -ReportType Xml), in English.
 function ConvertTo-PSGPOReportXml {
     [CmdletBinding()]
     [OutputType([string])]
@@ -138,7 +138,7 @@ function ConvertTo-PSGPOReportXml {
     [System.Text.Encoding]::UTF8.GetString($stream.ToArray())
 }
 
-# Reports as an HTML page in one file (Get-PSGPOReport -ReportType Html): its texts in the language
+# Reports as an HTML page in one file (Get-HMADReport -ReportType Html): its texts in the language
 # of the interface, the settings by their path, what the console does not interpret in its own box.
 function ConvertTo-PSGPOReportHtml {
     [CmdletBinding()]

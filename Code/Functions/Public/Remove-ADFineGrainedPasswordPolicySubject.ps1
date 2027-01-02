@@ -52,7 +52,7 @@ function Remove-ADFineGrainedPasswordPolicySubject {
         https://jm2k69.github.io/HMAD/en/reference/commands/remove-adfinegrainedpasswordpolicysubject/
 
     .LINK
-        Remove-PSGPOFineGrainedPasswordPolicySubject
+        Remove-HMADFineGrainedPasswordPolicySubject
 
     .LINK
         Get-ADFineGrainedPasswordPolicySubject

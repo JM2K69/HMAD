@@ -41,7 +41,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'The links and the permissions, on a directory in memory' {
         BeforeEach {
-            $script:TestDirectory = Import-PSGPODirectory -Path $SamplePath
+            $script:TestDirectory = Import-HMADDirectory -Path $SamplePath
             $script:TestDirectory.IsReadOnly = $false
             $Directory = $script:TestDirectory
             Mock Get-PSGPOGpoDirectory { $script:TestDirectory }

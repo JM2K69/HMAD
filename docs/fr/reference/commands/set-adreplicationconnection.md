@@ -13,7 +13,7 @@ Set-ADReplicationConnection -Instance <Object> [-Clear <string[]>] [-PassThru] [
 
 ## Description
 
-Changes the source or the schedule of a connection. One the KCC made becomes one made by hand: the KCC would put it back as it wants it. Microsoft's module has no command that makes or deletes a connection: New-PSGPOReplicationConnection and Remove-PSGPOReplicationConnection of HMAD do. What has a parameter is changed by it; the other attributes by their LDAP names with -Add, -Remove, -Replace and -Clear. An empty value ('' or $null) empties an attribute.
+Changes the source or the schedule of a connection. One the KCC made becomes one made by hand: the KCC would put it back as it wants it. Microsoft's module has no command that makes or deletes a connection: New-HMADReplicationConnection and Remove-HMADReplicationConnection of HMAD do. What has a parameter is changed by it; the other attributes by their LDAP names with -Add, -Remove, -Replace and -Clear. An empty value ('' or $null) empties an attribute.
 
 -Instance takes an object the Get command returned whose properties were changed, and writes only those. The changes are written in order, and undone when one is refused. The change is written to the audit log of HMAD.
 
@@ -151,6 +151,6 @@ A connection replicates in the first quarter of every hour.
 
 ## Voir aussi
 
-- [Set-PSGPOReplicationConnection](set-psgporeplicationconnection.md)
+- [Set-HMADReplicationConnection](set-hmadreplicationconnection.md)
 - [Get-ADReplicationConnection](get-adreplicationconnection.md)
 - [Toutes les commandes](../commands.md)

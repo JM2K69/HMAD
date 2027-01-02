@@ -342,7 +342,7 @@ class GPOToolsAdDirectory {
     # The password policies of the domain (an GPOToolsPasswordPolicyStore), read once by
     # Get-PSGPOPasswordPolicyStore: its policy and its fine-grained password policies (PSO).
     hidden [object]$PasswordPolicyStore
-    # In memory: the password policy and the PSOs of the JSON description (Import-PSGPODirectory)
+    # In memory: the password policy and the PSOs of the JSON description (Import-HMADDirectory)
     hidden [hashtable]$PasswordPolicyData
     # The LAPS of the schema of the domain (Windows, Legacy), read once (GetLapsSchema); in memory,
     # those of the JSON description

@@ -13,7 +13,7 @@ On parle d'add-ons, pas d'extensions : une GPO a déjà des extensions côté cl
   plus récente. La façon dont il l'exige dit comment les deux se mettent à jour (voir
   [Versions](#versions)).
 - Quand il est importé, il s'enregistre avec
-  [`Register-PSGPOAddOn`](../reference/commands/register-psgpoaddon.md), en donnant le
+  [`Register-HMADAddOn`](../reference/commands/register-hmadaddon.md), en donnant le
   **contrat** des points d'extension pour lequel il a été fait, et ses points d'accroche.
 
 ```powershell
@@ -28,7 +28,7 @@ On parle d'add-ons, pas d'extensions : une GPO a déjà des extensions côté cl
 
 ```powershell
 # HMAD.Contoso.psm1 : sa version est lue dans son manifeste
-Register-PSGPOAddOn -Name 'HMAD.Contoso' -Contract 1 -Edition 'Contoso' -WindowLogo {
+Register-HMADAddOn -Name 'HMAD.Contoso' -Contract 1 -Edition 'Contoso' -WindowLogo {
     param($Kind)
     Join-Path $PSScriptRoot "$Kind.png"
 }
@@ -65,14 +65,14 @@ laisse ce que fait HMAD tel quel.
 | Point d'accroche | Appelé avec | Renvoie | Où |
 |---|---|---|---|
 | `WindowLogo` | `Icon` ou `Header` | le chemin d'une image | `Icon` : l'icône de chaque fenêtre (barre de titre, barre des tâches) ; `Header` : l'image de l'en-tête des consoles, affichée en 44 x 44 |
-| `ReportHtml` | le HTML d'un rapport | le HTML modifié | les rapports HTML (`Get-PSGPOReport -ReportType Html`, **Enregistrer le rapport...**) |
-| `ReportFormat` (HMAD 0.3.2) | son `Save` : le HTML d'un rapport (`ReportHtml` appliqué) et un chemin | le fichier écrit | les types de fichier de **Enregistrer le rapport...**, après HTML et XML ; `Get-PSGPOReport -ReportType Html -Path` avec son extension |
+| `ReportHtml` | le HTML d'un rapport | le HTML modifié | les rapports HTML (`Get-HMADReport -ReportType Html`, **Enregistrer le rapport...**) |
+| `ReportFormat` (HMAD 0.3.2) | son `Save` : le HTML d'un rapport (`ReportHtml` appliqué) et un chemin | le fichier écrit | les types de fichier de **Enregistrer le rapport...**, après HTML et XML ; `Get-HMADReport -ReportType Html -Path` avec son extension |
 | `BeforeChange` (HMAD 0.3.2) | l'annuaire du domaine | rien ; **une erreur refuse la modification** | avant chaque modification du domaine : GPO, liens, filtres WMI, permissions, paramètres, configuration |
 | `AuditEntry` (HMAD 0.3.2) | la ligne du journal d'audit, avant son écriture | rien : il ajoute à `$Entry.Details` | chaque ligne du [journal d'audit](../features/audit-log.md), et du journal du système |
 | `ConsoleField` (HMAD 0.3.2) | son `Get` et son `Set` | la valeur, gardée par l'add-on | un champ de l'en-tête de la [fenêtre HMAD](../features/start-hmad.md), pour tous les outils (avant la 0.5.1 : de la barre d'outils de la console GPO) |
 | `AuditColumn` (HMAD 0.3.2) | son `Get` : une ligne du journal d'audit | sa valeur pour cette ligne | une colonne de la fenêtre du journal d'audit, et une liste de ses valeurs qui filtre les lignes |
 | `ApprovalNote` (HMAD 0.3.2) | l'annuaire et la GPO en attente | des lignes de texte | le formulaire d'approbation d'une GPO en attente, sous ce qu'approuve l'approbateur |
-| `BeforeApproval` (HMAD 0.3.2) | l'annuaire et la GPO en attente | rien ; **une erreur refuse l'approbation** | avant l'approbation d'une GPO en attente, par la console et `Approve-PSGPO` |
+| `BeforeApproval` (HMAD 0.3.2) | l'annuaire et la GPO en attente | rien ; **une erreur refuse l'approbation** | avant l'approbation d'une GPO en attente, par la console et `Approve-HMADGpo` |
 
 Un rapport HTML contient trois repères où un add-on ajoute ce qu'il donne, sans lire le reste de
 la page : `<!-- hgpm:head -->` avant `</head>`, `<!-- hgpm:body-start -->` après `<body>`,
@@ -92,7 +92,7 @@ la page HTML et du document XML de HMAD. Chacun est une table de hachage :
 | `Save` | `param($Html, $Path)` : écrit le rapport HTML dans `$Path` dans ce format |
 
 ```powershell
-Register-PSGPOAddOn -Name 'HMAD.Contoso' -Contract 1 -ReportFormat @{
+Register-HMADAddOn -Name 'HMAD.Contoso' -Contract 1 -ReportFormat @{
     Name      = 'Text'
     Extension = 'txt'
     TypeName  = @{ 'en-US' = 'Text file'; 'fr-FR' = 'Fichier texte' }
@@ -101,7 +101,7 @@ Register-PSGPOAddOn -Name 'HMAD.Contoso' -Contract 1 -ReportFormat @{
 ```
 
 **Enregistrer le rapport...** propose chaque type, et le rapport est écrit selon l'extension du
-fichier choisi ; `Get-PSGPOReport -ReportType Html -Path ./gpo.txt` fait de même. Contrairement
+fichier choisi ; `Get-HMADReport -ReportType Html -Path ./gpo.txt` fait de même. Contrairement
 aux autres points d'accroche, l'erreur de `Save` est celle de l'enregistrement : la console dit
 que le rapport n'est pas enregistré, avec elle, et un `Save` qui n'écrit aucun fichier est aussi
 une erreur. Un format qui ne convient pas (une extension de HMAD, pas de `Save`...) arrête
@@ -124,7 +124,7 @@ modifications de tous. Un champ est une table de hachage :
 | `Set` | `param($Value)` : la valeur saisie (Entrée, ou le champ quitté) ; son erreur est dite sous l'en-tête, en rouge, et le champ montre la valeur que l'add-on garde |
 
 ```powershell
-Register-PSGPOAddOn -Name 'HMAD.Contoso' -Contract 1 -ConsoleField @{
+Register-HMADAddOn -Name 'HMAD.Contoso' -Contract 1 -ConsoleField @{
     Name  = 'Ticket'
     Label = @{ 'en-US' = 'Ticket'; 'fr-FR' = 'Ticket' }
     Get   = { $env:CONTOSO_TICKET }
@@ -163,12 +163,12 @@ Chaque colonne est une table de hachage :
 | `Name` | son nom, des lettres et des chiffres |
 | `Header` | son titre : un texte, ou un texte par langue |
 | `Width` | sa largeur, 60 à 400 pixels (130) |
-| `Get` | `param($Entry)` : sa valeur pour une ligne du journal (`Get-PSGPOAuditLog`) |
+| `Get` | `param($Entry)` : sa valeur pour une ligne du journal (`Get-HMADAuditLog`) |
 | `Filter` | `$true` : une liste de ses valeurs, les plus récentes d'abord, filtre les lignes, à côté de la recherche |
 | `All` | le premier élément de cette liste : un texte, ou un texte par langue (`<titre> : toutes les valeurs` sinon) |
 
 ```powershell
-Register-PSGPOAddOn -Name 'HMAD.Contoso' -Contract 1 -AuditColumn @{
+Register-HMADAddOn -Name 'HMAD.Contoso' -Contract 1 -AuditColumn @{
     Name   = 'Ticket'
     Header = 'Ticket'
     Filter = $true
@@ -188,7 +188,7 @@ qu'il sait d'une GPO en attente (`ApprovalNote` : sa demande, son ticket...) et 
 approbation (`BeforeApproval`) : les deux sont appelés avec l'annuaire et la GPO.
 
 ```powershell
-Register-PSGPOAddOn -Name 'HMAD.Contoso' -Contract 1 -ApprovalNote {
+Register-HMADAddOn -Name 'HMAD.Contoso' -Contract 1 -ApprovalNote {
     param($Directory, $Gpo)
     "Ticket de cette session : $env:CONTOSO_TICKET"
 } -BeforeApproval {
@@ -207,9 +207,9 @@ celui que l'approbateur lit dans le formulaire, et la GPO reste en attente.
 Un add-on garde ses réglages pour le domaine dans la configuration du domaine, `AddOns.<nom>`
 ([configuration](../reference/configuration.md#addons)) : toutes les consoles du domaine les
 lisent, seul un administrateur du domaine les écrit.
-[`Get-PSGPOAddOnConfiguration -Name Contoso`](../reference/commands/get-psgpoaddonconfiguration.md)
+[`Get-HMADAddOnConfiguration -Name Contoso`](../reference/commands/get-hmadaddonconfiguration.md)
 en donne une copie (`-Directory` : ceux de son domaine), et
-[`Save-PSGPOAddOnConfiguration -Directory $Directory -Name Contoso -Settings @{ ... }`](../reference/commands/save-psgpoaddonconfiguration.md)
+[`Save-HMADAddOnConfiguration -Directory $Directory -Name Contoso -Settings @{ ... }`](../reference/commands/save-hmadaddonconfiguration.md)
 les écrit (`$null` les retire), les autres réglages tels que le domaine les a, dans le journal
 d'audit comme toute configuration enregistrée. HMAD les garde tels quels : l'add-on vérifie les
 siens.
@@ -217,7 +217,7 @@ siens.
 ### La langue de l'interface
 
 Un add-on donne ses textes dans la langue de la console :
-[`Get-PSGPOInterfaceLanguage`](../reference/commands/get-psgpointerfacelanguage.md) la donne
+[`Get-HMADInterfaceLanguage`](../reference/commands/get-hmadinterfacelanguage.md) la donne
 (`en-US`, `fr-FR`), et `-ListAvailable` les langues qu'a HMAD. Les lignes de `ApprovalNote` et le
 message de l'erreur de `BeforeChange` ou `BeforeApproval` s'affichent dans la console tels que
 l'add-on les écrit. Hors d'une console, les commandes restent en anglais, comme celles de
@@ -225,11 +225,11 @@ PowerShell.
 
 ```powershell
 $Texts = @{ 'en-US' = 'The GPO is linked nowhere.'; 'fr-FR' = "La GPO n'est liée nulle part." }
-$Text = $Texts[(Get-PSGPOInterfaceLanguage)]
+$Text = $Texts[(Get-HMADInterfaceLanguage)]
 if (-not $Text) { $Text = $Texts['en-US'] }
 ```
 
-Ces trois commandes et `Register-PSGPOAddOn` sont l'API des add-ons, en plus de leurs points
+Ces trois commandes et `Register-HMADAddOn` sont l'API des add-ons, en plus de leurs points
 d'accroche et des commandes de HMAD : un add-on qui suit la PowerShell Gallery n'utilise qu'elles,
 jamais l'intérieur du module, pour qu'une mise à jour de HMAD le laisse fonctionner.
 
@@ -264,6 +264,6 @@ session, puisque `Update-PSResource` garde les versions d'avant à côté de la 
 dans une même session.
 
 Avec des add-ons chargés, les consoles montrent leurs versions à côté de celle de HMAD
-(`HMAD 0.3.2 + Contoso 1.0.0`). [`Test-PSGPOUpdate`](../reference/commands/test-psgpoupdate.md)
+(`HMAD 0.3.2 + Contoso 1.0.0`). [`Test-HMADUpdate`](../reference/commands/test-hmadupdate.md)
 donne les add-ons qui suivent la Gallery dans `AddOns`, chacun avec sa version installée et la
 dernière, et l'add-on dont le paquet apporte HMAD dans `Package`.

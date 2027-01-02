@@ -55,30 +55,30 @@ côté client. Les préférences et les scripts n'en font pas partie, comme dans
 
 | Jeu de règles fait de | Commande |
 |---|---|
-| fichiers `.PolicyRules`, ou tous ceux d'un dossier (`Documents\PolicyAnalyzer` pour Policy Analyzer) | `Get-PSGPOPolicyRuleSet -Path` |
-| GPO du domaine, telles qu'elles sont | `Get-PSGPOPolicyRuleSet -Name` |
-| sauvegardes de HMAD | `Get-PSGPOBackup ... \| Get-PSGPOPolicyRuleSet` |
-| sauvegardes de GPMC (le dossier `GPOs` d'une baseline de sécurité) ou de HMAD (leur dossier, une GPO, une sauvegarde) | `Get-PSGPOPolicyRuleSet -BackupPath` |
-| les GPO qui s'appliquent à un domaine ou une UO, par priorité | `Get-PSGPOPolicyRuleSet -Container` |
-| l'état effectif de cet ordinateur pour les paramètres d'autres jeux (Windows uniquement) | `Get-PSGPOPolicyRuleSet -EffectiveState` |
+| fichiers `.PolicyRules`, ou tous ceux d'un dossier (`Documents\PolicyAnalyzer` pour Policy Analyzer) | `Get-HMADPolicyRuleSet -Path` |
+| GPO du domaine, telles qu'elles sont | `Get-HMADPolicyRuleSet -Name` |
+| sauvegardes de HMAD | `Get-HMADBackup ... \| Get-HMADPolicyRuleSet` |
+| sauvegardes de GPMC (le dossier `GPOs` d'une baseline de sécurité) ou de HMAD (leur dossier, une GPO, une sauvegarde) | `Get-HMADPolicyRuleSet -BackupPath` |
+| les GPO qui s'appliquent à un domaine ou une UO, par priorité | `Get-HMADPolicyRuleSet -Container` |
+| l'état effectif de cet ordinateur pour les paramètres d'autres jeux (Windows uniquement) | `Get-HMADPolicyRuleSet -EffectiveState` |
 
-`Export-PSGPOPolicyRuleSet` enregistre des jeux dans un fichier `.PolicyRules`, comme l'écrit
+`Export-HMADPolicyRuleSet` enregistre des jeux dans un fichier `.PolicyRules`, comme l'écrit
 `GPO2PolicyRules.exe` : Policy Analyzer l'ouvre, et `LGPO.exe /p` l'applique à la stratégie locale
 d'un ordinateur. Plusieurs jeux sont fusionnés en un fichier, comme le fait `Merge-PolicyRules.ps1`.
 
 ```powershell
 # Les GPO du domaine qui durcissent les postes, enregistrées pour Policy Analyzer
-Get-PSGPOPolicyRuleSet -Name 'Postes - *' -SetName 'Postes' |
-    Export-PSGPOPolicyRuleSet -Path "$HOME\Documents\PolicyAnalyzer\Postes.PolicyRules"
+Get-HMADPolicyRuleSet -Name 'Postes - *' -SetName 'Postes' |
+    Export-HMADPolicyRuleSet -Path "$HOME\Documents\PolicyAnalyzer\Postes.PolicyRules"
 
 # La baseline de Microsoft, à partir de ses sauvegardes de GPO (ce que contient son fichier .PolicyRules)
-Get-PSGPOPolicyRuleSet -GpmcBackupPath '.\Windows 11 v25H2 Security Baseline\GPOs'
+Get-HMADPolicyRuleSet -GpmcBackupPath '.\Windows 11 v25H2 Security Baseline\GPOs'
 ```
 
 ## Les GPO d'une UO, par priorité
 
 Policy Analyzer ne dit pas quelle GPO d'un jeu l'emporte. HMAD le fait pour les GPO qui
-s'appliquent à un domaine ou une UO : `Get-PSGPOPolicyRuleSet -Container`, ou *Les GPO qui
+s'appliquent à un domaine ou une UO : `Get-HMADPolicyRuleSet -Container`, ou *Les GPO qui
 s'appliquent à un domaine ou une UO, par ordre de priorité* dans **GPO du domaine...** de la
 fenêtre, les ordonne comme l'onglet *Héritage de stratégie de groupe* de GPMC :
 
@@ -97,14 +97,14 @@ dépendent de chaque ordinateur ou utilisateur : ils ne sont pas pris en compte,
 sites.
 
 ```powershell
-$baseline = Get-PSGPOPolicyRuleSet -Path .\MSFT-Win11-v25H2.PolicyRules
-$portables = Get-PSGPOPolicyRuleSet -Container 'OU=Laptops,OU=Workstations,DC=contoso,DC=com'
-Compare-PSGPOPolicyRuleSet -RuleSet $baseline, $portables -ConflictOnly
+$baseline = Get-HMADPolicyRuleSet -Path .\MSFT-Win11-v25H2.PolicyRules
+$portables = Get-HMADPolicyRuleSet -Container 'OU=Laptops,OU=Workstations,DC=contoso,DC=com'
+Compare-HMADPolicyRuleSet -RuleSet $baseline, $portables -ConflictOnly
 ```
 
 ## Comparer des jeux de règles
 
-`Compare-PSGPOPolicyRuleSet` donne une ligne par paramètre configuré par l'un des jeux, et une
+`Compare-HMADPolicyRuleSet` donne une ligne par paramètre configuré par l'un des jeux, et une
 colonne par jeu avec sa valeur :
 
 | Cellule | Signification | Dans Excel |
@@ -128,7 +128,7 @@ Policy Analyzer). Comme dans Policy Analyzer :
   d'accord, pas laquelle l'emporte.
 
 Chaque paramètre est montré comme dans GPMC : les valeurs de registre par la stratégie et l'option
-des modèles d'administration chargés avec `Initialize-PSGPOAdmx` (sinon, et pour les valeurs
+des modèles d'administration chargés avec `Initialize-HMADAdmx` (sinon, et pour les valeurs
 qu'aucun ADMX n'explique, comme *Extra Registry Settings*), les paramètres de sécurité et les
 sous-catégories d'audit par leur nom, les comptes par leur nom plutôt que leur SID. La ligne garde
 aussi le paramètre tel que Policy Analyzer le liste (`PolicyType` : HKLM, HKCU, Security Template,
@@ -136,10 +136,10 @@ Audit Policy ; `Group` : la clé ou la section ; `Setting`), son explication et,
 valeur que lui donne chaque GPO.
 
 ```powershell
-Initialize-PSGPOAdmx -Path C:\Windows\PolicyDefinitions
-$baseline = Get-PSGPOPolicyRuleSet -Path .\MSFT-Win11-v25H2.PolicyRules
-$domaine = Get-PSGPOPolicyRuleSet -Name 'Postes - *' -SetName 'Domaine'
-Compare-PSGPOPolicyRuleSet -RuleSet $baseline, $domaine -DifferenceOnly |
+Initialize-HMADAdmx -Path C:\Windows\PolicyDefinitions
+$baseline = Get-HMADPolicyRuleSet -Path .\MSFT-Win11-v25H2.PolicyRules
+$domaine = Get-HMADPolicyRuleSet -Name 'Postes - *' -SetName 'Domaine'
+Compare-HMADPolicyRuleSet -RuleSet $baseline, $domaine -DifferenceOnly |
     Format-Table Scope, Name, Option, MSFT-Win11-v25H2, Domaine
 ```
 
@@ -150,7 +150,7 @@ le même paramètre.
 
 !!! note "Windows uniquement"
     L'état effectif est celui de l'ordinateur Windows sur lequel HMAD tourne : le bouton
-    **Comparer à l'état effectif** n'apparaît que sous Windows, et `Get-PSGPOPolicyRuleSet
+    **Comparer à l'état effectif** n'apparaît que sous Windows, et `Get-HMADPolicyRuleSet
     -EffectiveState` s'arrête sous Linux.
 
 Comme **Compare to Effective State** de Policy Analyzer, **Comparer à l'état effectif** compare
@@ -179,15 +179,15 @@ paramètre des jeux, HMAD lit :
 
 ```powershell
 # PowerShell lancé en administrateur
-$baseline = Get-PSGPOPolicyRuleSet -Path .\MSFT-Win11-v25H2.PolicyRules
-$etat = Get-PSGPOPolicyRuleSet -EffectiveState -RuleSet $baseline
-Compare-PSGPOPolicyRuleSet -RuleSet $baseline, $etat -DifferenceOnly | Format-Table Name, MSFT-Win11-v25H2, $etat.Name
-Export-PSGPOPolicyRuleSet -RuleSet $etat -Path ".\$($etat.Name).PolicyRules"
+$baseline = Get-HMADPolicyRuleSet -Path .\MSFT-Win11-v25H2.PolicyRules
+$etat = Get-HMADPolicyRuleSet -EffectiveState -RuleSet $baseline
+Compare-HMADPolicyRuleSet -RuleSet $baseline, $etat -DifferenceOnly | Format-Table Name, MSFT-Win11-v25H2, $etat.Name
+Export-HMADPolicyRuleSet -RuleSet $etat -Path ".\$($etat.Name).PolicyRules"
 ```
 
 ## Écrire un jeu de règles dans une GPO
 
-`Import-PSGPOPolicyRuleSet` écrit les paramètres d'un jeu de règles dans une GPO du domaine, comme
+`Import-HMADPolicyRuleSet` écrit les paramètres d'un jeu de règles dans une GPO du domaine, comme
 `LGPO.exe /p` applique un fichier `.PolicyRules` à la stratégie locale d'un ordinateur, aussi bien
 sur Active Directory que sur Samba AD : une baseline de sécurité de Microsoft devient une GPO sans
 ses sauvegardes GPMC, et sans Windows. Dans la fenêtre, **Écrire dans une GPO...** le fait pour le
@@ -211,21 +211,21 @@ jeu sélectionné.
 - Un `REG_DWORD_BIG_ENDIAN` n'est pas écrit : Policy Analyzer ne garde pas sa donnée.
 
 ```powershell
-Get-PSGPOPolicyRuleSet -Path .\MSFT-Win11-v25H2.PolicyRules |
-    Import-PSGPOPolicyRuleSet -TargetName 'Postes - Baseline' -PolicyName '*- Computer' -CreateIfNeeded -WhatIf
+Get-HMADPolicyRuleSet -Path .\MSFT-Win11-v25H2.PolicyRules |
+    Import-HMADPolicyRuleSet -TargetName 'Postes - Baseline' -PolicyName '*- Computer' -CreateIfNeeded -WhatIf
 ```
 
 ![Les paramètres d'une baseline de sécurité écrits dans une GPO du domaine](../assets/screenshots/55-policy-analyzer-write.fr.png)
 
 ## Classeur Excel
 
-`Export-PSGPOPolicyRuleComparison` enregistre une comparaison dans un classeur Excel, écrit par
+`Export-HMADPolicyRuleComparison` enregistre une comparaison dans un classeur Excel, écrit par
 HMAD (ni Excel ni aucun module ne sont nécessaires, sur toutes les plateformes) : une feuille
 *Comparison* avec les couleurs ci-dessus, l'en-tête figé et des filtres sur chaque colonne, et une
 feuille *GPOs* avec les GPO de chaque jeu. Avec `-All`, comme « Export all data to Excel », il
 contient aussi la valeur de chaque GPO, l'explication et la référence de chaque paramètre.
 
 ```powershell
-Compare-PSGPOPolicyRuleSet -RuleSet $baseline, $domaine |
-    Export-PSGPOPolicyRuleComparison -Path ./Baseline-vs-domaine.xlsx -All
+Compare-HMADPolicyRuleSet -RuleSet $baseline, $domaine |
+    Export-HMADPolicyRuleComparison -Path ./Baseline-vs-domaine.xlsx -All
 ```

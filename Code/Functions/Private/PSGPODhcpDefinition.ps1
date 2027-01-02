@@ -105,7 +105,7 @@ function Test-PSGPODhcpOptionDefinition {
     if ($named.Count) { return "The option $($named[0].OptionId) is named $name already." }
     if ($behavior -eq 'Kea' -and $name -notmatch '^[a-zA-Z0-9_-]+$') { return "The name of an option of Kea is letters, digits, - and _: not $name." }
     if (@($New.DefaultValue | Where-Object { "$_".Trim() }).Count) {
-        if ($behavior -ne 'Windows') { return "$($DhcpServer.Name) has no default value for an option: give its value with Set-PSGPODhcpOption." }
+        if ($behavior -ne 'Windows') { return "$($DhcpServer.Name) has no default value for an option: give its value with Set-HMADDhcpOption." }
         try { $null = ConvertTo-PSGPODhcpOptionValue -Definition (ConvertTo-PSGPODhcpOptionCheck -Definition $New) -Value $New.DefaultValue } catch { return $_.Exception.Message }
     }
     $null

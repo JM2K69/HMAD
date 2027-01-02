@@ -247,7 +247,7 @@ class AvaloniaPolicyRuleRow {
     [string]$Option
     [string[]]$Values
     [string[]]$Brushes
-    # The row of Compare-PSGPOPolicyRuleSet (PSGPOTools.PolicyRuleComparison)
+    # The row of Compare-HMADPolicyRuleSet (PSGPOTools.PolicyRuleComparison)
     [object]$Source
     # What the search reads: the texts of the row and the names of its GPOs
     [string]$SearchText
@@ -296,7 +296,7 @@ class AvaloniaAuditRow {
     [string]$Check
     # What wrote it: HMAD, or OADUC
     [string]$Module
-    # The entry of Get-PSGPOAuditLog (PSGPOTools.AuditEntry)
+    # The entry of Get-HMADAuditLog (PSGPOTools.AuditEntry)
     [object]$Entry
     # What the search reads, in lower case
     [string]$SearchText
@@ -321,7 +321,7 @@ class AvaloniaControllerStatusRow {
     [string]$Brush
 }
 
-# One problem of the GPOs of the domain (Test-PSGPOHealth), in the Status tab of the domain
+# One problem of the GPOs of the domain (Test-HMADHealth), in the Status tab of the domain
 class AvaloniaHealthRow {
     [string]$SeverityText
     [string]$Brush

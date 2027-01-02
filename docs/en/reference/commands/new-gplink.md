@@ -117,5 +117,5 @@ Creates a GPO, and links it with the highest precedence, its link disabled until
 
 ## Related
 
-- [New-PSGPOLink](new-psgpolink.md)
+- [New-HMADLink](new-hmadlink.md)
 - [All the commands](../commands.md)

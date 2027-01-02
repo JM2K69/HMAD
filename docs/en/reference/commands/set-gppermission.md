@@ -4,6 +4,8 @@ Gives an account a permission level on a GPO, or on all of them.
 
 _The help of the command, as `Get-Help Set-GPPermission -Full` gives it._
 
+Alias: `Set-GPPermissions`
+
 ## Syntax
 
 ```powershell
@@ -126,5 +128,5 @@ The GPO does not apply to everyone anymore; the computers still read it.
 
 ## Related
 
-- [Set-PSGPOPermission](set-psgpopermission.md)
+- [Set-HMADPermission](set-hmadpermission.md)
 - [All the commands](../commands.md)

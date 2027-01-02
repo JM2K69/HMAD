@@ -100,6 +100,6 @@ Removes the expiration of the users that have expired.
 
 ## Voir aussi
 
-- [Set-PSGPOObject](set-psgpoobject.md)
+- [Set-HMADObject](set-hmadobject.md)
 - [Set-ADAccountExpiration](set-adaccountexpiration.md)
 - [Toutes les commandes](../commands.md)

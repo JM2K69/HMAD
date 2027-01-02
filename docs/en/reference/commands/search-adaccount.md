@@ -200,6 +200,6 @@ The accounts of an organizational unit that expire before a date.
 
 ## Related
 
-- [Find-PSGPOObject](find-psgpoobject.md)
+- [Find-HMADObject](find-hmadobject.md)
 - [Unlock-ADAccount](unlock-adaccount.md)
 - [All the commands](../commands.md)

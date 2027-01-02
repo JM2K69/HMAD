@@ -5,7 +5,7 @@
     - Roles: the approvers (Tier 0) and the creators (Tier 1) are groups of the domain, named in
       the configuration of the domain; the role of the account is read in its groups
       (tokenGroups).
-    - Delegation (Initialize-PSGPOWorkflow, by an approver): the creators create GPOs with the
+    - Delegation (Initialize-HMADWorkflow, by an approver): the creators create GPOs with the
       right to create groupPolicyContainer objects in CN=Policies, and to create folders in the
       Policies folder of SYSVOL (CREATOR OWNER gets full control of what it creates there), not
       with Group Policy Creator Owners.
@@ -770,15 +770,15 @@ function Set-PSGPODomainWorkflowDelegation {
     if ($changed) { Set-PSGPOSysvolItemAcl -Directory $Directory -Share 'SYSVOL' -Path $path -Descriptor $folder -Dacl }
 
     [pscustomobject]@{ Target = $store; Account = $storeOwnerName; Right = 'The central store, owned by the Tier 0, before the creators create folders in Policies'; State = $(if ($storeOwnedByTier0) { 'Present' } else { 'Missing' }) }
-    $create = 'Create it (Install-PSGPOAdmx -CentralStore, or a copy of a PolicyDefinitions folder) as an administrator of the domain'
+    $create = 'Create it (Install-HMADAdmx -CentralStore, or a copy of a PolicyDefinitions folder) as an administrator of the domain'
     if ($held) {
         # It stops: a script that delegates would go on as if the creators could create GPOs (a
         # non-terminating error of a module ignores the $ErrorActionPreference of the script).
-        throw "Nothing was changed: there is no central store ($store), and a creator could create it, own it, and choose the ADMX files every console of the domain reads. $create, then run Initialize-PSGPOWorkflow -Apply again."
+        throw "Nothing was changed: there is no central store ($store), and a creator could create it, own it, and choose the ADMX files every console of the domain reads. $create, then run Initialize-HMADWorkflow -Apply again."
     } elseif (-not $storeExists) {
         Write-Warning "There is no central store ($store), and the creators create folders in Policies: one of them could create it, own it, and choose the ADMX files every console of the domain reads. $create now."
     } elseif (-not $storeOwnedByTier0) {
-        Write-Warning "The central store ($store) is owned by $(if ($storeOwnerName) { $storeOwnerName } else { 'nobody known' }), outside of the Tier 0: it can change the ADMX files every console of the domain reads. Check them, then give the folder and every file in it to the Tier 0 (Windows: takeown /f <folder> /a /r /d y, then icacls <folder> /reset /t /c; Samba: samba-tool ntacl sysvolreset, then Initialize-PSGPOWorkflow -Apply again)."
+        Write-Warning "The central store ($store) is owned by $(if ($storeOwnerName) { $storeOwnerName } else { 'nobody known' }), outside of the Tier 0: it can change the ADMX files every console of the domain reads. Check them, then give the folder and every file in it to the Tier 0 (Windows: takeown /f <folder> /a /r /d y, then icacls <folder> /reset /t /c; Samba: samba-tool ntacl sysvolreset, then Initialize-HMADWorkflow -Apply again)."
     }
 }
 
@@ -908,7 +908,7 @@ function Find-PSGPOFilteringGroup {
 }
 
 # Approves a GPO (GPOToolsDirectory.ApproveGpo), then backs it up with the approved label in
-# $BackupPath: its approved version, to which it is compared from then on (Get-PSGPODrift).
+# $BackupPath: its approved version, to which it is compared from then on (Get-HMADDrift).
 # -CreateFilteringGroups creates its groups APPLY_<GPO> and DENY_<GPO> first (in $GroupContainer,
 # the configuration when empty), and the GPO applies to the first and is denied to the second; a
 # GPO whose groups cannot be created is not approved.

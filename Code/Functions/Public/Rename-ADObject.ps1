@@ -48,7 +48,7 @@ function Rename-ADObject {
         https://jm2k69.github.io/HMAD/en/reference/commands/rename-adobject/
 
     .LINK
-        Rename-PSGPOObject
+        Rename-HMADObject
 
     .LINK
         Move-ADObject
@@ -80,6 +80,6 @@ function Rename-ADObject {
     process {
         Use-PSGPOActiveDirectoryCallerPreference -Cmdlet $PSCmdlet
         $target = Resolve-PSGPOActiveDirectoryTarget -Cmdlet $PSCmdlet -BoundParameters $PSBoundParameters -Identity $Identity -Type Object
-        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Rename')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Rename-PSGPOObject -Parameter @{ NewName = $NewName } -PassThru:$PassThru }
+        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Rename')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Rename-HMADObject -Parameter @{ NewName = $NewName } -PassThru:$PassThru }
     }
 }

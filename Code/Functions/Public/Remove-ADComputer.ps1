@@ -44,7 +44,7 @@ function Remove-ADComputer {
         https://jm2k69.github.io/HMAD/en/reference/commands/remove-adcomputer/
 
     .LINK
-        Remove-PSGPOObject
+        Remove-HMADObject
 
     .LINK
         Get-ADComputer
@@ -69,6 +69,6 @@ function Remove-ADComputer {
     process {
         Use-PSGPOActiveDirectoryCallerPreference -Cmdlet $PSCmdlet
         $target = Resolve-PSGPOActiveDirectoryTarget -Cmdlet $PSCmdlet -BoundParameters $PSBoundParameters -Identity $Identity -Type Computer
-        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Remove')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Remove-PSGPOObject }
+        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Remove')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Remove-HMADObject }
     }
 }

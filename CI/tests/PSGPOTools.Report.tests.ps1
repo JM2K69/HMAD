@@ -1,7 +1,7 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
 # What a reviewer of a GPO sees: its scripts (scripts.ini, psscripts.ini), the settings the console
-# does not interpret, and its report (Get-PSGPOReport), as an object, XML and HTML.
+# does not interpret, and its report (Get-HMADReport), as an object, XML and HTML.
 BeforeDiscovery {
     $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
     Get-Module HMAD | Remove-Module -Force
@@ -118,7 +118,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Says it in the details of a GPO, without reading its files' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Gpo = $Directory.Gpos[0]
             $Gpo.UserExtensionNames = '[{25537BA6-77A8-11D2-9B6C-0000F8080861}{88E729D6-BDC1-11D1-BD2A-00C04FB9603F}]'
             ((Get-PSGPODirectoryDetail -Directory $Directory -Item $Gpo).Properties | Where-Object Key -EQ 'Not interpreted').Value |
@@ -127,7 +127,7 @@ InModuleScope -ModuleName HMAD {
             (Get-PSGPODirectoryDetail -Directory $Directory -Item $Gpo).Properties.Key | Should -Not -Contain 'Not interpreted'
         }
 
-        It 'Says it before the approval of Approve-PSGPO, in a warning and in its confirmation' {
+        It 'Says it before the approval of Approve-HMADGpo, in a warning and in its confirmation' {
             $Content = [pscustomobject]@{
                 Attributes = [ordered]@{ gPCMachineExtensionNames = ''; gPCUserExtensionNames = '[{25537BA6-77A8-11D2-9B6C-0000F8080861}{88E729D6-BDC1-11D1-BD2A-00C04FB9603F}]' }
                 Files = [ordered]@{ 'User\Documents & Settings\fdeploy1.ini' = [byte[]](1) }
@@ -138,7 +138,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'The scripts written to a GPO' {
         It 'Writes the lists and the file of a script with one increase of the version, and declares their extension' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.IsReadOnly = $false
             $Gpo = $Directory.Gpos[0]
             $Version = $Gpo.Version
@@ -158,7 +158,7 @@ InModuleScope -ModuleName HMAD {
     }
 
     Describe 'A GPO read under -WhatIf' -Skip:$IsWindows {
-        It 'Copies its folder to read it: Approve-PSGPO -WhatIf reads what it would approve' {
+        It 'Copies its folder to read it: Approve-HMADGpo -WhatIf reads what it would approve' {
             . (Join-Path $PSScriptRoot 'Fixtures' 'LdapDirectory.ps1')
             $Directory = New-TestLdapDirectory
             $Gpo = $Directory.FindGpo('Default Domain Policy')
@@ -174,9 +174,9 @@ InModuleScope -ModuleName HMAD {
         }
     }
 
-    Describe 'Get-PSGPOReport' {
+    Describe 'Get-HMADReport' {
         BeforeAll {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.IsReadOnly = $false
             $Gpo = $Directory.Gpos | Where-Object { $Directory.GetLinksOf($_).Count } | Select-Object -First 1
             $Directory.WriteScriptFiles($Gpo, 'Machine', (New-TestFiles))
@@ -184,7 +184,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Gives the report of a GPO as an object: its details, links, extensions, settings and what it does not interpret' {
-            $Report = Get-PSGPOReport -Directory $Directory -Name $Gpo.DisplayName
+            $Report = Get-HMADReport -Directory $Directory -Name $Gpo.DisplayName
             $Report.PSObject.TypeNames | Should -Contain 'PSGPOTools.GpoReport'
             $Report.Id | Should -Be $Gpo.Id
             @($Report.Links).Count | Should -BeGreaterThan 0
@@ -194,14 +194,14 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Writes it as XML, in English, and as an HTML page in the language of the interface' {
-            $Xml = [xml](Get-PSGPOReport -Directory $Directory -Name $Gpo.DisplayName -ReportType Xml)
+            $Xml = [xml](Get-HMADReport -Directory $Directory -Name $Gpo.DisplayName -ReportType Xml)
             $Xml.DocumentElement.NamespaceURI | Should -Be 'https://jm2k69.github.io/HMAD/schemas/gpo-report/1'
             $Xml.GpoReports.Gpo.name | Should -Be $Gpo.DisplayName
             @($Xml.GpoReports.Gpo.Computer.Setting | ForEach-Object name) | Should -Contain 'Install-Agent.cmd'
             $Xml.GpoReports.Gpo.NotInterpreted.Setting.name | Should -Be 'User\Documents & Settings\fdeploy1.ini'
 
             $File = Join-Path $TestDrive 'report.html'
-            $Written = Get-PSGPOReport -Directory $Directory -Name $Gpo.DisplayName -ReportType Html -Path $File -Language fr-FR
+            $Written = Get-HMADReport -Directory $Directory -Name $Gpo.DisplayName -ReportType Html -Path $File -Language fr-FR
             $Written.FullName | Should -Be $File
             $Html = Get-Content -LiteralPath $File -Raw -Encoding utf8
             $Html | Should -BeLike '<!DOCTYPE html>*<html lang="fr-FR">*'
@@ -212,7 +212,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Shows the column Options only for the settings that have some' {
-            $Report = Get-PSGPOReport -Directory $Directory -Name $Gpo.DisplayName
+            $Report = Get-HMADReport -Directory $Directory -Name $Gpo.DisplayName
             $Report.Computer = @($Report.Computer) + [pscustomobject]@{ Path = 'Policies > Windows Settings > Security Settings > Account Policies > Password Policy'; Name = 'Minimum password length'; State = '7 characters'; Options = ''; IsExtra = $false }
             $Html = ConvertTo-PSGPOReportHtml -Report $Report
             $Html | Should -BeLike "*Password Policy</h3>`n<table><thead><tr><th>Setting</th><th>State</th></tr></thead><tbody>`n<tr><td>Minimum password length</td><td>7 characters</td></tr>*" -Because 'a security setting has no options'
@@ -220,8 +220,8 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Refuses -Path for objects, and says which GPO it does not know' {
-            { Get-PSGPOReport -Directory $Directory -Name $Gpo.DisplayName -Path (Join-Path $TestDrive 'x.xml') } | Should -Throw '*-ReportType Xml or Html*'
-            Get-PSGPOReport -Directory $Directory -Name 'No such GPO' -ErrorVariable Problem -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+            { Get-HMADReport -Directory $Directory -Name $Gpo.DisplayName -Path (Join-Path $TestDrive 'x.xml') } | Should -Throw '*-ReportType Xml or Html*'
+            Get-HMADReport -Directory $Directory -Name 'No such GPO' -ErrorVariable Problem -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
             "$Problem" | Should -BeLike "*No GPO named 'No such GPO'*"
         }
     }

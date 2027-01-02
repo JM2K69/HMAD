@@ -74,7 +74,7 @@ function Get-ADOptionalFeature {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-adoptionalfeature/
 
     .LINK
-        Get-PSGPOObject
+        Get-HMADObject
 
     .LINK
         Get-ADForest

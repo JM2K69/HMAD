@@ -12,7 +12,7 @@
     - The creation of GPOs, through the approval workflow of HMAD: a fine delegation,
       never Group Policy Creator Owners (which creates GPOs outside the workflow). The
       configuration of the domain must have the workflow enabled with both groups as its
-      creators (the console: Settings, Workflow); Initialize-PSGPOWorkflow -Apply then gives
+      creators (the console: Settings, Workflow); Initialize-HMADWorkflow -Apply then gives
       them the right to create groupPolicyContainer objects in CN=Policies,CN=System and
       their folder in the Policies folder of SYSVOL. The GPOs they create wait for the
       approval of a domain administrator.
@@ -82,7 +82,7 @@ Write-Host "Domain $domainDN, domain controller $Server"
 $groups = @($tiers | ForEach-Object { $_.Group })
 if (-not (Get-Module HMAD)) { Import-Module HMAD -ErrorAction Stop }
 # Read only: -WhatIf is for the changes.
-$configuration = & { $WhatIfPreference = $false; Get-PSGPOConfiguration -Server $Server }
+$configuration = & { $WhatIfPreference = $false; Get-HMADConfiguration -Server $Server }
 $workflow = $configuration.Configuration.Workflow
 $creators = @("$($workflow.Creators)" -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 if (-not $workflow.Enabled -or @($groups | Where-Object { $creators -notcontains $_ }).Count) {
@@ -110,5 +110,5 @@ foreach ($tier in $tiers) {
 }
 
 # The creation of GPOs: the right to create GPOs, in the directory and in SYSVOL: what is missing, added.
-Initialize-PSGPOWorkflow -Server $Server -Apply -WhatIf:$WhatIfPreference | Format-Table Target, Account, State -AutoSize
+Initialize-HMADWorkflow -Server $Server -Apply -WhatIf:$WhatIfPreference | Format-Table Target, Account, State -AutoSize
 Write-Host 'Next: kinit tiers1 (or tiers2), then open the console: Show-GPOManagerAvalonia.'

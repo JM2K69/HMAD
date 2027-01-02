@@ -6,19 +6,21 @@ HMAD was named HGPM from 0.1.2-alpha to 0.5.2, and PSGPOTools before: the sectio
 
 ### Changed
 
-* The logon name of a new user that has an `@` is taken as its whole user principal name, with another suffix than the domain.
-
 * **HGPM is HMAD, Harden Box for Samba AD - Management Tools**: the module, its folder and its manifest, `Start-HMAD` (`Start-HGPM` is its alias), the windows, the documentation (https://jm2k69.github.io/HMAD/) and the repository (JM2K69/HMAD). The commands keep their names (the PSGPO prefix, those of Microsoft), and the data theirs: the configuration and the workflow in `SYSVOL\<domain>\PSGPOTools`, the folders of the user (`PSGPOTools`), the variables `PSGPOTOOLS_*`, the formats of the audit log and of the backups. A domain in service needs nothing.
+
+* **The commands of HMAD are named `Verb-HMADNoun`**: `Get-HMADDirectory`, `New-HMADUser`, `Test-HMADSecurityPosture`... The commands whose noun was `PSGPO` alone are named after the GPO: `New-HMADGpo`, `Approve-HMADGpo`, `Backup-HMADGpo`, `Find-HMADGpo`... Their names of before, `Verb-PSGPONoun`, are aliases of them: a script or an add-on written for HGPM runs as it did. The commands named after those of Microsoft (`Get-GPO`, `Get-ADUser`) and the consoles (`Show-GPOManagerAvalonia`) keep their names. The page of each command gives its alias.
+
+* The logon name of a new user that has an `@` is taken as its whole user principal name, with another suffix than the domain.
 
 * The add-ons are modules named `HMAD.<name>`, tagged `HMADAddOn`, that require `HMAD`: an add-on of HGPM (`HGPM.<name>`) requires HGPM, and is not loaded. The markers of the HTML reports (`<!-- hgpm:head -->`...) are the same.
 
-* The events go to the Windows event log with the source `HMAD`, and to syslog/journald with the tag `hmad`. A computer where only the source of HGPM is registered goes on writing with `HGPM`, so that nothing is lost, until an administrator runs `Register-PSGPOEventSource` there; the messages begin with `HMAD`.
+* The events go to the Windows event log with the source `HMAD`, and to syslog/journald with the tag `hmad`. A computer where only the source of HGPM is registered goes on writing with `HGPM`, so that nothing is lost, until an administrator runs `Register-HMADEventSource` there; the messages begin with `HMAD`.
 
 * The archives of a platform (`HMAD-<version>-<rid>.zip`) have the licenses of SkiaSharp and HarfBuzzSharp beside their libraries. A prerelease is a label and one digit at most (`preview9`, then `rc1`): the semantic versions compare it as text, and would put `preview10` before `preview9`.
 
 * The sample domain the tools show when the computer is in no domain is `hardenbox.labo` (NetBIOS `HARDENBOX`), no longer `corp.contoso.com`.
 
-* The column Module of the audit log window says `HMAD` for the changes of HMAD, those written by HGPM too: the files of the audit log keep their format, and `Get-PSGPOAuditLog` and the export to CSV their value `HGPM`.
+* The column Module of the audit log window says `HMAD` for the changes of HMAD, those written by HGPM too: the files of the audit log keep their format, and `Get-HMADAuditLog` and the export to CSV their value `HGPM`.
 
 * The technical log is written in `hmad-<yyyy-MM-dd>.log`: the files `hgpm-<yyyy-MM-dd>.log` of HGPM are deleted after `Log.RetentionDays`, as before.
 
@@ -28,15 +30,15 @@ HMAD was named HGPM from 0.1.2-alpha to 0.5.2, and PSGPOTools before: the sectio
 
 * A list, a default, and whether a field is shown (`visible`) or read only (`readOnly`, on a colour) can be calculated by a PowerShell command, which has what the form holds in `$Request`. The commands that read a field run again when it changes; `recalculate` has a field run them all, or none. The commands run beside the window, are stopped after their `timeout`, and never get a password.
 
-* `Get-PSGPOForm`, `Test-PSGPOForm`, `Export-PSGPOForm`, `Import-PSGPOForm` and `Remove-PSGPOForm`, and a JSON schema for the editors. `Start-HMAD -FormPath` tries a file before the domain has it. A change of the forms of the domain is in the audit log (`SaveForms`, event 1065).
+* `Get-HMADForm`, `Test-HMADForm`, `Export-HMADForm`, `Import-HMADForm` and `Remove-HMADForm`, and a JSON schema for the editors. `Start-HMAD -FormPath` tries a file before the domain has it. A change of the forms of the domain is in the audit log (`SaveForms`, event 1065).
 
-* The commands of `Forms.json` run with the account of the administrator who opens the form: whoever writes `SYSVOL\<domain>\PSGPOTools` runs code in Tier 0. Only those of the domain of the computer, or of the account of the session, run, read from a domain controller named in it, unless `Start-HMAD -FormCommand Always`; `Never` runs none. `Test-PSGPOSecurityPosture` checks the folder (`FormsFolder`).
+* The commands of `Forms.json` run with the account of the administrator who opens the form: whoever writes `SYSVOL\<domain>\PSGPOTools` runs code in Tier 0. Only those of the domain of the computer, or of the account of the session, run, read from a domain controller named in it, unless `Start-HMAD -FormCommand Always`; `Never` runs none. `Test-HMADSecurityPosture` checks the folder (`FormsFolder`).
 
 * **HMAD installs with `apt` on Debian and Ubuntu**: each release has a Debian package `hmad`, for amd64 and arm64 (the module of the release with its Avalonia runtime, the command `hmad` that opens the window, an entry in the menu of the applications, the manual page `man hmad`), and the documentation has its signed APT repository beside it (https://jm2k69.github.io/HMAD/apt, the suites `stable` and `preview`). Every user of the computer has the module in PowerShell. The CI installs it with `apt` in Debian 12 and 13 and Ubuntu 24.04 and 26.04, and opens its window.
 
-* `Test-PSGPOUpdate`, the import of the module and the status bar give the command of what installed HMAD: `sudo apt update && sudo apt install hmad` for the APT repository, `Update-Module` for a module installed by `Install-Module`, `-Scope AllUsers` for a module of all the users, which `Update-PSResource` does not update without it.
+* `Test-HMADUpdate`, the import of the module and the status bar give the command of what installed HMAD: `sudo apt update && sudo apt install hmad` for the APT repository, `Update-Module` for a module installed by `Install-Module`, `-Scope AllUsers` for a module of all the users, which `Update-PSResource` does not update without it.
 
-* A domain made by Samba with a domain controller of Windows: Samba leaves out the domain of reference of the permissions of the partitions `DomainDnsZones` and `ForestDnsZones` (`msDS-SDReferenceDomain`), and the domain controller of Windows then refuses the new DNS names there, and its DNS server to move or convert a zone there. `Repair-PSGPODnsPartition` writes it where it is missing, on the domain naming master of the forest, once for the domain (`RepairDnsPartition` in the audit log, event 1169). `Start-HMAD` recommends it in a banner to an account that may write it: **Copy the command**, **Later**, **Do not recommend again**. Tried on Windows Server 2022.
+* A domain made by Samba with a domain controller of Windows: Samba leaves out the domain of reference of the permissions of the partitions `DomainDnsZones` and `ForestDnsZones` (`msDS-SDReferenceDomain`), and the domain controller of Windows then refuses the new DNS names there, and its DNS server to move or convert a zone there. `Repair-HMADDnsPartition` writes it where it is missing, on the domain naming master of the forest, once for the domain (`RepairDnsPartition` in the audit log, event 1169). `Start-HMAD` recommends it in a banner to an account that may write it: **Copy the command**, **Later**, **Do not recommend again**. Tried on Windows Server 2022.
 
 * Without that setting, a zone or a record created over LDAP on a domain controller of Windows gets the default permissions of its class, as Windows would give them, instead of being refused; moving or converting a zone there is refused first, with the command that sets it.
 

@@ -12,13 +12,13 @@ different.
   of RSAT on Windows, `samba-tool` on Linux. The other commands do not need RSAT.
 - The parameters have the names, the aliases, the positions and the pipeline input of Microsoft's, from
   its documentation for Windows Server 2025. A test of HMAD compares them.
-- `-Name` is the exact display name of one GPO, whatever its case. It is not a search: `Find-PSGPO` is.
+- `-Name` is the exact display name of one GPO, whatever its case. It is not a search: `Find-HMADGpo` is.
 - A GPO that does not exist is an error that does not stop the script. With
   `-ErrorAction SilentlyContinue` the command returns nothing, so a script can test whether a GPO exists.
 - No command asks for a confirmation unless `-Confirm` is given, and `-WhatIf` changes nothing.
 - The objects returned have the names of the properties of Microsoft's. They are not instances of its .NET
   classes: a parameter typed `[Microsoft.GroupPolicy.Gpo]` refuses them.
-- No command makes a backup first, as with Microsoft's module. `Import-PSGPO` and `Remove-PSGPO` do.
+- No command makes a backup first, as with Microsoft's module. `Import-HMADGpo` and `Remove-HMADGpo` do.
 - The GPOs of the domain are kept in memory for five minutes. Each command asks the domain controller
   whether something changed, and reads again what did.
 - Each change is written to the audit log of HMAD. With the approval workflow, a new GPO waits for its
@@ -31,29 +31,29 @@ different.
 
 | Command | HMAD command | Differences |
 | --- | --- | --- |
-| `Get-GPO` | `Get-PSGPODirectory`, `Find-PSGPO` | The methods `Import`, `CopyTo` and `SetSecurityInfo` do not exist: use `Import-GPO`, `Copy-GPO` and `Set-GPPermission`. `SysvolVersion` is 65535 when the folder cannot be read. Read in the winter with `-All`, a time of the summer may be an hour off with Microsoft's module, not with HMAD. |
-| `New-GPO` | `New-PSGPO` | None known. |
-| `Remove-GPO` | `Remove-PSGPO` | The links to the sites are deleted too, when the account can. The Default Domain Policy and the Default Domain Controllers Policy are never deleted. |
-| `Rename-GPO` | `Set-PSGPO -NewName` | A name that another GPO has is refused. |
-| `Copy-GPO` | `Copy-PSGPO` | Between two domains, the WMI filter and the permissions of accounts that the target does not have are left out, with a warning. |
-| `Import-GPO` | `Import-PSGPO -NoBackup` | Also reads the backups of HMAD. The comment of the GPO stays when the backup has none. A warning names the accounts kept that the domain does not have. |
-| `Backup-GPO` | `Backup-PSGPO` | Writes the format of GPMC. The packages of the software installation are not saved, with a warning. |
-| `Restore-GPO` | `Restore-PSGPO` | The owner is not restored. With the approval workflow, the permissions are not restored either. A warning says so. |
-| `Get-GPOReport` | `Get-PSGPOReport` | See [below](#the-reports). |
-| `Get-GPStarterGPO` | `Get-PSGPOStarterGpo` | The object has no method. |
-| `New-GPStarterGPO` | `New-PSGPOStarterGpo` | None known. |
+| `Get-GPO` | `Get-HMADDirectory`, `Find-HMADGpo` | The methods `Import`, `CopyTo` and `SetSecurityInfo` do not exist: use `Import-GPO`, `Copy-GPO` and `Set-GPPermission`. `SysvolVersion` is 65535 when the folder cannot be read. Read in the winter with `-All`, a time of the summer may be an hour off with Microsoft's module, not with HMAD. |
+| `New-GPO` | `New-HMADGpo` | None known. |
+| `Remove-GPO` | `Remove-HMADGpo` | The links to the sites are deleted too, when the account can. The Default Domain Policy and the Default Domain Controllers Policy are never deleted. |
+| `Rename-GPO` | `Set-HMADGpo -NewName` | A name that another GPO has is refused. |
+| `Copy-GPO` | `Copy-HMADGpo` | Between two domains, the WMI filter and the permissions of accounts that the target does not have are left out, with a warning. |
+| `Import-GPO` | `Import-HMADGpo -NoBackup` | Also reads the backups of HMAD. The comment of the GPO stays when the backup has none. A warning names the accounts kept that the domain does not have. |
+| `Backup-GPO` | `Backup-HMADGpo` | Writes the format of GPMC. The packages of the software installation are not saved, with a warning. |
+| `Restore-GPO` | `Restore-HMADGpo` | The owner is not restored. With the approval workflow, the permissions are not restored either. A warning says so. |
+| `Get-GPOReport` | `Get-HMADReport` | See [below](#the-reports). |
+| `Get-GPStarterGPO` | `Get-HMADStarterGpo` | The object has no method. |
+| `New-GPStarterGPO` | `New-HMADStarterGpo` | None known. |
 
 ## The links and the permissions
 
 | Command | HMAD command | Differences |
 | --- | --- | --- |
-| `New-GPLink` | `New-PSGPOLink` | A GPO is linked in its own domain, to the domain or to an organizational unit. A site is an error. |
-| `Set-GPLink` | `Set-PSGPOLink` | Same as `New-GPLink`. |
-| `Remove-GPLink` | `Remove-PSGPOLink` | Same as `New-GPLink`. |
-| `Get-GPInheritance` | `Get-PSGPOInheritance` | A site is accepted too. `GpoInheritanceBlocked` is true or false. As with Microsoft's module, `InheritedGpoLinks` is sorted by precedence, and `Order` is the link order of each GPO where it is linked: `Get-PSGPOInheritance` gives the precedence. |
-| `Set-GPInheritance` | `Set-PSGPOInheritance` | None known. |
-| `Get-GPPermission` | `Get-PSGPOPermission` | An account of another domain is given by its SID. `Trustee.Sid` is a text that has a property `Value`. `Denied` is true for an account that is denied the GPO; Microsoft's module says false, and `GpoCustom` as HMAD does. |
-| `Set-GPPermission` | `Set-PSGPOPermission` | An account of another domain is given by its SID. An account with custom or denied rights is changed with `-Replace` only. HMAD warns when the computers can no longer read the GPO. |
+| `New-GPLink` | `New-HMADLink` | A GPO is linked in its own domain, to the domain or to an organizational unit. A site is an error. |
+| `Set-GPLink` | `Set-HMADLink` | Same as `New-GPLink`. |
+| `Remove-GPLink` | `Remove-HMADLink` | Same as `New-GPLink`. |
+| `Get-GPInheritance` | `Get-HMADInheritance` | A site is accepted too. `GpoInheritanceBlocked` is true or false. As with Microsoft's module, `InheritedGpoLinks` is sorted by precedence, and `Order` is the link order of each GPO where it is linked: `Get-HMADInheritance` gives the precedence. |
+| `Set-GPInheritance` | `Set-HMADInheritance` | None known. |
+| `Get-GPPermission` | `Get-HMADPermission` | An account of another domain is given by its SID. `Trustee.Sid` is a text that has a property `Value`. `Denied` is true for an account that is denied the GPO; Microsoft's module says false, and `GpoCustom` as HMAD does. |
+| `Set-GPPermission` | `Set-HMADPermission` | An account of another domain is given by its SID. An account with custom or denied rights is changed with `-Replace` only. HMAD warns when the computers can no longer read the GPO. |
 
 `Get-GPPermissions` and `Set-GPPermissions` are aliases of the last two, as in Microsoft's module.
 
@@ -74,8 +74,8 @@ HMAD has no command for these values: it edits them in the policy editor of the 
 
 | Command | HMAD command | Differences |
 | --- | --- | --- |
-| `Get-GPResultantSetOfPolicy` | `Get-PSGPOResult` | On Windows, the report of `gpresult`. On Linux, this computer only, as root, and only what `samba-gpupdate` says. |
-| `Invoke-GPUpdate` | `Invoke-PSGPOUpdate` | The GPOs are applied at once. `-RandomDelayInMinutes`, `-Boot`, `-LogOff` and `-Sync` do nothing, with a warning. On Linux, this computer only, as root, its computer part. |
+| `Get-GPResultantSetOfPolicy` | `Get-HMADResult` | On Windows, the report of `gpresult`. On Linux, this computer only, as root, and only what `samba-gpupdate` says. |
+| `Invoke-GPUpdate` | `Invoke-HMADUpdate` | The GPOs are applied at once. `-RandomDelayInMinutes`, `-Boot`, `-LogOff` and `-Sync` do nothing, with a warning. On Linux, this computer only, as root, its computer part. |
 
 ## The reports
 
@@ -100,7 +100,7 @@ scripts and the preferences.
 - **On Linux, `[ADSI]` and `[System.Security.Principal.NTAccount]` do not work.** The commands named
   after those of `ActiveDirectory` do the same work: see
   [Compatibility with the ActiveDirectory module](compatibility-activedirectory.md).
-- **`mofcomp.exe` does not exist on Linux.** `Import-PSGPOWmiFilter` reads the same .mof files.
+- **`mofcomp.exe` does not exist on Linux.** `Import-HMADWmiFilter` reads the same .mof files.
 
 ## What was not tested
 

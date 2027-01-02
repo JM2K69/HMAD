@@ -6,15 +6,15 @@
 .DESCRIPTION
     A folder and its SMB share. The share lets the authenticated users change files and the
     administrators do everything: the NTFS permissions decide, written by
-    Initialize-PSGPOAuditShare (the audit log, a folder per tier) or Initialize-PSGPOBackupShare
+    Initialize-HMADAuditShare (the audit log, a folder per tier) or Initialize-HMADBackupShare
     (the backups, Tier 0 only) from the roles of the configuration of the domain. Until then the
     folder is for the administrators only.
 
     Run it as an administrator of the file server (not a domain controller: SYSVOL is copied to
     every domain controller), once per share, then from a console of a domain administrator:
 
-        Initialize-PSGPOAuditShare -Path \\<server>\gpo-audit
-        Initialize-PSGPOBackupShare -Path \\<server>\gpo-backups
+        Initialize-HMADAuditShare -Path \\<server>\gpo-audit
+        Initialize-HMADBackupShare -Path \\<server>\gpo-backups
 
     and Audit.Path or Backup.Path in the Settings of the console. What is there is kept: the script
     can run again.

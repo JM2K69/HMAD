@@ -76,7 +76,7 @@ function Get-ADFineGrainedPasswordPolicy {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-adfinegrainedpasswordpolicy/
 
     .LINK
-        Get-PSGPOFineGrainedPasswordPolicy
+        Get-HMADFineGrainedPasswordPolicy
 
     .LINK
         Get-ADDefaultDomainPasswordPolicy

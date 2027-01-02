@@ -39,7 +39,7 @@ function Remove-ADReplicationSite {
         https://jm2k69.github.io/HMAD/en/reference/commands/remove-adreplicationsite/
 
     .LINK
-        Remove-PSGPOReplicationSite
+        Remove-HMADReplicationSite
 
     .LINK
         Move-ADDirectoryServer
@@ -62,6 +62,6 @@ function Remove-ADReplicationSite {
     process {
         Use-PSGPOActiveDirectoryCallerPreference -Cmdlet $PSCmdlet
         $target = Resolve-PSGPOActiveDirectoryTarget -Cmdlet $PSCmdlet -BoundParameters $PSBoundParameters -Identity $Identity -Type ReplicationSite
-        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Remove')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Remove-PSGPOReplicationSite }
+        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Remove')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Remove-HMADReplicationSite }
     }
 }

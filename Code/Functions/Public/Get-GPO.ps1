@@ -20,7 +20,7 @@ Function Get-GPO {
         What differs: its .NET type is PSGPOGpo, so a parameter typed [Microsoft.GroupPolicy.Gpo]
         refuses it; a SysvolVersion of 65535 is a folder that cannot be read; the methods Import,
         CopyTo and SetSecurityInfo do not exist (Import-GPO, Copy-GPO, Set-GPPermission). Its property
-        Source, hidden, is the GPO of the directory of HMAD (Get-PSGPODirectory).
+        Source, hidden, is the GPO of the directory of HMAD (Get-HMADDirectory).
     .PARAMETER Guid
         GUID of the GPO, with or without braces.
     .PARAMETER Name
@@ -44,7 +44,7 @@ Function Get-GPO {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/get-gpo/
     .LINK
-        Get-PSGPODirectory
+        Get-HMADDirectory
     #>
     [CmdletBinding(DefaultParameterSetName = 'ByGUID')]
     [OutputType('PSGPOGpo')]

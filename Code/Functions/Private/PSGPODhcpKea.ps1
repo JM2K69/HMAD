@@ -464,7 +464,7 @@ function Set-PSGPOKeaDhcpOption {
 
     if ($Option.OptionId -eq 51 -and -not $Option.PolicyName) { throw 'Kea gives the lease duration of the scope (valid-lifetime), not an option 51: change the lease duration of the scope.' }
     $known = $DhcpServer.FindOptionDefinition($Option.OptionId, '')
-    if (-not $known) { throw "Kea does not define the option $($Option.OptionId): define it first (Add-PSGPODhcpOptionDefinition)." }
+    if (-not $known) { throw "Kea does not define the option $($Option.OptionId): define it first (Add-HMADDhcpOptionDefinition)." }
     $name = if ($known.KeaName) { $known.KeaName } else { $known.Name }
     $definition = ConvertTo-PSGPODhcpOptionCheck -Definition $known
     $values = if ($Remove) { @() } else { ConvertTo-PSGPODhcpOptionValue -Definition $definition -Value $Option.Value }

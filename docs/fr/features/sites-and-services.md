@@ -99,14 +99,14 @@ droit Synchronisation de la réplication sur les contextes de nommage (les admin
 l'ont), et les ports TCP 135 et 49152-65535 de chaque contrôleur de domaine doivent être ouverts. Une
 modification qui traverse plusieurs sites avance d'un saut à chaque fois.
 
-[`Sync-PSGPOReplication`](../reference/commands/sync-psgporeplication.md) fait la même chose depuis
+[`Sync-HMADReplication`](../reference/commands/sync-hmadreplication.md) fait la même chose depuis
 PowerShell ; `Sync-ADObject`, du nom de la commande de Microsoft, réplique un seul objet. Chaque
 contrôleur de domaine sollicité est une ligne du journal d'audit (`SyncReplication`, ID d'événement
 1219).
 
 ```powershell
-Sync-PSGPOReplication | Format-Table Destination, Source, Partition, Status, Message
-Sync-PSGPOReplication -DomainController DC02 -Source DC01 -Partition 'DC=corp,DC=contoso,DC=com'
+Sync-HMADReplication | Format-Table Destination, Source, Partition, Status, Message
+Sync-HMADReplication -DomainController DC02 -Source DC01 -Partition 'DC=corp,DC=contoso,DC=com'
 Sync-ADObject -Object 'CN=John Doe,OU=Users,DC=corp,DC=contoso,DC=com' -Source dc01.corp.contoso.com -Destination dc02.corp.contoso.com
 ```
 
@@ -118,14 +118,14 @@ Sync-ADObject -Object 'CN=John Doe,OU=Users,DC=corp,DC=contoso,DC=com' -Source d
 
 ## Commandes
 
-La même chose depuis PowerShell : `Get-PSGPOReplicationSite`, `-Subnet`, `-Transport`, `-SiteLink`,
+La même chose depuis PowerShell : `Get-HMADReplicationSite`, `-Subnet`, `-Transport`, `-SiteLink`,
 `-SiteLinkBridge`, `-Server`, `-Connection` lisent la topologie ; `New-`, `Set-` et `Remove-`
 modifient les sites, sous-réseaux, liens de sites, ponts et connexions,
-`Set-PSGPOReplicationTransport`, `Set-PSGPOReplicationServer` (catalogue global, tête de pont
-préférée) et `Move-PSGPOReplicationServer`, avec `-WhatIf` (voir [les commandes](../reference/commands.md#sites-et-services)).
+`Set-HMADReplicationTransport`, `Set-HMADReplicationServer` (catalogue global, tête de pont
+préférée) et `Move-HMADReplicationServer`, avec `-WhatIf` (voir [les commandes](../reference/commands.md#sites-et-services)).
 
 ```powershell
-New-PSGPOReplicationSite -Name Marseille -SiteLink DEFAULTIPSITELINK
-New-PSGPOReplicationSubnet -Name 10.0.4.0/24 -Site Marseille
-Set-PSGPOReplicationSiteLink -Identity DEFAULTIPSITELINK -Cost 50 -ReplicationInterval 60
+New-HMADReplicationSite -Name Marseille -SiteLink DEFAULTIPSITELINK
+New-HMADReplicationSubnet -Name 10.0.4.0/24 -Site Marseille
+Set-HMADReplicationSiteLink -Identity DEFAULTIPSITELINK -Cost 50 -ReplicationInterval 60
 ```

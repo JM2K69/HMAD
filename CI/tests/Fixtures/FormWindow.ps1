@@ -29,7 +29,7 @@ function Invoke-Click {
 # The sample directory with the fields of one form.
 function New-TestDirectory {
     param([string]$Form, [string]$Fields)
-    $Directory = Import-PSGPODirectory -Path $script:SamplePath
+    $Directory = Import-HMADDirectory -Path $script:SamplePath
     if ($Form) { $Directory.WriteFormFile([System.Text.Encoding]::UTF8.GetBytes("{ `"version`": 1, `"forms`": { `"$Form`": { `"fields`": [ $Fields ] } } }")) }
     $Directory
 }

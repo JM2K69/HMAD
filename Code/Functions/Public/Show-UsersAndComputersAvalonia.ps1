@@ -11,7 +11,7 @@ function Show-UsersAndComputersAvalonia {
         their description; a disabled account is greyed. A double-click on a container opens it.
 
         - The objects of a container are read when it is selected, one level, never the whole
-          domain at once (Get-PSGPOObject): a domain of many objects opens as fast as a small one.
+          domain at once (Get-HMADObject): a domain of many objects opens as fast as a small one.
         - Advanced Features shows the containers and objects kept for the advanced view (CN=System
           and what is in it, LostAndFound...), read the first time, and the page Security of the
           properties.
@@ -23,10 +23,10 @@ function Show-UsersAndComputersAvalonia {
           Delegate Control).
         - Refresh (F5) reads the domain again, the container selected and the advanced view kept.
         - The search above the list (Ctrl+F) finds the users, groups, computers and contacts of the
-          container and below it whose name begins with the text (Find-PSGPOObject), listed with
+          container and below it whose name begins with the text (Find-HMADObject), listed with
           their folder; Open the folder opens the container of one.
         - A double-click on an object, or Properties, opens its properties in a window of their own
-          (Get-PSGPOObjectProperty); the pages Members and Member Of have Add and Remove.
+          (Get-HMADObjectProperty); the pages Members and Member Of have Add and Remove.
         - The actions are in the menu of a right-click on a container of the tree or an object of
           the list, as in Active Directory Users and Computers: New (User, Group, Computer, Contact,
           Organizational unit, those the account may create there), Delegate a role (the roles of
@@ -56,7 +56,7 @@ function Show-UsersAndComputersAvalonia {
     .PARAMETER UseSsl
         LDAPS (port 636): the certificate of the server must be trusted by the system.
     .PARAMETER Directory
-        The domain (Get-PSGPODirectory, Import-PSGPODirectory), already read.
+        The domain (Get-HMADDirectory, Import-HMADDirectory), already read.
     .PARAMETER Language
         Language of the interface: en-US, or a language of Resources/Strings (fr-FR); by default the
         language of the session, English when the module has no translation for it.
@@ -67,11 +67,11 @@ function Show-UsersAndComputersAvalonia {
         kinit administrator@HARDENBOX.LABO
         Show-UsersAndComputersAvalonia -Server dc.hardenbox.labo
     .EXAMPLE
-        Show-UsersAndComputersAvalonia -Directory (Import-PSGPODirectory -Path ./contoso.json) -Language fr-FR
+        Show-UsersAndComputersAvalonia -Directory (Import-HMADDirectory -Path ./contoso.json) -Language fr-FR
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/show-usersandcomputersavalonia/
     .LINK
-        Get-PSGPOObject
+        Get-HMADObject
     .LINK
         Start-HMAD
     #>
@@ -101,13 +101,13 @@ function Show-UsersAndComputersAvalonia {
         $window.Directory = $Directory
     } elseif ($Server -or (Get-PSGPOPlatform).DomainName) {
         try {
-            $window.Directory = Get-PSGPODirectory @parameters -SkipGpo -ErrorAction Stop
+            $window.Directory = Get-HMADDirectory @parameters -SkipGpo -ErrorAction Stop
         } catch {
             $window.DirectoryError = $_.Exception.GetBaseException().Message
         }
     } else {
         # No domain: the sample of HMAD, as a demonstration.
-        $sample = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot 'Samples' 'UsersAndComputers.sample.json')
+        $sample = Import-HMADDirectory -Path (Join-Path $PSScriptRoot 'Samples' 'UsersAndComputers.sample.json')
         $sample.IsDemonstration = $true
         $window.Directory = $sample
     }

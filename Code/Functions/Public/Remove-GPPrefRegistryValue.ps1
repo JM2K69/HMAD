@@ -38,7 +38,7 @@ Function Remove-GPPrefRegistryValue {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/remove-gpprefregistryvalue/
     .LINK
-        Get-PSGPOPolicyRuleSet
+        Get-HMADPolicyRuleSet
     #>
     [CmdletBinding(DefaultParameterSetName = 'GetByGUID', SupportsShouldProcess)]
     [OutputType('PSGPOGpo')]

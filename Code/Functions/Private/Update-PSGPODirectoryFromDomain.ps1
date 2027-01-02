@@ -13,7 +13,7 @@ function Read-PSGPODirectoryFromDomain {
     if ($Directory.Credential) { $read.Credential = $Directory.Credential }
     if ($Directory.UseSsl) { $read.UseSsl = $true }
     if ($Directory.Port) { $read.Port = $Directory.Port }
-    Get-PSGPODirectory @read
+    Get-HMADDirectory @read
 }
 
 # Reads the domain of a directory again (Read-PSGPODirectoryFromDomain), or takes the directory

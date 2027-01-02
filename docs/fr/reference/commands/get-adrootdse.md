@@ -74,6 +74,6 @@ The clock and the update number of a domain controller.
 
 ## Voir aussi
 
-- [Get-PSGPODirectory](get-psgpodirectory.md)
+- [Get-HMADDirectory](get-hmaddirectory.md)
 - [Get-ADDomain](get-addomain.md)
 - [Toutes les commandes](../commands.md)

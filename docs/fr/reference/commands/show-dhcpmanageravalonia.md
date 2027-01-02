@@ -52,7 +52,7 @@ LDAPS (port 636): the certificate of the server must be trusted by the system.
 
 ### -Directory
 
-The domain (Get-PSGPODirectory, Import-PSGPODirectory), already read.
+The domain (Get-HMADDirectory, Import-HMADDirectory), already read.
 
 | Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
 |---|---|---|---|---|
@@ -60,7 +60,7 @@ The domain (Get-PSGPODirectory, Import-PSGPODirectory), already read.
 
 ### -DhcpServer
 
-The DHCP servers to show instead of those of the domain (Get-PSGPODhcpServer): a server of Kea or ISC dhcpd outside a domain, for instance.
+The DHCP servers to show instead of those of the domain (Get-HMADDhcpServer): a server of Kea or ISC dhcpd outside a domain, for instance.
 
 | Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
 |---|---|---|---|---|
@@ -93,12 +93,12 @@ Show-DhcpManagerAvalonia -Server dc1.contoso.com
 ### Exemple 3
 
 ```powershell
-Show-DhcpManagerAvalonia -DhcpServer (Get-PSGPODhcpServer -KeaUri http://kea1:8000/ -KeaCredential (Get-Credential kea-api))
+Show-DhcpManagerAvalonia -DhcpServer (Get-HMADDhcpServer -KeaUri http://kea1:8000/ -KeaCredential (Get-Credential kea-api))
 ```
 
 ## Voir aussi
 
-- [Get-PSGPODhcpServer](get-psgpodhcpserver.md)
-- [Get-PSGPODhcpScope](get-psgpodhcpscope.md)
+- [Get-HMADDhcpServer](get-hmaddhcpserver.md)
+- [Get-HMADDhcpScope](get-hmaddhcpscope.md)
 - [Start-HMAD](start-hmad.md)
 - [Toutes les commandes](../commands.md)

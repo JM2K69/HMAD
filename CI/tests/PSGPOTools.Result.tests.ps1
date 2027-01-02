@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# Group Policy Results and Update (Get-PSGPOResult, Invoke-PSGPOUpdate, PSGPOResult.ps1): what
+# Group Policy Results and Update (Get-HMADResult, Invoke-HMADUpdate, PSGPOResult.ps1): what
 # gpresult /x and samba-gpupdate --rsop give, read from files the labs made (Fixtures/Rsop: the
 # Windows member CLI of powershell.labo, the Samba domain controller of hardenbox.labo), the commands
 # run as they are called, mocked.
@@ -32,7 +32,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Results of gpresult /x' {
         It 'Reads the result of a Windows member, its GPOs, groups and extensions' {
-            $Result = Get-PSGPOResult -Path (Join-Path $Fixtures 'gpresult.xml')
+            $Result = Get-HMADResult -Path (Join-Path $Fixtures 'gpresult.xml')
             $Result.PSObject.TypeNames | Should -Contain 'PSGPOTools.Result'
             $Result.Source | Should -Be 'gpresult'
             $Result.Computer | Should -Be 'POWERSHELL\CLI$'
@@ -70,7 +70,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Results of samba-gpupdate --rsop' {
         It 'Reads the GPOs of a Samba domain controller in the order they apply, and their settings' {
-            $Result = Get-PSGPOResult -Path (Join-Path $Fixtures 'rsop-computer.txt') -Scope Computer
+            $Result = Get-HMADResult -Path (Join-Path $Fixtures 'rsop-computer.txt') -Scope Computer
             $Result.Source | Should -Be 'samba-gpupdate'
             @($Result.ComputerGpos | ForEach-Object { "$($_.Precedence) $($_.Name)" }) | Should -Be @('1 Default Domain Controllers Policy', '2 Default Domain Policy')
             $Setting = @($Result.Settings | Where-Object Name -EQ 'MinimumPasswordLength')[0]
@@ -78,7 +78,7 @@ InModuleScope -ModuleName HMAD {
             $Setting.Extension | Should -Be 'gp_access_ext'
             $Setting.PolicyType | Should -Be 'System Access'
             $Setting.Value | Should -Be '12'
-            @((Get-PSGPOResult -Path (Join-Path $Fixtures 'rsop-user.txt') -Scope User).UserGpos.Name) | Should -Be @('Default Domain Policy')
+            @((Get-HMADResult -Path (Join-Path $Fixtures 'rsop-user.txt') -Scope User).UserGpos.Name) | Should -Be @('Default Domain Policy')
         }
 
         It 'Refuses what samba-gpupdate did not print' {
@@ -94,10 +94,10 @@ InModuleScope -ModuleName HMAD {
         }
     }
 
-    Describe 'Invoke-PSGPOUpdate' {
+    Describe 'Invoke-HMADUpdate' {
         It 'Runs gpupdate on this computer, for the part asked' -Skip:(-not $IsWindows) {
             Mock Invoke-PSGPONativeCommand { [pscustomobject]@{ ExitCode = 0; Output = @('Computer Policy update has completed successfully.'); Error = '' } }
-            $Result = Invoke-PSGPOUpdate -Target Computer -Force -Confirm:$false
+            $Result = Invoke-HMADUpdate -Target Computer -Force -Confirm:$false
             $Result.Succeeded | Should -BeTrue
             $Result.Target | Should -Be 'Computer'
             $Result.Output | Should -BeLike '*completed successfully*'
@@ -108,7 +108,7 @@ InModuleScope -ModuleName HMAD {
             Mock Get-Command { $null } -ParameterFilter { $Name -eq 'GroupPolicy\Invoke-GPUpdate' }
             Mock Invoke-Command { 'Updating policy...'; 0 } -ParameterFilter { $ComputerName -eq 'PC01' }
             Mock Invoke-Command { throw 'WinRM cannot complete the operation' } -ParameterFilter { $ComputerName -eq 'PC02' }
-            $Results = @(Invoke-PSGPOUpdate -ComputerName PC01, PC02 -Confirm:$false)
+            $Results = @(Invoke-HMADUpdate -ComputerName PC01, PC02 -Confirm:$false)
             $Results[0].Succeeded | Should -BeTrue
             $Results[0].Output | Should -Be 'Updating policy...'
             $Results[1].Succeeded | Should -BeFalse
@@ -118,18 +118,18 @@ InModuleScope -ModuleName HMAD {
         It 'Runs samba-gpupdate on this computer, the user part for the user given' -Skip:$IsWindows {
             Mock Get-PSGPOSambaGpupdatePath { '/usr/sbin/samba-gpupdate' }
             Mock Invoke-PSGPONativeCommand { [pscustomobject]@{ ExitCode = 0; Output = @(); Error = '' } }
-            $Results = @(Invoke-PSGPOUpdate -User 'CONTOSO\jdoe' -Force -Confirm:$false)
+            $Results = @(Invoke-HMADUpdate -User 'CONTOSO\jdoe' -Force -Confirm:$false)
             @($Results.Target).Count | Should -Be 2
             Should -Invoke Invoke-PSGPONativeCommand -Times 1 -ParameterFilter { ($ArgumentList -join ' ') -eq '--target=Computer --force' }
             Should -Invoke Invoke-PSGPONativeCommand -Times 1 -ParameterFilter { ($ArgumentList -join ' ') -eq '--target=User --force -U CONTOSO\jdoe' }
-            { Invoke-PSGPOUpdate -Target User -Confirm:$false } | Should -Throw '*give -User*'
-            { Invoke-PSGPOUpdate -ComputerName PC01 -Confirm:$false } | Should -Throw '*on the computer itself*'
+            { Invoke-HMADUpdate -Target User -Confirm:$false } | Should -Throw '*give -User*'
+            { Invoke-HMADUpdate -ComputerName PC01 -Confirm:$false } | Should -Throw '*on the computer itself*'
         }
 
         It 'Changes nothing with -WhatIf, and needs no root for it' {
             Mock Invoke-PSGPONativeCommand { throw 'not run' }
             Mock Get-PSGPOSambaGpupdatePath { throw 'run it as root (sudo pwsh)' }
-            Invoke-PSGPOUpdate -WhatIf 6>$null | Should -BeNullOrEmpty
+            Invoke-HMADUpdate -WhatIf 6>$null | Should -BeNullOrEmpty
             Should -Invoke Invoke-PSGPONativeCommand -Times 0
             Should -Invoke Get-PSGPOSambaGpupdatePath -Times 0
         }

@@ -60,7 +60,7 @@ function Set-ADAccountPassword {
         https://jm2k69.github.io/HMAD/en/reference/commands/set-adaccountpassword/
 
     .LINK
-        Set-PSGPOAccountPassword
+        Set-HMADAccountPassword
 
     .LINK
         Unlock-ADAccount

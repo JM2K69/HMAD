@@ -18,7 +18,7 @@ comme Samba.
 
 ## Ce qui est lu
 
-`Get-PSGPODirectory` lit, en quelques recherches paginées :
+`Get-HMADDirectory` lit, en quelques recherches paginées :
 
 | Objet | Attributs |
 |---|---|

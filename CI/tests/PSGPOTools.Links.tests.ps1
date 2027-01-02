@@ -63,7 +63,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Links of a directory in memory' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Som = $Directory.FindSom($Users)
             $Printers = $Som.Links | Where-Object { $_.GetDisplayName() -eq 'U - Lyon - Printers' }
         }
@@ -102,11 +102,11 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Commands of the links' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
         }
 
         It 'Links a GPO, enforced, by the name of an OU' {
-            $Link = New-PSGPOLink -Directory $Directory -Name 'C - Servers - Remote Desktop' -Target 'File Servers' -Enforced
+            $Link = New-HMADLink -Directory $Directory -Name 'C - Servers - Remote Desktop' -Target 'File Servers' -Enforced
             $Link.Target | Should -Be 'OU=File Servers,OU=Servers,DC=hardenbox,DC=labo'
             $Link.Order | Should -Be 2
             $Link.Enforced | Should -BeTrue
@@ -114,31 +114,31 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Changes a link and moves it, and deletes it' {
-            $Link = Set-PSGPOLink -Directory $Directory -Name 'U - Lyon - Printers' -Target $Users -Enabled $false -Order 1
+            $Link = Set-HMADLink -Directory $Directory -Name 'U - Lyon - Printers' -Target $Users -Enabled $false -Order 1
             $Link.Order | Should -Be 1
             $Link.Enabled | Should -BeFalse
             $Link.Enforced | Should -BeFalse -Because 'what is not given does not change'
-            Remove-PSGPOLink -Directory $Directory -Name 'U - Lyon - Printers' -Target $Users -Confirm:$false
+            Remove-HMADLink -Directory $Directory -Name 'U - Lyon - Printers' -Target $Users -Confirm:$false
             Get-Order $Directory.FindSom($Users) | Should -Not -Contain 'U - Lyon - Printers'
         }
 
         It 'Says when an OU name is ambiguous, or a GPO is not linked there' {
-            { Set-PSGPOLink -Directory $Directory -Name 'U - Lyon - Printers' -Target 'Users' -Enabled $false } | Should -Throw -ExpectedMessage '*Several OUs are named*'
-            Set-PSGPOLink -Directory $Directory -Name 'C - PAW - Hardening' -Target $Users -Enabled $false -ErrorVariable Problem -ErrorAction SilentlyContinue
+            { Set-HMADLink -Directory $Directory -Name 'U - Lyon - Printers' -Target 'Users' -Enabled $false } | Should -Throw -ExpectedMessage '*Several OUs are named*'
+            Set-HMADLink -Directory $Directory -Name 'C - PAW - Hardening' -Target $Users -Enabled $false -ErrorVariable Problem -ErrorAction SilentlyContinue
             "$Problem" | Should -BeLike '*is not linked to Users*'
-            { Set-PSGPOLink -Directory $Directory -Name 'U - Lyon - Printers' -Target $Users } | Should -Throw -ExpectedMessage '*what changes*'
+            { Set-HMADLink -Directory $Directory -Name 'U - Lyon - Printers' -Target $Users } | Should -Throw -ExpectedMessage '*what changes*'
         }
 
         It 'Blocks the inheritance, and sets the status of a GPO' {
-            Set-PSGPOInheritance -Directory $Directory -Target 'Servers' -Blocked $true -Confirm:$false
+            Set-HMADInheritance -Directory $Directory -Target 'Servers' -Blocked $true -Confirm:$false
             $Directory.FindSom('OU=Servers,DC=hardenbox,DC=labo').BlockInheritance | Should -BeTrue
-            (Set-PSGPO -Directory $Directory -Name 'C - Servers - Windows Update' -Status ComputerOnly).GetStatus() | Should -Be 'User configuration settings disabled'
+            (Set-HMADGpo -Directory $Directory -Name 'C - Servers - Windows Update' -Status ComputerOnly).GetStatus() | Should -Be 'User configuration settings disabled'
         }
 
         It 'Renames a GPO: its links, its GUID and its place in the list follow' {
             $Gpo = $Directory.FindGpo('U - Lyon - Printers')
             $Id = $Gpo.Id
-            $Renamed = Set-PSGPO -Directory $Directory -Name 'U - Lyon - Printers' -NewName '  A - Lyon - Printers '
+            $Renamed = Set-HMADGpo -Directory $Directory -Name 'U - Lyon - Printers' -NewName '  A - Lyon - Printers '
             $Renamed | Should -Be $Gpo
             $Gpo.DisplayName | Should -Be 'A - Lyon - Printers'
             $Gpo.Id | Should -Be $Id
@@ -151,21 +151,21 @@ InModuleScope -ModuleName HMAD {
             $Gpo.DisplayName | Should -Be 'a - lyon - printers'
             { $Directory.RenameGpo($Gpo, 'default domain policy') } | Should -Throw -ExpectedMessage "*'default domain policy' already exists*"
             { $Directory.RenameGpo($Gpo, ' ') } | Should -Throw -ExpectedMessage '*name is required*'
-            { Set-PSGPO -Directory $Directory -Name $Gpo.DisplayName -NewName '' } | Should -Throw -ExpectedMessage '*-NewName is empty*'
+            { Set-HMADGpo -Directory $Directory -Name $Gpo.DisplayName -NewName '' } | Should -Throw -ExpectedMessage '*-NewName is empty*'
             $Gpo.CanEdit = $false
             { $Directory.RenameGpo($Gpo, 'B - Lyon - Printers') } | Should -Throw -ExpectedMessage '*cannot rename the GPO*'
             $Gpo.CanEdit = $true
 
             # One GPO only: a pattern that finds several renames none.
-            Set-PSGPO -Directory $Directory -Name 'C - Servers - *' -NewName 'C - Servers' -ErrorVariable Problem -ErrorAction SilentlyContinue
+            Set-HMADGpo -Directory $Directory -Name 'C - Servers - *' -NewName 'C - Servers' -ErrorVariable Problem -ErrorAction SilentlyContinue
             "$Problem" | Should -BeLike '*-NewName renames one GPO*'
             $Directory.FindGpo('C - Servers') | Should -BeNullOrEmpty
-            Set-PSGPO -Directory $Directory -Name $Gpo.DisplayName -NewName 'B - Lyon - Printers' -WhatIf
+            Set-HMADGpo -Directory $Directory -Name $Gpo.DisplayName -NewName 'B - Lyon - Printers' -WhatIf
             $Gpo.DisplayName | Should -Be 'a - lyon - printers'
         }
 
         It 'Changes nothing with -WhatIf' {
-            Set-PSGPOLink -Directory $Directory -Name 'U - Lyon - Printers' -Target $Users -Enforced $true -WhatIf
+            Set-HMADLink -Directory $Directory -Name 'U - Lyon - Printers' -Target $Users -Enforced $true -WhatIf
             ($Directory.FindSom($Users).Links | Where-Object { $_.GetDisplayName() -eq 'U - Lyon - Printers' }).Enforced | Should -BeFalse
         }
     }

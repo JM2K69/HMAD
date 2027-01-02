@@ -187,60 +187,60 @@ InModuleScope -ModuleName HMAD {
             '{ "version": 1, "forms": { "NewUser": { "fields": [ { "attribute": "l", "label": "Site", "visible": { "command": "$true" } } ] } } }' | Set-Content -LiteralPath $script:FormFile
         }
 
-        It 'Get-PSGPOForm gives the forms, their fields, and what a file changes' {
-            $Forms = @(Get-PSGPOForm)
+        It 'Get-HMADForm gives the forms, their fields, and what a file changes' {
+            $Forms = @(Get-HMADForm)
             $Forms.Count | Should -Be (Get-PSGPOFormCatalog).Count
-            (Get-PSGPOForm -Name NewUser).Fields.Name | Should -Contain 'givenName'
-            @(Get-PSGPOForm -Name 'New*').Count | Should -BeLessThan $Forms.Count
-            $Changed = @(Get-PSGPOForm -Path $script:FormFile | Where-Object IsChanged)
+            (Get-HMADForm -Name NewUser).Fields.Name | Should -Contain 'givenName'
+            @(Get-HMADForm -Name 'New*').Count | Should -BeLessThan $Forms.Count
+            $Changed = @(Get-HMADForm -Path $script:FormFile | Where-Object IsChanged)
             $Changed.Name | Should -Be 'NewUser'
             $Added = $Changed.Fields | Where-Object IsAdded
             $Added.Name | Should -Be 'l'
             $Added.Change.Label | Should -Be 'Site'
             $Added.Change.Visible | Should -Be '$true'
-            { Get-PSGPOForm -Name Nothing -ErrorAction Stop } | Should -Throw '*Nothing*'
+            { Get-HMADForm -Name Nothing -ErrorAction Stop } | Should -Throw '*Nothing*'
         }
 
-        It 'Test-PSGPOForm says what is wrong, with the attributes of the forest' {
-            (Test-PSGPOForm -Path $script:FormFile).IsValid | Should -BeTrue
+        It 'Test-HMADForm says what is wrong, with the attributes of the forest' {
+            (Test-HMADForm -Path $script:FormFile).IsValid | Should -BeTrue
             $Wrong = Join-Path $TestDrive 'Wrong.json'
             '{ "version": 1, "forms": { "NewUser": { "fields": [ { "attribute": "noSuchAttribute" } ] }, "NewGroup": { "fields": [ { "attribute": "l", "color": 1 } ] } } }' | Set-Content -LiteralPath $Wrong
-            $Results = @(Test-PSGPOForm -Path $Wrong)
+            $Results = @(Test-HMADForm -Path $Wrong)
             ($Results | Where-Object Name -EQ 'NewUser').IsValid | Should -BeTrue
             ($Results | Where-Object Name -EQ 'NewGroup').Problem | Should -BeLike '*color*'
-            (Test-PSGPOForm -Path $Wrong -Directory (Import-PSGPODirectory -Path $SamplePath) | Where-Object Name -EQ 'NewUser').Problem | Should -BeLike '*noSuchAttribute*'
-            { Test-PSGPOForm -Path (Join-Path $TestDrive 'None.json') } | Should -Throw '*no file*'
+            (Test-HMADForm -Path $Wrong -Directory (Import-HMADDirectory -Path $SamplePath) | Where-Object Name -EQ 'NewUser').Problem | Should -BeLike '*noSuchAttribute*'
+            { Test-HMADForm -Path (Join-Path $TestDrive 'None.json') } | Should -Throw '*no file*'
         }
 
-        It 'Export-PSGPOForm writes every form as a file that is valid' {
+        It 'Export-HMADForm writes every form as a file that is valid' {
             $Path = Join-Path $TestDrive 'Every.json'
-            Export-PSGPOForm -Name * -Path $Path | Should -Not -BeNullOrEmpty
-            $Results = @(Test-PSGPOForm -Path $Path)
+            Export-HMADForm -Name * -Path $Path | Should -Not -BeNullOrEmpty
+            $Results = @(Test-HMADForm -Path $Path)
             $Results.Count | Should -Be (Get-PSGPOFormCatalog).Count
             @($Results | Where-Object { -not $_.IsValid } | ForEach-Object { "$($_.Name): $($_.Problem)" }) | Should -BeNullOrEmpty
-            { Export-PSGPOForm -Name NewUser -Path $Path } | Should -Throw '*-Force*'
+            { Export-HMADForm -Name NewUser -Path $Path } | Should -Throw '*-Force*'
             (Get-Content -LiteralPath $Path -Raw) | Should -BeLike '*"fr": "Prénom"*'
         }
 
-        It 'Import-PSGPOForm gives the file to the domain, Export-PSGPOForm saves it, Remove-PSGPOForm removes it' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            { Export-PSGPOForm -Directory $Directory -Path (Join-Path $TestDrive 'Domain.json') } | Should -Throw '*no Forms.json*'
-            Import-PSGPOForm -Path $script:FormFile -Directory $Directory -WhatIf
+        It 'Import-HMADForm gives the file to the domain, Export-HMADForm saves it, Remove-HMADForm removes it' {
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            { Export-HMADForm -Directory $Directory -Path (Join-Path $TestDrive 'Domain.json') } | Should -Throw '*no Forms.json*'
+            Import-HMADForm -Path $script:FormFile -Directory $Directory -WhatIf
             $Directory.ReadFormFile() | Should -BeNullOrEmpty
-            Import-PSGPOForm -Path $script:FormFile -Directory $Directory -Confirm:$false
+            Import-HMADForm -Path $script:FormFile -Directory $Directory -Confirm:$false
             (Get-PSGPOFormState -Directory $Directory).Forms.Keys | Should -Be 'NewUser'
-            $Saved = Export-PSGPOForm -Directory $Directory -Path (Join-Path $TestDrive 'Domain.json')
+            $Saved = Export-HMADForm -Directory $Directory -Path (Join-Path $TestDrive 'Domain.json')
             (Get-FileHash -LiteralPath $Saved.FullName).Hash | Should -Be (Get-FileHash -LiteralPath $script:FormFile).Hash
-            Remove-PSGPOForm -Directory $Directory -Confirm:$false
+            Remove-HMADForm -Directory $Directory -Confirm:$false
             $Directory.ReadFormFile() | Should -BeNullOrEmpty
             (Get-PSGPOFormState -Directory $Directory).Forms.Count | Should -Be 0
         }
 
-        It 'Import-PSGPOForm writes nothing when a form is not valid' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+        It 'Import-HMADForm writes nothing when a form is not valid' {
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Wrong = Join-Path $TestDrive 'Refused.json'
             '{ "version": 1, "forms": { "NewUser": { "fields": [ { "attribute": "noSuchAttribute" } ] } } }' | Set-Content -LiteralPath $Wrong
-            { Import-PSGPOForm -Path $Wrong -Directory $Directory -Confirm:$false } | Should -Throw '*Nothing is written*noSuchAttribute*'
+            { Import-HMADForm -Path $Wrong -Directory $Directory -Confirm:$false } | Should -Throw '*Nothing is written*noSuchAttribute*'
             $Directory.ReadFormFile() | Should -BeNullOrEmpty
         }
     }
@@ -337,7 +337,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Reads again a file it could not read, and keeps one it could' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.WriteFormFile([System.Text.Encoding]::UTF8.GetBytes('{ "version": 1,'))
             $State = Get-PSGPOFormState -Directory $Directory
             $State.Problem | Should -BeLike '*not JSON*'
@@ -353,7 +353,7 @@ InModuleScope -ModuleName HMAD {
         It 'Refuses bytes that are not UTF-8' {
             $Bytes = [System.Text.Encoding]::Latin1.GetBytes("{ `"version`": 1, `"forms`": { `"NewUser`": { `"fields`": [ { `"attribute`": `"l`", `"list`": [ `"Orl$([char]0xE9)ans`" ] } ] } } }")
             (Test-PSGPOFormByte -Bytes $Bytes).Problem | Should -BeLike '*not in UTF-8*'
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.WriteFormFile($Bytes)
             (Get-PSGPOFormState -Directory $Directory).Problem | Should -BeLike '*not in UTF-8*'
         }
@@ -384,7 +384,7 @@ InModuleScope -ModuleName HMAD {
         ) { (Get-PSGPOFormCommandUse -Command $Command).All | Should -BeTrue }
 
         It 'Exports no label for a text the window writes by what is chosen' {
-            $Data = ConvertTo-PSGPOFormJson -Form @(Get-PSGPOForm -Name DnsRecord) | ConvertFrom-Json
+            $Data = ConvertTo-PSGPOFormJson -Form @(Get-HMADForm -Name DnsRecord) | ConvertFrom-Json
             $Fields = $Data.forms.DnsRecord.fields
             ($Fields | Where-Object field -EQ 'data').PSObject.Properties.Name | Should -Not -Contain 'label'
             ($Fields | Where-Object field -EQ 'priority').PSObject.Properties.Name | Should -Contain 'label'
@@ -401,7 +401,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Says once that SYSVOL cannot be read, each time when the domain had forms' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory | Add-Member -MemberType ScriptMethod -Name ReadFormFile -Value { throw 'No SMB here.' } -Force
             $Block = [pscustomobject]@{ Text = ''; IsVisible = $false }
             Initialize-PSGPOForm -Name NewUser -Directory $Directory -ErrorBlock $Block | Should -BeNullOrEmpty

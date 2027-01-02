@@ -2,8 +2,8 @@
     The window of a class of clients of a DHCP server of Windows, as Define User Classes and Define
     Vendor Classes of the DHCP console of Windows: its name, whether it is a user class (what a
     client sends as option 77) or a vendor class (option 60), its description and what its clients
-    send, as text or in hexadecimal. Its name and kind stay. OK writes it (Add-PSGPODhcpClass,
-    Set-PSGPODhcpClass: the add-ons, the audit log); the window stays open with the reason when it
+    send, as text or in hexadecimal. Its name and kind stay. OK writes it (Add-HMADDhcpClass,
+    Set-HMADDhcpClass: the add-ons, the audit log); the window stays open with the reason when it
     is refused.
 #>
 
@@ -127,11 +127,11 @@ function Invoke-PSGPODhcpClassWindowOk {
     try {
         if (-not $data) { throw (Get-PSGPOText 'Give what the clients of the class send.') }
         if ($State.Class) {
-            $State.Saved = Set-PSGPODhcpClass -Class $State.Class @common
+            $State.Saved = Set-HMADDhcpClass -Class $State.Class @common
         } else {
             if (-not $name) { throw (Get-PSGPOText 'The name of the class is required.') }
             $type = if ($ui.classTypeComboBox.SelectedIndex -eq 1) { 'Vendor' } else { 'User' }
-            $State.Saved = Add-PSGPODhcpClass -DhcpServer $State.DhcpServer -Name $name -Type $type @common
+            $State.Saved = Add-HMADDhcpClass -DhcpServer $State.DhcpServer -Name $name -Type $type @common
         }
     } catch {
         $ui.classErrorTextBlock.Text = Get-PSGPOText 'Not saved: {0}' $_.Exception.GetBaseException().Message

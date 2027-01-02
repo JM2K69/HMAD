@@ -104,7 +104,7 @@ An administrator of the repository gives the keys, before the tag:
 - The repository keeps no file of Microsoft: never commit ADMX files (`sources/` is ignored).
   For a new package of Microsoft (Administrative Templates (.admx) for Windows 11), download it,
   then `./CI/03_Build.ps1; ./CI/Update-AdmxCatalog.ps1 -MsiPath <package> -Uri <its address> -Name <its name> -Page <its page>`
-  pins it for `Install-PSGPOAdmx`, and `./CI/Get-AdmxSource.ps1` installs its files for the tests.
+  pins it for `Install-HMADAdmx`, and `./CI/Get-AdmxSource.ps1` installs its files for the tests.
 - Write like the code around: its names, its comments (why, not what), its error messages (what
   happened and what to do).
 - The CI must pass on Windows, Linux and against Samba.

@@ -12,7 +12,7 @@ BeforeDiscovery {
 InModuleScope -ModuleName HMAD {
     BeforeAll {
         $PolicyDefinitions = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' 'sources' 'PolicyDefinitions')).Path
-        Initialize-PSGPOAdmx -Path $PolicyDefinitions -UICulture 'en-US' 3>$null
+        Initialize-HMADAdmx -Path $PolicyDefinitions -UICulture 'en-US' 3>$null
 
         function Get-TestPolicy {
             param([string]$Id, [string]$File)

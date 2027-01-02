@@ -16,11 +16,11 @@ Show-GPOManagerAvalonia -NoDirectory [-PolicyDefinitions <string>] [-UICulture <
 
 Opens on the Group Policy Management view, as GPMC: the domain, its OUs and their GPO links, and the Group Policy Objects container. Its context menu edits a GPO in the policy editor and, on a writable directory, creates GPOs.
 
-Without -Directory, the domain is detected and read at launch (Get-PSGPODirectory), whether its domain controllers run Windows (Active Directory) or Samba (Samba AD): on a computer of a domain, on a domain controller, or with -Server. When the domain cannot be read (no Kerberos ticket, server unreachable...), the window still opens and says why. When no domain is discovered, the window shows the sample directory of the module (Samples/Directory.sample.json) under a "demonstration environment" banner.
+Without -Directory, the domain is detected and read at launch (Get-HMADDirectory), whether its domain controllers run Windows (Active Directory) or Samba (Samba AD): on a computer of a domain, on a domain controller, or with -Server. When the domain cannot be read (no Kerberos ticket, server unreachable...), the window still opens and says why. When no domain is discovered, the window shows the sample directory of the module (Samples/Directory.sample.json) under a "demonstration environment" banner.
 
 A status bar shows this computer (name, system, addresses), its domain and the domain controller the directory was read from, with its directory service, then the version of HMAD with a dot: green when it is the latest of the PowerShell Gallery, orange when a newer one is there (its tooltip gives the command that installs it), grey when the Gallery was not read.
 
-The policy editor displays the security settings of the computer (Windows Settings > Security Settings) and the policies loaded by Initialize-PSGPOAdmx (scope > categories > policies) with their setting form and details. When no ADMX file is loaded, a window asks for the PolicyDefinitions folder and the language of its ADML files (detected from the names of its language folders), remembering the choice for the next time; the console does not open without them. When the domain has no central store and the account administers it, the console opens and proposes to create the store, with the ADMX files of Windows and of the products chosen (as Install-PSGPOAdmx -CentralStore and Install-PSGPOProductAdmx do); the menu of the domain does it later (Central Store (ADMX)...). The central store of the domain shown (as GPMC), or the folder chosen instead in that window, is not asked for again: the console opens at once and reads them the first time it needs them (the policy editor, the Settings and History tabs, a report). The window asks again at the next start when that load fails. -PolicyDefinitions loads a folder without asking, before the console opens. Editing a GPO, each setting is read from the GPO (Registry.pol, GptTmpl.inf) and Apply saves it there.
+The policy editor displays the security settings of the computer (Windows Settings > Security Settings) and the policies loaded by Initialize-HMADAdmx (scope > categories > policies) with their setting form and details. When no ADMX file is loaded, a window asks for the PolicyDefinitions folder and the language of its ADML files (detected from the names of its language folders), remembering the choice for the next time; the console does not open without them. When the domain has no central store and the account administers it, the console opens and proposes to create the store, with the ADMX files of Windows and of the products chosen (as Install-HMADAdmx -CentralStore and Install-HMADProductAdmx do); the menu of the domain does it later (Central Store (ADMX)...). The central store of the domain shown (as GPMC), or the folder chosen instead in that window, is not asked for again: the console opens at once and reads them the first time it needs them (the policy editor, the Settings and History tabs, a report). The window asks again at the next start when that load fails. -PolicyDefinitions loads a folder without asking, before the console opens. Editing a GPO, each setting is read from the GPO (Registry.pol, GptTmpl.inf) and Apply saves it there.
 
 Opens the window of HMAD (Start-HMAD) on this tool, the others beside it.
 
@@ -30,7 +30,7 @@ Hosted on Avalonia UI under PowerShell 7+; the call blocks until the window is c
 
 ### -Directory
 
-Directory to show instead of reading the domain: from Get-PSGPODirectory, or from Import-PSGPODirectory (offline description, for demonstrations).
+Directory to show instead of reading the domain: from Get-HMADDirectory, or from Import-HMADDirectory (offline description, for demonstrations).
 
 | Type | Required | Position | Default value | Accepts pipeline input |
 |---|---|---|---|---|
@@ -38,7 +38,7 @@ Directory to show instead of reading the domain: from Get-PSGPODirectory, or fro
 
 ### -Server
 
-Domain controller to read the domain from (see Get-PSGPODirectory).
+Domain controller to read the domain from (see Get-HMADDirectory).
 
 | Type | Required | Position | Default value | Accepts pipeline input |
 |---|---|---|---|---|
@@ -46,7 +46,7 @@ Domain controller to read the domain from (see Get-PSGPODirectory).
 
 ### -Credential
 
-Account to read the domain with (see Get-PSGPODirectory).
+Account to read the domain with (see Get-HMADDirectory).
 
 | Type | Required | Position | Default value | Accepts pipeline input |
 |---|---|---|---|---|
@@ -54,7 +54,7 @@ Account to read the domain with (see Get-PSGPODirectory).
 
 ### -UseSsl
 
-Reads the domain over LDAPS (see Get-PSGPODirectory).
+Reads the domain over LDAPS (see Get-HMADDirectory).
 
 | Type | Required | Position | Default value | Accepts pipeline input |
 |---|---|---|---|---|
@@ -70,7 +70,7 @@ Neither reads the domain nor shows the sample directory: the window opens on the
 
 ### -PolicyDefinitions
 
-PolicyDefinitions folder to load the ADMX files from, without asking (see Initialize-PSGPOAdmx).
+PolicyDefinitions folder to load the ADMX files from, without asking (see Initialize-HMADAdmx).
 
 | Type | Required | Position | Default value | Accepts pipeline input |
 |---|---|---|---|---|
@@ -105,7 +105,7 @@ Show-GPOManagerAvalonia -Language fr-FR
 
 ```powershell
 # The domain of the computer (Windows session, or a Kerberos ticket on Linux)
-Initialize-PSGPOAdmx -UICulture 'en-US'
+Initialize-HMADAdmx -UICulture 'en-US'
 Show-GPOManagerAvalonia
 ```
 
@@ -127,10 +127,10 @@ Show-GPOManagerAvalonia -Server dc.hardenbox.labo
 
 ```powershell
 $Sample = Join-Path (Split-Path (Get-Module HMAD).Path) 'Samples' 'Directory.sample.json'
-Show-GPOManagerAvalonia -Directory (Import-PSGPODirectory -Path $Sample)
+Show-GPOManagerAvalonia -Directory (Import-HMADDirectory -Path $Sample)
 ```
 
 ## Related
 
-- [Get-PSGPODirectory](get-psgpodirectory.md)
+- [Get-HMADDirectory](get-hmaddirectory.md)
 - [All the commands](../commands.md)

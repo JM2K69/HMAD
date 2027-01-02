@@ -140,6 +140,6 @@ The organizational units named Paris, and whether they are protected.
 
 ## Voir aussi
 
-- [Get-PSGPODirectory](get-psgpodirectory.md)
+- [Get-HMADDirectory](get-hmaddirectory.md)
 - [New-ADOrganizationalUnit](new-adorganizationalunit.md)
 - [Toutes les commandes](../commands.md)

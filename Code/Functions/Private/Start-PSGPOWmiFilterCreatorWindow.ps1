@@ -27,7 +27,7 @@ function Start-PSGPOWmiFilterCreatorWindow {
         # when not given.
         [AllowNull()] [GPOToolsDirectory]$Directory,
 
-        # Parameters of Get-PSGPODirectory (Server, Credential, UseSsl).
+        # Parameters of Get-HMADDirectory (Server, Credential, UseSsl).
         [hashtable]$DomainParameters = @{},
 
         # Language of the interface; English by default, so that the tests do not depend on the
@@ -414,7 +414,7 @@ function Start-PSGPOWmiFilterCreatorWindow {
     # ---- Test on this computer -------------------------------------------------------------
     $test = @{ PowerShell = $null; Handle = $null; Timer = $null }
     if (-not $IsWindows) {
-        $ui.testHintTextBlock.Text = Get-PSGPOText 'WMI is a service of Windows: test the filter on a Windows computer, with Test-PSGPOWmiFilter.'
+        $ui.testHintTextBlock.Text = Get-PSGPOText 'WMI is a service of Windows: test the filter on a Windows computer, with Test-HMADWmiFilter.'
     }
 
     function Clear-TestResult {
@@ -636,7 +636,7 @@ function Start-PSGPOWmiFilterCreatorWindow {
         try {
             if (-not $domain.Directory) {
                 $parameters = $domain.Parameters
-                $domain.Directory = Get-PSGPODirectory @parameters -ErrorAction Stop
+                $domain.Directory = Get-HMADDirectory @parameters -ErrorAction Stop
                 Update-DomainHint
             }
             $directory = $domain.Directory

@@ -1,6 +1,6 @@
 <#
     Search... (the context menu of the domain and of Group Policy Objects, Ctrl+F), as the Search of
-    GPMC: the GPOs of the domain that match every criterion given (Find-PSGPOMatch, as Find-PSGPO),
+    GPMC: the GPOs of the domain that match every criterion given (Find-PSGPOMatch, as Find-HMADGpo),
     found in the background (the permissions, the settings and the comments are read for each
     GPO). The results stay while one of them is selected in the tree (double-click or Enter), until
     the search is closed.

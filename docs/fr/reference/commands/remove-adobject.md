@@ -104,6 +104,6 @@ Deletes the contacts of an organizational unit without asking.
 
 ## Voir aussi
 
-- [Remove-PSGPOObject](remove-psgpoobject.md)
+- [Remove-HMADObject](remove-hmadobject.md)
 - [Get-ADObject](get-adobject.md)
 - [Toutes les commandes](../commands.md)

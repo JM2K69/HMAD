@@ -1,5 +1,5 @@
 <#
-    The forms of HMAD that Forms.json can change, and their fields (Get-PSGPOForm shows them).
+    The forms of HMAD that Forms.json can change, and their fields (Get-HMADForm shows them).
 
     A form: Name (its name in Forms.json), Title, Mode (New: an object is made; Edit: one is
     changed; Both; Action: something is done, without values of its own), Class (any attribute of this class of objects can be added to the form),

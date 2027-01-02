@@ -10,7 +10,7 @@
 #>
 
 # The general rights of the window, as Active Directory Users and Computers lists them, and the
-# rights of Add-PSGPOObjectPermission they set.
+# rights of Add-HMADObjectPermission they set.
 $script:PSGPOEntryRight = @(
     @('Full control', 'GenericAll'), @('List contents', 'ListChildren'), @('Read all properties', 'ReadProperty'), @('Write all properties', 'WriteProperty'),
     @('Delete', 'Delete'), @('Delete subtree', 'DeleteTree'), @('Read permissions', 'ReadControl'), @('Modify permissions', 'WriteDacl'),

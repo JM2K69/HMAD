@@ -69,7 +69,7 @@ groupe propose de le créer : voir
 
 Quand il manque un réglage des partitions DNS (`msDS-SDReferenceDomain`, que Samba n'écrit pas quand il
 crée un domaine) et que votre compte peut l'écrire, un bandeau recommande la commande
-[`Repair-PSGPODnsPartition`](dns.md#reference-domain) : sans ce réglage, un contrôleur de domaine
+[`Repair-HMADDnsPartition`](dns.md#reference-domain) : sans ce réglage, un contrôleur de domaine
 Windows refuse les nouveaux noms DNS. Elle est facultative, et HMAD n'écrit rien de lui-même. **Copier
 la commande** la prend pour la lancer dans une autre fenêtre PowerShell, **Plus tard** ferme le bandeau
 jusqu'au prochain démarrage, et **Ne plus recommander** le ferme pour de bon pour ce domaine.

@@ -386,7 +386,7 @@ Describe 'The commands of GroupPolicy against a domain controller' -Skip:(-not $
         Get-GPO -Name $Second -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
     }
 
-    It 'Deletes with a GPO the links the directory did not know of, the one of a site included: <_>' -ForEach 'Remove-PSGPO', 'Remove-GPO' {
+    It 'Deletes with a GPO the links the directory did not know of, the one of a site included: <_>' -ForEach 'Remove-HMADGpo', 'Remove-GPO' {
         $Gpo = New-GPO -Name $First
         $Id = "$($Gpo.Id)".ToUpperInvariant()
         $Links = { @((@(Get-ADOrganizationalUnit -Identity $Unit -Properties gPLink) + @(Get-ADObject -Identity $Site -Properties gPLink)).gPLink | Where-Object { $_ -like "*$Id*" }) }
@@ -395,14 +395,14 @@ Describe 'The commands of GroupPolicy against a domain controller' -Skip:(-not $
         New-ADReplicationSite -Name "HMAD-Tests-$PID"
         $Site = (Get-ADReplicationSite -Identity "HMAD-Tests-$PID").DistinguishedName
         Set-ADObject -Identity $Site -Replace @{ gPLink = $Kept }
-        $Directory = Get-PSGPODirectory
+        $Directory = Get-HMADDirectory
         # As another administrator links it, the directory being read.
         foreach ($Target in $Unit, $Site) {
             $Old = "$((Get-ADObject -Identity $Target -Properties gPLink).gPLink)"
             Set-ADObject -Identity $Target -Replace @{ gPLink = "[LDAP://cn={$Id},cn=policies,cn=system,$((Get-ADDomain).DistinguishedName);0]$Old" }
         }
         (& $Links).Count | Should -Be 2
-        if ($_ -eq 'Remove-PSGPO') { @((Remove-PSGPO -Name $First -Directory $Directory -NoBackup -Confirm:$false).Links).Count | Should -Be 2 }
+        if ($_ -eq 'Remove-HMADGpo') { @((Remove-HMADGpo -Name $First -Directory $Directory -NoBackup -Confirm:$false).Links).Count | Should -Be 2 }
         else { Remove-GPO -Name $First -WarningVariable Warnings; $Warnings | Should -BeNullOrEmpty }
         Get-GPO -Name $First -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
         & $Links | Should -BeNullOrEmpty
@@ -413,7 +413,7 @@ Describe 'The commands of GroupPolicy against a domain controller' -Skip:(-not $
     It 'Names the accounts of the settings as GPMC, and not those of another domain' {
         $Group = Get-ADGroup -Identity 'hgpm-gp-apply'
         $Domain = Get-ADDomain
-        $Names = & (Get-Module HMAD) { param($Text) Get-PSGPOAccountName -Directory (Get-PSGPODirectory) -Text $Text } @("*$($Group.SID),*$($Domain.DomainSID)-512", '*S-1-5-21-1-2-3-512')
+        $Names = & (Get-Module HMAD) { param($Text) Get-PSGPOAccountName -Directory (Get-HMADDirectory) -Text $Text } @("*$($Group.SID),*$($Domain.DomainSID)-512", '*S-1-5-21-1-2-3-512')
         $Names.Count | Should -Be 2
         $Names["$($Group.SID)"] | Should -Be "$($Domain.NetBIOSName)\hgpm-gp-apply"
         $Names["$($Domain.DomainSID)-512"] | Should -BeLike "$($Domain.NetBIOSName)\*"

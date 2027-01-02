@@ -213,7 +213,7 @@ function Initialize-PSGPOManagerCentralStoreView {
         $install = {
             param($Directory, $Name, $Languages, $Force)
             $parameters = @{ CentralStore = $true; Directory = $Directory; UICulture = $Languages; Force = $Force; Confirm = $false; WarningAction = 'SilentlyContinue'; ErrorAction = 'Stop' }
-            if ($Name -eq 'Windows') { Install-PSGPOAdmx @parameters } else { Install-PSGPOProductAdmx -Name $Name @parameters }
+            if ($Name -eq 'Windows') { Install-HMADAdmx @parameters } else { Install-HMADProductAdmx -Name $Name @parameters }
         }
         Start-PSGPOWindowOperation -Worker $centralStore.Worker -ScriptBlock $install -Language $script:PSGPOLanguage `
             -ArgumentList $Directory, $product.Name, $centralStore.Step.Languages, $centralStore.Step.Force `
@@ -282,7 +282,7 @@ function Initialize-PSGPOManagerCentralStoreView {
             return
         }
         if (-not $centralStore.Created) {
-            Set-CentralStoreStatus (Get-PSGPOText 'Nothing is written in the central store. Without internet on this computer: Install-PSGPOAdmx -CentralStore -MsiPath, with the package downloaded on another one.') -Problem
+            Set-CentralStoreStatus (Get-PSGPOText 'Nothing is written in the central store. Without internet on this computer: Install-HMADAdmx -CentralStore -MsiPath, with the package downloaded on another one.') -Problem
             return
         }
         $read = $Source -and @($Source.CentralStore | Where-Object { $_ }).Count -and $Source.Path

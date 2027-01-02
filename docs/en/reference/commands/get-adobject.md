@@ -150,6 +150,6 @@ The subnets of the forest.
 
 ## Related
 
-- [Get-PSGPODirectoryEntry](get-psgpodirectoryentry.md)
-- [Get-PSGPOObject](get-psgpoobject.md)
+- [Get-HMADDirectoryEntry](get-hmaddirectoryentry.md)
+- [Get-HMADObject](get-hmadobject.md)
 - [All the commands](../commands.md)

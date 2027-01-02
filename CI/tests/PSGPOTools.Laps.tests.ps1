@@ -1,7 +1,7 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# LAPS (PSGPOLaps.ps1, ReadLapsPassword and SetLapsExpiration of the directory, Get-PSGPOLapsPassword,
-# Set-PSGPOLapsPasswordExpiration): the LAPS of a computer read with it, its password read in
+# LAPS (PSGPOLaps.ps1, ReadLapsPassword and SetLapsExpiration of the directory, Get-HMADLapsPassword,
+# Set-HMADLapsPasswordExpiration): the LAPS of a computer read with it, its password read in
 # memory on the sample and over LDAP mocked (Windows LAPS clear or encrypted, legacy LAPS), the
 # audit log of the reads and of the expirations, never the password (PSGPOTools.Ldap.tests.ps1 reads
 # and changes a computer of the test OU of a real domain controller). The encrypted passwords
@@ -120,7 +120,7 @@ InModuleScope -ModuleName HMAD {
     }
 
     Describe 'LAPS of a directory in memory' {
-        BeforeEach { $Directory = Import-PSGPODirectory -Path $SamplePath }
+        BeforeEach { $Directory = Import-HMADDirectory -Path $SamplePath }
 
         It 'Reads the LAPS of the schema and the password of each kind of the sample' {
             $Directory.GetLapsSchema() | Should -Be @('Windows', 'Legacy')
@@ -144,7 +144,7 @@ InModuleScope -ModuleName HMAD {
         It 'Says why a computer has no LAPS password, and that only a computer has one' {
             { $Directory.ReadLapsPassword($Directory.FindObject('DC01')) } | Should -Throw '*No LAPS password of DC01 is read: the computer has none*'
             { $Directory.ReadLapsPassword($Directory.FindObject('amartin')) } | Should -Throw '*Alice Martin is not a computer*'
-            $Bare = Import-PSGPODirectory -Path $SamplePath
+            $Bare = Import-HMADDirectory -Path $SamplePath
             $Bare.LapsSchema = [string[]]@()
             { $Bare.ReadLapsPassword($Bare.FindObject('DC01')) } | Should -Throw '*the schema of hardenbox.labo has no LAPS*'
         }
@@ -163,7 +163,7 @@ InModuleScope -ModuleName HMAD {
         It 'Refuses a LAPS of another kind in a JSON description' {
             $Path = Join-Path $TestDrive 'laps.json'
             '{ "domain": "hardenbox.labo", "lapsSchema": [ "Other" ] }' | Set-Content -LiteralPath $Path
-            { Import-PSGPODirectory -Path $Path } | Should -Throw '*the LAPS of the schema is of kind Other: Windows or Legacy*'
+            { Import-HMADDirectory -Path $Path } | Should -Throw '*the LAPS of the schema is of kind Other: Windows or Legacy*'
         }
     }
 
@@ -364,37 +364,37 @@ InModuleScope -ModuleName HMAD {
     }
 
     Describe 'Commands' {
-        BeforeEach { $Directory = Import-PSGPODirectory -Path $SamplePath }
+        BeforeEach { $Directory = Import-HMADDirectory -Path $SamplePath }
 
         It 'Gives the LAPS passwords of the computers named or piped, as secure strings or as texts' {
-            $All = @('PAR-WS-001', "CN=PAR-WS-002,$Workstations" | Get-PSGPOLapsPassword -Directory $Directory)
+            $All = @('PAR-WS-001', "CN=PAR-WS-002,$Workstations" | Get-HMADLapsPassword -Directory $Directory)
             $All.Count | Should -Be 2
             $All[0].PSObject.TypeNames[0] | Should -Be 'PSGPOTools.LapsPassword'
             $All[0].Password | Should -BeOfType ([securestring])
-            (Get-PSGPOLapsPassword -Directory $Directory -Identity PAR-WS-001 -AsPlainText).Password | Should -Be 'Tq4#wR8!kM2@vZ6x'
-            @(Get-PSGPOObject -Directory $Directory -Container $Workstations -Type Computer | Get-PSGPOLapsPassword -Directory $Directory).Source | Should -Be @('WindowsLaps', 'LegacyLaps')
-            $All = @(Get-PSGPOLapsPassword -Directory $Directory -Identity FS01 -AsPlainText -IncludeHistory)
+            (Get-HMADLapsPassword -Directory $Directory -Identity PAR-WS-001 -AsPlainText).Password | Should -Be 'Tq4#wR8!kM2@vZ6x'
+            @(Get-HMADObject -Directory $Directory -Container $Workstations -Type Computer | Get-HMADLapsPassword -Directory $Directory).Source | Should -Be @('WindowsLaps', 'LegacyLaps')
+            $All = @(Get-HMADLapsPassword -Directory $Directory -Identity FS01 -AsPlainText -IncludeHistory)
             @($All.Password) | Should -Be @('Wd3@nF7#qL5!xT9$', 'Bm6%kR2&vZ8@pQ4#', 'Jy9!cH4$wN1^sE7*')
             @($All.IsHistory) | Should -Be @($false, $true, $true)
             $Directory.FindObject('FS01').LapsData.Password = ''
-            Get-PSGPOLapsPassword -Directory $Directory -Identity FS01 -ErrorVariable Undecrypted -ErrorAction SilentlyContinue
+            Get-HMADLapsPassword -Directory $Directory -Identity FS01 -ErrorVariable Undecrypted -ErrorAction SilentlyContinue
             "$Undecrypted" | Should -BeLike '*The LAPS password of FS01 is encrypted and is not decrypted*'
-            Get-PSGPOLapsPassword -Directory $Directory -Identity DC01 -ErrorVariable Problem -ErrorAction SilentlyContinue
+            Get-HMADLapsPassword -Directory $Directory -Identity DC01 -ErrorVariable Problem -ErrorAction SilentlyContinue
             "$Problem" | Should -BeLike '*No LAPS password of DC01*'
         }
 
         It 'Expires LAPS passwords now or when asked, only what -WhatIf does not stop' {
-            $Before = (Get-PSGPOObject -Directory $Directory -Container $Workstations -Type Computer | Where-Object Name -EQ 'PAR-WS-001').LapsExpirationTime
-            Set-PSGPOLapsPasswordExpiration -Directory $Directory -Identity PAR-WS-001 -WhatIf
+            $Before = (Get-HMADObject -Directory $Directory -Container $Workstations -Type Computer | Where-Object Name -EQ 'PAR-WS-001').LapsExpirationTime
+            Set-HMADLapsPasswordExpiration -Directory $Directory -Identity PAR-WS-001 -WhatIf
             $Directory.FindObject('PAR-WS-001').LapsExpirationTime | Should -Be $Before
             $Start = [datetime]::UtcNow.AddSeconds(-1)
-            $Changed = Set-PSGPOLapsPasswordExpiration -Directory $Directory -Identity PAR-WS-001 -PassThru
+            $Changed = Set-HMADLapsPasswordExpiration -Directory $Directory -Identity PAR-WS-001 -PassThru
             $Changed.Name | Should -Be 'PAR-WS-001'
             $Changed.LapsExpirationTime | Should -BeGreaterOrEqual $Start
             $When = [datetime]::new(2027, 1, 5, 21, 0, 0, [DateTimeKind]::Utc)
-            'PAR-WS-002' | Set-PSGPOLapsPasswordExpiration -Directory $Directory -WhenEffective $When
+            'PAR-WS-002' | Set-HMADLapsPasswordExpiration -Directory $Directory -WhenEffective $When
             $Directory.FindObject('PAR-WS-002').LapsExpirationTime | Should -Be $When
-            Set-PSGPOLapsPasswordExpiration -Directory $Directory -Identity DC01 -ErrorVariable Problem -ErrorAction SilentlyContinue
+            Set-HMADLapsPasswordExpiration -Directory $Directory -Identity DC01 -ErrorVariable Problem -ErrorAction SilentlyContinue
             "$Problem" | Should -BeLike '*DC01 has no LAPS password*'
         }
     }

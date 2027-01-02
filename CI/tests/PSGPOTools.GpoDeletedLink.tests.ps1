@@ -81,23 +81,23 @@ InModuleScope -ModuleName HMAD {
             @($Directory.FindLinksOf($Gpo)).Som.Name | Should -Be @('Servers', 'Kiosks', 'Paris')
         }
 
-        It 'Deletes them all with the GPO, the sites last: <_>' -ForEach 'Remove-PSGPO', 'Remove-GPO' {
+        It 'Deletes them all with the GPO, the sites last: <_>' -ForEach 'Remove-HMADGpo', 'Remove-GPO' {
             Mock Resolve-PSGPOGpoDirectory { $Directory }
             Mock Use-PSGPODomainConfiguration { }
-            if ($_ -eq 'Remove-PSGPO') { $Removed = Remove-PSGPO -Name 'Printers' -Directory $Directory -NoBackup -Confirm:$false -WarningVariable Warnings }
+            if ($_ -eq 'Remove-HMADGpo') { $Removed = Remove-HMADGpo -Name 'Printers' -Directory $Directory -NoBackup -Confirm:$false -WarningVariable Warnings }
             else { Remove-GPO -Name 'Printers' -WarningVariable Warnings }
             $Warnings | Should -BeNullOrEmpty
             $script:Actions | Should -Be @('unlink Servers', 'unlink Kiosks', 'unlink New', 'delete', 'unlink Paris')
             $script:GpLinks.Values | Should -Not -BeLike "*$Id*"
             $script:GpLinks[$Servers], $script:GpLinks[$Site] | Should -Be @("[LDAP://$OtherDn;0]", "[LDAP://$OtherDn;0]") -Because 'the links of the other GPOs stay'
             $Directory.Gpos.DisplayName | Should -Be @('Other')
-            if ($_ -eq 'Remove-PSGPO') { $Removed.Links | Should -Be @($Servers, $Kiosks, $New, $Site) }
+            if ($_ -eq 'Remove-HMADGpo') { $Removed.Links | Should -Be @($Servers, $Kiosks, $New, $Site) }
             Should -Invoke Write-PSGPOAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'RemoveLink' -and $Target -eq 'CN=Paris,CN=Sites,CN=Configuration,DC=contoso,DC=com' }
         }
 
         It 'Deletes the GPO and names the sites where the account has no right' {
             $script:Writable = @($Servers, $Kiosks, $New)
-            $Removed = Remove-PSGPO -Name 'Printers' -Directory $Directory -NoBackup -Confirm:$false -WarningVariable Warnings 3>$null
+            $Removed = Remove-HMADGpo -Name 'Printers' -Directory $Directory -NoBackup -Confirm:$false -WarningVariable Warnings 3>$null
             $Removed.SitesLeft | Should -Be @('Paris')
             $Removed.Links | Should -Not -Contain $Site
             "$Warnings" | Should -BeLike "*the account cannot delete its links to the sites Paris:*"
@@ -107,9 +107,9 @@ InModuleScope -ModuleName HMAD {
             $Left[0].Gpo | Should -BeNullOrEmpty -Because 'a link to a GPO not found'
         }
 
-        It 'Remove-PSGPO deletes nothing when a link of the domain it did not know of cannot be deleted' {
+        It 'Remove-HMADGpo deletes nothing when a link of the domain it did not know of cannot be deleted' {
             $script:Writable = @($Servers, $Kiosks, $Site)
-            Remove-PSGPO -Name 'Printers' -Directory $Directory -NoBackup -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable Errors
+            Remove-HMADGpo -Name 'Printers' -Directory $Directory -NoBackup -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable Errors
             "$Errors" | Should -BeLike "*cannot delete the links of the GPO 'Printers' to New*"
             $script:Actions | Should -BeNullOrEmpty
             $Directory.FindGpo('Printers') | Should -Be $Gpo
@@ -131,20 +131,20 @@ InModuleScope -ModuleName HMAD {
             $script:GpLinks[$Site] | Should -BeLike "*$Id*"
         }
 
-        It 'Keeps the links of a GPO this computer cannot delete: <_>' -ForEach 'Remove-PSGPO', 'Remove-GPO' {
+        It 'Keeps the links of a GPO this computer cannot delete: <_>' -ForEach 'Remove-HMADGpo', 'Remove-GPO' {
             Mock Assert-PSGPODomainGpoRemoval { throw 'This change needs samba-tool on this computer.' }
             Mock Resolve-PSGPOGpoDirectory { $Directory }
-            if ($_ -eq 'Remove-PSGPO') { Remove-PSGPO -Name 'Printers' -Directory $Directory -NoBackup -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable Errors }
+            if ($_ -eq 'Remove-HMADGpo') { Remove-HMADGpo -Name 'Printers' -Directory $Directory -NoBackup -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable Errors }
             else { Remove-GPO -Name 'Printers' -ErrorAction SilentlyContinue -ErrorVariable Errors }
             "$Errors" | Should -BeLike '*needs samba-tool*'
             $script:Actions | Should -BeNullOrEmpty
             $Directory.FindGpo('Printers') | Should -Be $Gpo
         }
 
-        It 'Says which links are gone when the GPO could not be deleted after them: <_>' -ForEach 'Remove-PSGPO', 'Remove-GPO' {
+        It 'Says which links are gone when the GPO could not be deleted after them: <_>' -ForEach 'Remove-HMADGpo', 'Remove-GPO' {
             Mock Remove-PSGPODomainGpo { throw 'samba-tool gpo del failed (255): access denied.' }
             Mock Resolve-PSGPOGpoDirectory { $Directory }
-            if ($_ -eq 'Remove-PSGPO') { Remove-PSGPO -Name 'Printers' -Directory $Directory -NoBackup -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable Errors }
+            if ($_ -eq 'Remove-HMADGpo') { Remove-HMADGpo -Name 'Printers' -Directory $Directory -NoBackup -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable Errors }
             else { Remove-GPO -Name 'Printers' -ErrorAction SilentlyContinue -ErrorVariable Errors }
             "$Errors" | Should -BeLike '*access denied. Its links to Servers, Kiosks, New are deleted already: link it there again, or delete it again.*'
             $script:GpLinks[$Site] | Should -BeLike "*$Id*" -Because 'the sites come last'
@@ -156,7 +156,7 @@ InModuleScope -ModuleName HMAD {
             Mock Use-PSGPODomainConfiguration { }
             Mock Save-PSGPOBackup { $script:Kept = @($Link.Som.DistinguishedName); [pscustomobject]@{ Path = $Path; Comment = $null; Labels = @() } }
             Mock Save-PSGPOBackupNote { $script:Note = $Comment; $Backup }
-            $null = Remove-PSGPO -Name 'Printers' -Directory $Directory -BackupPath (Join-Path $TestDrive 'backups') -Confirm:$false
+            $null = Remove-HMADGpo -Name 'Printers' -Directory $Directory -BackupPath (Join-Path $TestDrive 'backups') -Confirm:$false
             $script:Kept | Should -Be @($Servers, $Kiosks, $New)
             $script:Note | Should -BeLike 'GPO deleted on * It was linked to the sites Paris: *'
             $Property = Get-PSGPOBackupProperty -Directory $Directory -Gpo $Other -Link @([pscustomobject]@{ Som = [GPOToolsSom]@{ DistinguishedName = $New }; Link = [GPOToolsGpoLink]@{ Enforced = $true; Order = 2 } })
@@ -167,7 +167,7 @@ InModuleScope -ModuleName HMAD {
         It 'Changes nothing when the links cannot be read' {
             Mock Invoke-PSGPOLdapSearch { throw 'The LDAP server is unavailable.' }
             Mock Resolve-PSGPOGpoDirectory { $Directory }
-            Remove-PSGPO -Name 'Printers' -Directory $Directory -NoBackup -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable Errors
+            Remove-HMADGpo -Name 'Printers' -Directory $Directory -NoBackup -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable Errors
             "$Errors" | Should -BeLike '*is not deleted: its links cannot be read, The LDAP server is unavailable.*'
             Remove-GPO -Name 'Printers' -ErrorAction SilentlyContinue -ErrorVariable Errors
             "$Errors" | Should -BeLike '*The LDAP server is unavailable.*'

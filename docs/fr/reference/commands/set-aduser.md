@@ -561,6 +561,6 @@ Changes a user by its object.
 
 ## Voir aussi
 
-- [Set-PSGPOObject](set-psgpoobject.md)
+- [Set-HMADObject](set-hmadobject.md)
 - [Get-ADUser](get-aduser.md)
 - [Toutes les commandes](../commands.md)

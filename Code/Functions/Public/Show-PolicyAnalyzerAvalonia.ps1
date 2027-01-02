@@ -18,19 +18,19 @@ function Show-PolicyAnalyzerAvalonia {
         - A set saved as a .PolicyRules file (Policy Analyzer, LGPO.exe /p), the comparison
           exported to an Excel workbook.
 
-        The settings are named as GPMC names them with the ADMX files loaded (Initialize-PSGPOAdmx,
+        The settings are named as GPMC names them with the ADMX files loaded (Initialize-HMADAdmx,
         -PolicyDefinitions; the central store or %windir%\PolicyDefinitions by default on Windows);
         without them, a registry value is shown by its key.
 
         Opens the window of HMAD (Start-HMAD) on this tool, the others beside it.
 
         Hosted on Avalonia UI under PowerShell 7+, as Show-GPOManagerAvalonia; the call blocks until
-        the window is closed. Get-PSGPOPolicyRuleSet and Compare-PSGPOPolicyRuleSet do the same in a
+        the window is closed. Get-HMADPolicyRuleSet and Compare-HMADPolicyRuleSet do the same in a
         script.
     .PARAMETER Path
         The folder of the .PolicyRules files shown at start, instead of the one of the last time.
     .PARAMETER Directory
-        The domain of the GPOs (Get-PSGPODirectory), already read.
+        The domain of the GPOs (Get-HMADDirectory), already read.
     .PARAMETER Server
         Domain controller to read the GPOs from: its DNS name. By default, the domain of the computer.
     .PARAMETER Credential
@@ -55,9 +55,9 @@ function Show-PolicyAnalyzerAvalonia {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/show-policyanalyzeravalonia/
     .LINK
-        Get-PSGPOPolicyRuleSet
+        Get-HMADPolicyRuleSet
     .LINK
-        Compare-PSGPOPolicyRuleSet
+        Compare-HMADPolicyRuleSet
     #>
     [CmdletBinding(DefaultParameterSetName = 'Domain')]
     param(
@@ -89,10 +89,10 @@ function Show-PolicyAnalyzerAvalonia {
         $admx = @{}
         if ($PolicyDefinitions) { $admx.Path = $PolicyDefinitions }
         if ($UICulture) { $admx.UICulture = $UICulture }
-        Initialize-PSGPOAdmx @admx -WarningAction SilentlyContinue
+        Initialize-HMADAdmx @admx -WarningAction SilentlyContinue
     } elseif ([GPOToolsUtility]::Policies.Count -eq 0) {
         try {
-            Initialize-PSGPOAdmx -WarningAction SilentlyContinue -ErrorAction Stop | Out-Null
+            Initialize-HMADAdmx -WarningAction SilentlyContinue -ErrorAction Stop | Out-Null
         } catch {
             Write-Verbose "No ADMX file loaded: $($_.Exception.Message)"
         }

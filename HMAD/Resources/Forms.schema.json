@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://raw.githubusercontent.com/JM2K69/HMAD/master/HMAD/Resources/Forms.schema.json",
   "title": "Forms.json",
-  "description": "What a domain changes in the forms of HMAD. Get-PSGPOForm gives the names of the forms and of their fields.",
+  "description": "What a domain changes in the forms of HMAD. Get-HMADForm gives the names of the forms and of their fields.",
   "type": "object",
   "required": [ "version", "forms" ],
   "additionalProperties": false,
@@ -10,7 +10,7 @@
     "$schema": { "type": "string" },
     "version": { "const": 1 },
     "forms": {
-      "description": "The forms to change, by name (Get-PSGPOForm).",
+      "description": "The forms to change, by name (Get-HMADForm).",
       "type": "object",
       "additionalProperties": {
         "type": "object",
@@ -73,7 +73,7 @@
       "oneOf": [ { "required": [ "attribute" ] }, { "required": [ "field" ] } ],
       "properties": {
         "attribute": { "description": "The LDAP name of an attribute: one the form has, or another one to add.", "type": "string", "minLength": 1 },
-        "field": { "description": "The name of a field of the form (Get-PSGPOForm).", "type": "string", "minLength": 1 },
+        "field": { "description": "The name of a field of the form (Get-HMADForm).", "type": "string", "minLength": 1 },
         "label": { "$ref": "#/definitions/text" },
         "visible": { "description": "Whether the field is shown: true, false, or a command that says it.", "$ref": "#/definitions/flag" },
         "readOnly": { "description": "Whether the field is read only, shown on a colour: true, false, or a command that says it.", "$ref": "#/definitions/flag" },

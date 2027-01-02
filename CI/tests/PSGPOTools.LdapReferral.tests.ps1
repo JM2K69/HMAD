@@ -223,7 +223,7 @@ InModuleScope -ModuleName HMAD {
                 param([GPOToolsWmiFilter]$Filter)
                 [GPOToolsWmiFilter]@{ Id = $Filter.Id; Name = $Filter.Name; Description = $Filter.Description; DistinguishedName = $Filter.DistinguishedName; Queries = $Filter.Queries; Author = 'admin'; CreationDate = [GPOToolsWmiFilter]::GetDate(); ChangeDate = [GPOToolsWmiFilter]::GetDate() }
             }
-            Mock Get-PSGPODirectory { $Directory }
+            Mock Get-HMADDirectory { $Directory }
             Mock New-PSGPODirectoryConnection { New-TestReferringConnection }
             Mock Write-PSGPOAuditEntry { $script:Audited.Add($Action) }
             Mock Write-PSGPOLogEntry { }

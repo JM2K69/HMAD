@@ -44,7 +44,7 @@ function Get-ADForest {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-adforest/
 
     .LINK
-        Get-PSGPOReplicationSite
+        Get-HMADReplicationSite
 
     .LINK
         Get-ADDomain

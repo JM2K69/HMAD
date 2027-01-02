@@ -18,7 +18,7 @@ Finds the computers -Filter or -LDAPFilter describe, or the one -Identity names;
 
 An object that is not there is an error a script catches with try and catch (Microsoft.ActiveDirectory.Management.ADIdentityNotFoundException), as with Microsoft's module; -ErrorAction SilentlyContinue gives nothing.
 
-IPv4Address and IPv6Address are looked up in the DNS of this computer. The LAPS password is not returned here: Get-PSGPOLapsPassword reads it, and says so in the audit log.
+IPv4Address and IPv6Address are looked up in the DNS of this computer. The LAPS password is not returned here: Get-HMADLapsPassword reads it, and says so in the audit log.
 
 ## Parameters
 
@@ -142,6 +142,6 @@ The computer PC01 and its address.
 
 ## Related
 
-- [Get-PSGPOObject](get-psgpoobject.md)
+- [Get-HMADObject](get-hmadobject.md)
 - [New-ADComputer](new-adcomputer.md)
 - [All the commands](../commands.md)

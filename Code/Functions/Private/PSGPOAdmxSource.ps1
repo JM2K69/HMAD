@@ -80,7 +80,7 @@ function Select-PSGPOAdmxFolder {
     }
 }
 
-# The ADMX files loaded by Initialize-PSGPOAdmx: their folder, their language, and whether the
+# The ADMX files loaded by Initialize-HMADAdmx: their folder, their language, and whether the
 # folder is a central store (the node Administrative Templates of the editor says it, as GPMC).
 $script:PSGPOAdmxFolder = $null
 
@@ -228,7 +228,7 @@ function Format-PSGPOAdmxStoreProblem {
 
 # PolicyDefinitions folders found on this computer, the most relevant first: the central store of
 # the domain, the folder chosen last, the folder of Windows, and the copy next to the module or of
-# Install-PSGPOAdmx.
+# Install-HMADAdmx.
 function Get-PSGPOAdmxCandidate {
     [CmdletBinding()]
     [OutputType([string])]
@@ -246,7 +246,7 @@ function Get-PSGPOAdmxCandidate {
     foreach ($base in $PSScriptRoot, (Split-Path -Parent $PSScriptRoot)) {
         $paths.Add((Join-Path $base 'sources' 'PolicyDefinitions'))
     }
-    # Those of Install-PSGPOAdmx in the data folder of the user.
+    # Those of Install-HMADAdmx in the data folder of the user.
     $paths.Add(@(Get-PSGPOAdmxInstallFolder)[-1])
     Select-PSGPOAdmxFolder -Path $paths
 }

@@ -66,7 +66,7 @@ Get-GPResultantSetOfPolicy -ReportType Html -Path ./rsop.html -Computer srv1.con
 Get-GPResultantSetOfPolicy -ReportType Xml -Path ./rsop.xml -User 'CONTOSO\anna'
 ```
 
-Get-PSGPOResult -Path ./rsop.xml reads this file.
+Get-HMADResult -Path ./rsop.xml reads this file.
 
 ## Outputs
 
@@ -74,5 +74,5 @@ Get-PSGPOResult -Path ./rsop.xml reads this file.
 
 ## Related
 
-- [Get-PSGPOResult](get-psgporesult.md)
+- [Get-HMADResult](get-hmadresult.md)
 - [All the commands](../commands.md)

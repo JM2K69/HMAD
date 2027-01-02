@@ -60,14 +60,14 @@ Each change is asked first to the add-ons, then written to the audit log: an ent
 
 ## Commands
 
-`Get-PSGPODirectoryEntry` searches any naming context, as ldapsearch does: `-SearchBase` a
+`Get-HMADDirectoryEntry` searches any naming context, as ldapsearch does: `-SearchBase` a
 distinguished name, or `Default`, `Configuration`, `Schema`; `-Scope` Base (by default), OneLevel or
 Subtree; `-Filter` an LDAP filter; `-Property` the attributes to read (all by default). The values
 the directory keeps as bytes are byte arrays.
 
 ```powershell
-Get-PSGPODirectoryEntry -SearchBase Configuration -Scope OneLevel | Format-Table Name, ObjectClass
-Get-PSGPODirectoryEntry -SearchBase Schema -Scope OneLevel -Filter '(lDAPDisplayName=ms-Mcs-AdmPwd*)' -Property lDAPDisplayName, schemaIDGUID
+Get-HMADDirectoryEntry -SearchBase Configuration -Scope OneLevel | Format-Table Name, ObjectClass
+Get-HMADDirectoryEntry -SearchBase Schema -Scope OneLevel -Filter '(lDAPDisplayName=ms-Mcs-AdmPwd*)' -Property lDAPDisplayName, schemaIDGUID
 ```
 
 In a directory in memory (the sample), the entries of its configuration, of its schema (the classes

@@ -93,6 +93,6 @@ A site link with all its properties, its schedule too.
 
 ## Voir aussi
 
-- [Get-PSGPOReplicationSiteLink](get-psgporeplicationsitelink.md)
+- [Get-HMADReplicationSiteLink](get-hmadreplicationsitelink.md)
 - [Set-ADReplicationSiteLink](set-adreplicationsitelink.md)
 - [Toutes les commandes](../commands.md)

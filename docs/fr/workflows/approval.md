@@ -12,7 +12,7 @@ sequenceDiagram
     participant T0 as Tier 0 (approbateur)
     participant AD as Annuaire et SYSVOL
     participant T1 as Tier 1 (créateur)
-    T0->>AD: Initialize-PSGPOWorkflow -Apply (délégation)
+    T0->>AD: Initialize-HMADWorkflow -Apply (délégation)
     T1->>AD: Nouvelle GPO : propriété du créateur, ne s'applique à personne
     T1->>AD: Modifie ses paramètres
     T0->>AD: Approuve : propriétaire Tier 0, droits des créateurs, groupes APPLY_ / DENY_
@@ -62,8 +62,8 @@ d'un créateur s'appliquerait avant son approbation.
 ## 2. Déléguer la création de GPO (Tier 0, une fois)
 
 ```powershell
-Initialize-PSGPOWorkflow -Server dc.hardenbox.labo          # ce qui est en place, ce qui manque
-Initialize-PSGPOWorkflow -Server dc.hardenbox.labo -Apply   # ajoute ce qui manque
+Initialize-HMADWorkflow -Server dc.hardenbox.labo          # ce qui est en place, ce qui manque
+Initialize-HMADWorkflow -Server dc.hardenbox.labo -Apply   # ajoute ce qui manque
 ```
 
 Les créateurs reçoivent **deux droits, et pas Group Policy Creator Owners** (qui leur permettrait de
@@ -152,29 +152,29 @@ Clic droit sur la GPO > **Approve...** :
 - **Les paramètres que la console n'interprète pas**, quand la GPO en a (une extension côté client
   dont elle ne lit pas les paramètres, un fichier de la GPO qu'aucun lecteur ne lit) : listés, et la
   GPO n'est approuvée qu'une fois *J'ai vérifié ces paramètres avec GPMC, ou dans les fichiers de la
-  GPO* cochée. `Approve-PSGPO` les cite dans un avertissement et dans sa confirmation
+  GPO* cochée. `Approve-HMADGpo` les cite dans un avertissement et dans sa confirmation
   ([durcissement](../technical/hardening.md#what-the-approver-sees)).
 - **Ce que dit un add-on**, quand un add-on est installé avec HMAD : un cadre sous le texte du
   formulaire (le ticket de la demande de la GPO, par exemple) ; un add-on peut aussi refuser
-  l'approbation, dans le formulaire et avec `Approve-PSGPO`, avant toute écriture
+  l'approbation, dans le formulaire et avec `Approve-HMADGpo`, avant toute écriture
   ([add-ons](../technical/add-ons.md#lapprobation-dune-gpo)).
 
 ![L'approbation d'une GPO avec des paramètres que la console n'interprète pas](../assets/screenshots/80-approve-not-interpreted.fr.png)
 
 ```powershell
 # Ses groupes créés dans l'OU Groups du Tier 1
-Approve-PSGPO -Server dc.hardenbox.labo -Name 'T1 - Servers - Proxy' -CreateFilteringGroups -GroupContainer 'OU=Groups,OU=Tier 1'
+Approve-HMADGpo -Server dc.hardenbox.labo -Name 'T1 - Servers - Proxy' -CreateFilteringGroups -GroupContainer 'OU=Groups,OU=Tier 1'
 # Des groupes qui existent
-Approve-PSGPO -Server dc.hardenbox.labo -Name 'T1 - Servers - Proxy' -ApplyTo 'GG-T1-Proxy-Servers' -DenyTo 'GG-T1-Proxy-Excluded'
+Approve-HMADGpo -Server dc.hardenbox.labo -Name 'T1 - Servers - Proxy' -ApplyTo 'GG-T1-Proxy-Servers' -DenyTo 'GG-T1-Proxy-Excluded'
 ```
 
-Sans `-ApplyTo` ni `-CreateFilteringGroups`, `Approve-PSGPO` utilise les groupes `APPLY_<GPO>` et
+Sans `-ApplyTo` ni `-CreateFilteringGroups`, `Approve-HMADGpo` utilise les groupes `APPLY_<GPO>` et
 `DENY_<GPO>` s'ils existent et qu'un approbateur ou un administrateur du domaine en est
 propriétaire, sinon Authenticated Users ; un groupe de ce nom qui appartient à quelqu'un d'autre
 l'arrête ([durcissement](../technical/hardening.md#approval)).
 
 L'approbation approuve la GPO telle qu'elle était à l'ouverture du formulaire (ou avant la
-confirmation d'`Approve-PSGPO`) : si son créateur l'a modifiée depuis, elle n'est pas approuvée, et
+confirmation d'`Approve-HMADGpo`) : si son créateur l'a modifiée depuis, elle n'est pas approuvée, et
 reste en attente jusqu'à un nouvel examen.
 
 L'approbation :
@@ -188,7 +188,7 @@ L'approbation :
    Administrators, SYSTEM) et de CREATOR OWNER, et la lecture d'Authenticated Users et des
    contrôleurs de domaine. Toute autre ACE explicite est retirée : celles du créateur et des
    groupes de créateurs, et **toute autre** (une ACE ajoutée par un créateur hors de la console,
-   une ACE de refus, OWNER RIGHTS). Ces dernières sont *inattendues* : la console, `Approve-PSGPO`
+   une ACE de refus, OWNER RIGHTS). Ces dernières sont *inattendues* : la console, `Approve-HMADGpo`
    (`RemovedPermissions`, et un avertissement) et le commentaire de la sauvegarde approuvée les
    listent, en SDDL, pour que l'approbateur cherche qui les a ajoutées. Sous Windows, chaque
    fichier du dossier perd ses ACE explicites et hérite seulement du dossier ;
@@ -242,7 +242,7 @@ Testé dans le labo avec le compte `tiers1`, hors de la console (`smbclient`, LD
 | supprimer la GPO | refusé | refusé (*insufficient access rights*) |
 
 Avec EditSettings, chaque modification fait **s'écarter la GPO de sa version approuvée** : l'onglet
-History l'affiche en orange, `Get-PSGPODrift` la liste, et un Tier 0 l'approuve de nouveau, ou
+History l'affiche en orange, `Get-HMADDrift` la liste, et un Tier 0 l'approuve de nouveau, ou
 restaure la version approuvée.
 
 ## Limites

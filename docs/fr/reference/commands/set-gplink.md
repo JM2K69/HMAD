@@ -117,5 +117,5 @@ No link of an organizational unit is enforced anymore.
 
 ## Voir aussi
 
-- [Set-PSGPOLink](set-psgpolink.md)
+- [Set-HMADLink](set-hmadlink.md)
 - [Toutes les commandes](../commands.md)

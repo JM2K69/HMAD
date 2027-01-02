@@ -57,7 +57,7 @@ the banner names it.
 You can also load them beforehand:
 
 ```powershell
-Initialize-PSGPOAdmx -Path \\hardenbox.labo\SYSVOL\hardenbox.labo\Policies\PolicyDefinitions -UICulture en-US
+Initialize-HMADAdmx -Path \\hardenbox.labo\SYSVOL\hardenbox.labo\Policies\PolicyDefinitions -UICulture en-US
 Show-GPOManagerAvalonia
 ```
 
@@ -99,9 +99,9 @@ See [password policies](../features/password-policies.md).
 Everything the window does is also a command, for scripts and scheduled tasks:
 
 ```powershell
-$Directory = Get-PSGPODirectory -Server dc.hardenbox.labo
-Backup-PSGPO -Directory $Directory -Path /srv/gpo-backups
-Get-PSGPODrift -Directory $Directory -Path /srv/gpo-backups | Where-Object State -EQ Drifted
+$Directory = Get-HMADDirectory -Server dc.hardenbox.labo
+Backup-HMADGpo -Directory $Directory -Path /srv/gpo-backups
+Get-HMADDrift -Directory $Directory -Path /srv/gpo-backups | Where-Object State -EQ Drifted
 ```
 
 See [the commands](../reference/commands.md).

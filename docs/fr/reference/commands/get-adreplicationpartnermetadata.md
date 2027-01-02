@@ -107,6 +107,6 @@ The replications that fail in the forest.
 
 ## Voir aussi
 
-- [Get-PSGPOReplicationConnection](get-psgporeplicationconnection.md)
+- [Get-HMADReplicationConnection](get-hmadreplicationconnection.md)
 - [Get-ADReplicationUpToDatenessVectorTable](get-adreplicationuptodatenessvectortable.md)
 - [Toutes les commandes](../commands.md)

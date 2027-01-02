@@ -131,7 +131,7 @@ class PSGPOGpo {
         $this.User = [PSGPOGpoConfiguration]::new($this, $true)
     }
 
-    # Its name: the commands of HMAD take the GPO through the pipeline (Get-GPO x | Set-PSGPO ...).
+    # Its name: the commands of HMAD take the GPO through the pipeline (Get-GPO x | Set-HMADGpo ...).
     [string] ToString() { return $this.Source.DisplayName }
 
     [bool] Equals([object]$Other) { return $Other -is [PSGPOGpo] -and $Other.Id -eq $this.Id }

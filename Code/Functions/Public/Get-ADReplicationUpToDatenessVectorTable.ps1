@@ -55,7 +55,7 @@ function Get-ADReplicationUpToDatenessVectorTable {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-adreplicationuptodatenessvectortable/
 
     .LINK
-        Get-PSGPOReplicationServer
+        Get-HMADReplicationServer
 
     .LINK
         Get-ADReplicationPartnerMetadata

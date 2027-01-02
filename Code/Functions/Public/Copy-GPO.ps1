@@ -39,7 +39,7 @@ Function Copy-GPO {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/copy-gpo/
     .LINK
-        Copy-PSGPO
+        Copy-HMADGpo
     #>
     [CmdletBinding(DefaultParameterSetName = 'SourcebyGUID', SupportsShouldProcess)]
     [OutputType('PSGPOGpo')]

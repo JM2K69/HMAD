@@ -7,7 +7,7 @@
 
     The central log is Audit.Path of the configuration of the domain, the same for every console:
     a share of a file server (not SYSVOL, copied to every domain controller), prepared by
-    Initialize-PSGPOAuditShare with a folder per tier. Each account adds its lines to its own file
+    Initialize-HMADAuditShare with a folder per tier. Each account adds its lines to its own file
     in the folder of its tier (Update-PSGPOAuditTier): <tier>\<domain>-<yyyy-MM>-<account>-
     <computer>.jsonl; no two consoles write the same file. Tier 0 and the readers read every tier,
     the accounts of a tier read theirs: the permissions of the share decide, the log shows what
@@ -202,7 +202,7 @@ function Get-PSGPOAuditCentralFileName {
         [Parameter(Mandatory)] [datetime]$Time,
         [Parameter(Mandatory)] [AllowEmptyString()] [string]$Account,
         [Parameter(Mandatory)] [AllowEmptyString()] [string]$Computer,
-        # Added to the name: the changes another account imported (Import-PSGPOAuditLog), in a file
+        # Added to the name: the changes another account imported (Import-HMADAuditLog), in a file
         # of their own, as the account writes only the file it made.
         [string]$Suffix
     )
@@ -619,7 +619,7 @@ function Read-PSGPOAuditEntry {
         # Linux: the files of the share the account can read, copied first (the folders of the
         # other tiers are refused: not a failure), and the owners of the files.
         $local = Join-Path ([System.IO.Path]::GetTempPath()) "PSGPOTools-audit-$([guid]::NewGuid())"
-        # Even under -WhatIf (Invoke-PSGPOAuditRetention -WhatIf reads the log): a copy to read.
+        # Even under -WhatIf (Invoke-HMADAuditRetention -WhatIf reads the log): a copy to read.
         $null = New-Item -ItemType Directory -Path $local -WhatIf:$false
         $command = 'prompt OFF; recurse ON; lcd "{0}"; {1}mget *' -f $local, $(if ($share.Folder) { 'cd "{0}"; ' -f $share.Folder })
         $copied = Invoke-PSGPOSmbClient -Server $share.Server -Share $share.Share -TimeoutSeconds 600 -AllowMissing -IgnoreExitCode -IgnoreStatus 'NT_STATUS_ACCESS_DENIED', 'NT_STATUS_NO_SUCH_FILE' -Command $command

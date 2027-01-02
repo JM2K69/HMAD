@@ -56,7 +56,7 @@ function New-ADReplicationSiteLinkBridge {
         https://jm2k69.github.io/HMAD/en/reference/commands/new-adreplicationsitelinkbridge/
 
     .LINK
-        New-PSGPOReplicationSiteLinkBridge
+        New-HMADReplicationSiteLinkBridge
 
     .LINK
         New-ADReplicationSiteLink

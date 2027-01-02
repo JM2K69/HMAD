@@ -53,7 +53,7 @@ function Get-ADReplicationSubnet {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-adreplicationsubnet/
 
     .LINK
-        Get-PSGPOReplicationSubnet
+        Get-HMADReplicationSubnet
 
     .LINK
         New-ADReplicationSubnet

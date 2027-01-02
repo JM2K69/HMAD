@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Creates a share of HMAD on a Samba server (an AD domain controller or a member server): the
 # central audit log (gpo-audit) or the central backups of the GPOs (gpo-backups). A folder, and a
-# section of smb.conf whose permissions are the NT ACLs that Initialize-PSGPOAuditShare or
-# Initialize-PSGPOBackupShare write (acl_xattr), not those of the file system.
+# section of smb.conf whose permissions are the NT ACLs that Initialize-HMADAuditShare or
+# Initialize-HMADBackupShare write (acl_xattr), not those of the file system.
 #
 #   sudo ./New-PSGPOShare.sh                                  # gpo-audit, /srv/gpo-audit
 #   sudo ./New-PSGPOShare.sh gpo-backups /srv/gpo-backups
 #
 # Then, from a console with the Kerberos ticket of a domain administrator (kinit administrator):
 #
-#   Initialize-PSGPOAuditShare -Path //<server>/gpo-audit -Server <domain controller>
-#   Initialize-PSGPOBackupShare -Path //<server>/gpo-backups -Server <domain controller>
+#   Initialize-HMADAuditShare -Path //<server>/gpo-audit -Server <domain controller>
+#   Initialize-HMADBackupShare -Path //<server>/gpo-backups -Server <domain controller>
 #
 # and Audit.Path or Backup.Path in the Settings of the console (the configuration of the domain).
 # What is there is kept: the script can run again.

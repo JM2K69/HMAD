@@ -323,7 +323,7 @@ InModuleScope -ModuleName HMAD {
                 { "attribute": "info", "default": { "command": "Start-Sleep -Seconds 60; ''never''", "timeout": 1 } },
                 { "attribute": "department", "list": { "command": "if ($Request.l) { \"$($Request.l) 1\", \"$($Request.l) 2\" }" } },
                 { "attribute": "comment", "readOnly": { "command": "$Request.l -eq ''Lyon''" } },
-                { "attribute": "company", "list": { "command": "(Get-Command -Name Get-PSGPOForm).Name" } }'
+                { "attribute": "company", "list": { "command": "(Get-Command -Name Get-HMADForm).Name" } }'
             $State = Show-TestNewObject -Directory $Directory
             $Fields = $State.Form.Fields
             # Not known yet: read only, and OK waits.
@@ -334,7 +334,7 @@ InModuleScope -ModuleName HMAD {
             & $Busy | Should -Be 0
             Get-TestList -Field $Fields.l | Should -Be @('', 'Paris', 'Lyon')
             $Fields.info.Rules.default.Problem | Should -Be 'The command takes more than 1 seconds.'
-            Get-TestList -Field $Fields.company | Should -Be @('', 'Get-PSGPOForm')
+            Get-TestList -Field $Fields.company | Should -Be @('', 'Get-HMADForm')
             Test-PSGPOFormLocked -Field $Fields.comment | Should -BeFalse
             $Fields.department.Link.Box.PlaceholderText | Should -Be 'No value to choose'
             $Fields.l.Link.Box.SelectedIndex = 2

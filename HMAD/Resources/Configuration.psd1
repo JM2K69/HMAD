@@ -4,7 +4,7 @@
 # of the domain holds the keys it changes, for every console of the domain, in the SYSVOL of its
 # domain controllers: SYSVOL\<domain>\PSGPOTools\Configuration.psd1. Only the administrators
 # of the domain can write it (the Settings window of the console, or the file itself); there is
-# no configuration of the user. Get-PSGPOConfiguration shows where it is and the values in use.
+# no configuration of the user. Get-HMADConfiguration shows where it is and the values in use.
 # The files are read as data (Import-PowerShellDataFile): they run no code.
 @{
     # A new GPO, created from the Group Policy Management view.
@@ -39,15 +39,15 @@
         }
     }
 
-    # Backups of the GPOs (History tab, Backup-PSGPO).
+    # Backups of the GPOs (History tab, Backup-HMADGpo).
     Backup = @{
         # Folder of the backups, the same for every console of the domain: a share of a file server
-        # (\\server\gpo-backups), prepared once with Initialize-PSGPOBackupShare, for Tier 0 only
+        # (\\server\gpo-backups), prepared once with Initialize-HMADBackupShare, for Tier 0 only
         # (the approvers of the workflow and the administrators of the domain). Empty: the folder
         # of the History tab of each account.
         Path = ''
         # Label of the approved versions: the newest backup with it is the reference the GPO is
-        # compared to, to find what changed since (Get-PSGPODrift, History tab).
+        # compared to, to find what changed since (Get-HMADDrift, History tab).
         ApprovedLabel = 'Approved'
 
         # Label of the templates: a backup with it is proposed as the start of a new GPO (its
@@ -57,12 +57,12 @@
 
     # Audit log: each change the consoles and the commands make in the domain, one line (when, who,
     # from which computer, what, on which GPO, object or container), appended only and chained to the
-    # previous one; Get-PSGPOAuditLog reads and checks it.
+    # previous one; Get-HMADAuditLog reads and checks it.
     Audit = @{
         # Whether the changes are written to the audit log: yes by default.
         Enabled = $true
         # Folder of the log, the same for every console of the domain: a share of a file server
-        # (\\server\gpo-audit), prepared once with Initialize-PSGPOAuditShare: a folder per tier,
+        # (\\server\gpo-audit), prepared once with Initialize-HMADAuditShare: a folder per tier,
         # each account adds its changes to its own file in the folder of its tier. Not SYSVOL: it
         # is copied to every domain controller. Empty: the folder Audit of the backups of the
         # account, which only its console sees.
@@ -87,11 +87,11 @@
             # Groups that read the changes of Tier 2 only, without writing, separated by commas.
             Tier2 = ''
         }
-        # Groups that run the retention of the central log (Invoke-PSGPOAuditRetention, planned):
+        # Groups that run the retention of the central log (Invoke-HMADAuditRetention, planned):
         # they read every tier, delete the files of the old months and write the archives,
         # without being administrators of the domain. The group of a gMSA, separated by commas.
         Purgers = ''
-        # Months the central log keeps: Invoke-PSGPOAuditRetention puts the older months in a .zip
+        # Months the central log keeps: Invoke-HMADAuditRetention puts the older months in a .zip
         # of the folder Archive, then deletes their files. 0: everything is kept.
         RetentionMonths = 13
     }
@@ -104,7 +104,7 @@
         # Days the files of the technical log are kept.
         RetentionDays = 30
         # The changes of the audit log and the errors sent to the log of the system: the Windows
-        # event log (source HMAD, Register-PSGPOEventSource) or syslog/journald.
+        # event log (source HMAD, Register-HMADEventSource) or syslog/journald.
         SystemLog = $true
     }
 
@@ -129,7 +129,7 @@
         HideUnmanagedFor = ''
     }
 
-    # The passwords HMAD generates (New-PSGPOPassword, the reset of a password, a new account): a
+    # The passwords HMAD generates (New-HMADPassword, the reset of a password, a new account): a
     # password of random characters or a passphrase of words, always meeting the complexity of a
     # domain, at least as long as its password policy asks.
     Password = @{
@@ -146,20 +146,20 @@
         ExcludeAmbiguous = $true
     }
 
-    # The delegation of control of the containers (Delegate Control..., Grant-PSGPODelegation).
+    # The delegation of control of the containers (Delegate Control..., Grant-HMADDelegation).
     Delegation = @{
         # The roles of the domain: what a helpdesk, a team or a service is given on the containers
         # it manages, under a name. Each one a table: Name, Description, Tasks (the tasks of
-        # Get-PSGPODelegationTask), Permissions (entries of its own: @{ rights = 'ReadProperty',
+        # Get-HMADDelegationTask), Permissions (entries of its own: @{ rights = 'ReadProperty',
         # 'WriteProperty'; objectType = 'telephoneNumber'; appliesTo = 'Descendants';
-        # inheritedObjectType = 'user' }, as Add-PSGPOObjectPermission takes them). The console of
-        # the users and computers and New-PSGPODelegationRole write them.
+        # inheritedObjectType = 'user' }, as Add-HMADObjectPermission takes them). The console of
+        # the users and computers and New-HMADDelegationRole write them.
         Roles = @()
     }
 
     # The DHCP servers of the domain Active Directory does not list (those of Windows are the
     # servers authorized in the domain): Kea and ISC dhcpd, for the console DHCP and
-    # Get-PSGPODhcpServer. Register-PSGPODhcpServer writes them. Never a secret: the password of the
+    # Get-HMADDhcpServer. Register-HMADDhcpServer writes them. Never a secret: the password of the
     # API of Kea and the key of OMAPI are asked to the user.
     Dhcp = @{
         # Each one a table: Kind = 'Kea', Uri (http://dhcp1.contoso.com:8000/), UserName of its API
@@ -205,7 +205,7 @@
         CreatorRights = 'ReadOnly'
     }
 
-    # The settings of the add-ons (Register-PSGPOAddOn): a table per add-on, by its name without
+    # The settings of the add-ons (Register-HMADAddOn): a table per add-on, by its name without
     # HMAD. (Contoso for HMAD.Contoso). HMAD keeps them as they are, each add-on checks its own;
     # the Settings window does not show them, and keeps them when it saves.
     AddOns = @{}

@@ -20,9 +20,9 @@ Authenticated Users et ses liens activés ; sinon la console dit ce qu'il faut r
 lier.
 
 ```powershell
-Remove-PSGPO -Server dc.hardenbox.labo -Name 'Demo - Printers' -BackupPath /srv/gpo-backups
-Get-PSGPOBackup -Server dc.hardenbox.labo -Path /srv/gpo-backups -Deleted |
-    Where-Object DisplayName -EQ 'Demo - Printers' | Restore-PSGPO -Server dc.hardenbox.labo -RestoreLink
+Remove-HMADGpo -Server dc.hardenbox.labo -Name 'Demo - Printers' -BackupPath /srv/gpo-backups
+Get-HMADBackup -Server dc.hardenbox.labo -Path /srv/gpo-backups -Deleted |
+    Where-Object DisplayName -EQ 'Demo - Printers' | Restore-HMADGpo -Server dc.hardenbox.labo -RestoreLink
 ```
 
 ## Partir d'un modèle pour les nouvelles GPO
@@ -37,6 +37,6 @@ de filtrage et son lien sont ceux du formulaire. Un modèle peut venir d'un autr
 domaine de test prépare les modèles de base de la production.
 
 ```powershell
-$Template = Get-PSGPOBackup -Path /srv/gpo-backups -Template -Name 'Template - Servers' | Select-Object -First 1
-New-PSGPO -Server dc.hardenbox.labo -Name 'T1 - Servers - Lyon' -Template $Template
+$Template = Get-HMADBackup -Path /srv/gpo-backups -Template -Name 'Template - Servers' | Select-Object -First 1
+New-HMADGpo -Server dc.hardenbox.labo -Name 'T1 - Servers - Lyon' -Template $Template
 ```

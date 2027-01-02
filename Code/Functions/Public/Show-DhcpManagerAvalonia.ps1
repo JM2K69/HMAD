@@ -32,9 +32,9 @@ function Show-DhcpManagerAvalonia {
     .PARAMETER UseSsl
         LDAPS (port 636): the certificate of the server must be trusted by the system.
     .PARAMETER Directory
-        The domain (Get-PSGPODirectory, Import-PSGPODirectory), already read.
+        The domain (Get-HMADDirectory, Import-HMADDirectory), already read.
     .PARAMETER DhcpServer
-        The DHCP servers to show instead of those of the domain (Get-PSGPODhcpServer): a server of
+        The DHCP servers to show instead of those of the domain (Get-HMADDhcpServer): a server of
         Kea or ISC dhcpd outside a domain, for instance.
     .PARAMETER Language
         Language of the interface: en-US, or a language of Resources/Strings (fr-FR); by default the
@@ -46,13 +46,13 @@ function Show-DhcpManagerAvalonia {
         kinit administrator@CONTOSO.COM
         Show-DhcpManagerAvalonia -Server dc1.contoso.com
     .EXAMPLE
-        Show-DhcpManagerAvalonia -DhcpServer (Get-PSGPODhcpServer -KeaUri http://kea1:8000/ -KeaCredential (Get-Credential kea-api))
+        Show-DhcpManagerAvalonia -DhcpServer (Get-HMADDhcpServer -KeaUri http://kea1:8000/ -KeaCredential (Get-Credential kea-api))
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/show-dhcpmanageravalonia/
     .LINK
-        Get-PSGPODhcpServer
+        Get-HMADDhcpServer
     .LINK
-        Get-PSGPODhcpScope
+        Get-HMADDhcpScope
     .LINK
         Start-HMAD
     #>
@@ -87,13 +87,13 @@ function Show-DhcpManagerAvalonia {
         $window.Directory = $Directory
     } elseif ($Server -or (Get-PSGPOPlatform).DomainName) {
         try {
-            $window.Directory = Get-PSGPODirectory @parameters -SkipGpo -ErrorAction Stop
+            $window.Directory = Get-HMADDirectory @parameters -SkipGpo -ErrorAction Stop
         } catch {
             $window.DirectoryError = $_.Exception.GetBaseException().Message
         }
     } else {
         # No domain: the sample of HMAD, as a demonstration.
-        $sample = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot 'Samples' 'UsersAndComputers.sample.json')
+        $sample = Import-HMADDirectory -Path (Join-Path $PSScriptRoot 'Samples' 'UsersAndComputers.sample.json')
         $sample.IsDemonstration = $true
         $window.Directory = $sample
     }

@@ -201,6 +201,6 @@ Makes a group universal and returns it.
 
 ## Voir aussi
 
-- [Set-PSGPOObject](set-psgpoobject.md)
+- [Set-HMADObject](set-hmadobject.md)
 - [Add-ADGroupMember](add-adgroupmember.md)
 - [Toutes les commandes](../commands.md)

@@ -56,7 +56,7 @@ function ConvertFrom-PSGPOGpresultGpo {
     @($applied) + @($gpos | Where-Object { -not $_.Applied })
 }
 
-# The results of gpresult /x (its XML, UTF-16 or not), as Get-PSGPOResult gives them.
+# The results of gpresult /x (its XML, UTF-16 or not), as Get-HMADResult gives them.
 function ConvertFrom-PSGPOGpresultXml {
     [CmdletBinding()]
     [OutputType('PSGPOTools.Result')]

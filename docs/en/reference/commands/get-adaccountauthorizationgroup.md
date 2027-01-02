@@ -82,6 +82,6 @@ Says whether a user is an administrator of the domain, by any way.
 
 ## Related
 
-- [Get-PSGPOObject](get-psgpoobject.md)
+- [Get-HMADObject](get-hmadobject.md)
 - [Get-ADPrincipalGroupMembership](get-adprincipalgroupmembership.md)
 - [All the commands](../commands.md)

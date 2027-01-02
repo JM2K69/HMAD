@@ -47,7 +47,7 @@ function Get-ADDefaultDomainPasswordPolicy {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-addefaultdomainpasswordpolicy/
 
     .LINK
-        Get-PSGPODefaultPasswordPolicy
+        Get-HMADDefaultPasswordPolicy
 
     .LINK
         Set-ADDefaultDomainPasswordPolicy

@@ -38,7 +38,7 @@ function Remove-ADReplicationSiteLink {
         https://jm2k69.github.io/HMAD/en/reference/commands/remove-adreplicationsitelink/
 
     .LINK
-        Remove-PSGPOReplicationSiteLink
+        Remove-HMADReplicationSiteLink
 
     .LINK
         Get-ADReplicationSiteLink
@@ -61,6 +61,6 @@ function Remove-ADReplicationSiteLink {
     process {
         Use-PSGPOActiveDirectoryCallerPreference -Cmdlet $PSCmdlet
         $target = Resolve-PSGPOActiveDirectoryTarget -Cmdlet $PSCmdlet -BoundParameters $PSBoundParameters -Identity $Identity -Type ReplicationSiteLink
-        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Remove')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Remove-PSGPOReplicationSiteLink }
+        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Remove')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Remove-HMADReplicationSiteLink }
     }
 }

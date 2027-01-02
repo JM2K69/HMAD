@@ -150,7 +150,7 @@ function Write-PSGPOReplicationAudit {
 }
 
 # The domain controllers a command names (their name, their DNS name, the DN of their server
-# object, or objects of Get-PSGPOReplicationServer).
+# object, or objects of Get-HMADReplicationServer).
 function Resolve-PSGPOReplicationDestination {
     [CmdletBinding()]
     [OutputType([GPOToolsReplicationServer])]

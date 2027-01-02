@@ -6,7 +6,7 @@ function Show-WmiFilterCreatorAvalonia {
         The WMI filter creator of HMAD: a WMI filter is written from a library of queries, checked,
         tested, then exported to a .mof file or created in the domain.
 
-        - Ready-made queries: more than sixty queries an administrator needs (Get-PSGPOWmiQueryTemplate),
+        - Ready-made queries: more than sixty queries an administrator needs (Get-HMADWmiQueryTemplate),
           by category: operating system and its versions (Windows 10, 11 and their releases, Windows
           Server 2016 to 2025), edition, architecture, language, domain and name of the computer,
           hardware (laptops, desktops, manufacturer, model, memory, disk, processor), virtual machines
@@ -21,7 +21,7 @@ function Show-WmiFilterCreatorAvalonia {
         - Test on this computer (Windows): each query runs as Windows evaluates the filter before it
           applies a GPO; the filter is True when each query returns something.
         - Export .mof: the format of GPMC, which Import... on WMI Filters reads in GPMC and HMAD
-          (Import-PSGPOWmiFilter). A .mof file exported by GPMC opens in the window too.
+          (Import-HMADWmiFilter). A .mof file exported by GPMC opens in the window too.
         - Create in the domain: as New... on WMI Filters, with the rights of the account; the domain
           is read on the first creation (-Server, else the domain of the computer).
 
@@ -52,11 +52,11 @@ function Show-WmiFilterCreatorAvalonia {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/show-wmifiltercreatoravalonia/
     .LINK
-        Get-PSGPOWmiQueryTemplate
+        Get-HMADWmiQueryTemplate
     .LINK
-        Test-PSGPOWmiFilter
+        Test-HMADWmiFilter
     .LINK
-        Export-PSGPOWmiFilter
+        Export-HMADWmiFilter
     #>
     [CmdletBinding()]
     param(

@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# Test-PSGPOUpdate: the version loaded compared with those of the PowerShell Gallery, as semantic
+# Test-HMADUpdate: the version loaded compared with those of the PowerShell Gallery, as semantic
 # versions; the Gallery (Find-PSResource, Get-InstalledPSResource) is mocked.
 BeforeDiscovery {
     $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
@@ -36,7 +36,7 @@ InModuleScope -ModuleName HMAD {
         }
     }
 
-    Describe 'Test-PSGPOUpdate' {
+    Describe 'Test-HMADUpdate' {
         BeforeEach {
             # The version loaded, and what the Gallery publishes.
             $script:Installed = '0.1.4-alpha'
@@ -47,7 +47,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Finds a newer prerelease, and gives the command that updates the module' {
-            $Result = Test-PSGPOUpdate
+            $Result = Test-HMADUpdate
             $Result.PSObject.TypeNames[0] | Should -Be 'PSGPOTools.Update'
             $Result.InstalledVersion | Should -Be '0.1.4-alpha'
             $Result.LatestVersion | Should -Be '0.1.4-beta'
@@ -55,40 +55,40 @@ InModuleScope -ModuleName HMAD {
             $Result.UpdateCommand | Should -Be 'Update-PSResource -Name HMAD -Prerelease'
             $Result.Published | Should -Be ([datetime]'2026-11-02')
             Should -Invoke Find-PSResource -Times 1 -Exactly -ParameterFilter { $Name -eq 'HMAD' -and $Repository -eq 'PSGallery' -and $Prerelease }
-            Test-PSGPOUpdate -Quiet | Should -BeTrue
+            Test-HMADUpdate -Quiet | Should -BeTrue
         }
 
         It 'Says when the version loaded is the latest, or newer than the Gallery' {
             $script:Installed = '0.1.4-beta'
-            $Result = Test-PSGPOUpdate
+            $Result = Test-HMADUpdate
             $Result.UpdateAvailable | Should -BeFalse
             $Result.UpdateCommand | Should -BeNullOrEmpty
             $script:Installed = '0.2.0-alpha'
-            Test-PSGPOUpdate -Quiet | Should -BeFalse
+            Test-HMADUpdate -Quiet | Should -BeFalse
         }
 
         It 'Compares a stable version with the stable ones only, unless -Prerelease' {
             $script:Installed = '0.1.3'
             $script:Published += [pscustomobject]@{ Version = [version]'0.1.3'; Prerelease = $null; PublishedDate = [datetime]'2026-10-01'; ReleaseNotes = '' }
-            (Test-PSGPOUpdate).LatestVersion | Should -Be '0.1.3'
-            Test-PSGPOUpdate -Quiet | Should -BeFalse
-            $Result = Test-PSGPOUpdate -Prerelease
+            (Test-HMADUpdate).LatestVersion | Should -Be '0.1.3'
+            Test-HMADUpdate -Quiet | Should -BeFalse
+            $Result = Test-HMADUpdate -Prerelease
             $Result.LatestVersion | Should -Be '0.1.4-beta'
             $Result.UpdateAvailable | Should -BeTrue
         }
 
         It 'Installs from the Gallery a module that was not installed from it' {
             Mock Get-InstalledPSResource { }
-            (Test-PSGPOUpdate).UpdateCommand | Should -Be 'Install-PSResource -Name HMAD -Prerelease'
+            (Test-HMADUpdate).UpdateCommand | Should -Be 'Install-PSResource -Name HMAD -Prerelease'
             Mock Get-InstalledPSResource { throw 'no store' }
-            (Test-PSGPOUpdate -Repository Internal).UpdateCommand | Should -Be 'Install-PSResource -Name HMAD -Prerelease -Repository Internal'
+            (Test-HMADUpdate -Repository Internal).UpdateCommand | Should -Be 'Install-PSResource -Name HMAD -Prerelease -Repository Internal'
         }
 
         It 'Says why the Gallery cannot be read' {
             Mock Find-PSResource { throw 'No such host is known.' }
-            { Test-PSGPOUpdate } | Should -Throw -ExpectedMessage 'The repository PSGallery cannot be read*No such host is known.'
+            { Test-HMADUpdate } | Should -Throw -ExpectedMessage 'The repository PSGallery cannot be read*No such host is known.'
             Mock Find-PSResource { }
-            { Test-PSGPOUpdate } | Should -Throw -ExpectedMessage 'HMAD is not published in the repository PSGallery.'
+            { Test-HMADUpdate } | Should -Throw -ExpectedMessage 'HMAD is not published in the repository PSGallery.'
         }
     }
 

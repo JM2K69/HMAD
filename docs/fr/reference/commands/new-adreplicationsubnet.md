@@ -132,6 +132,6 @@ Makes the subnets of a file whose columns are Name, Site and Location.
 
 ## Voir aussi
 
-- [New-PSGPOReplicationSubnet](new-psgporeplicationsubnet.md)
+- [New-HMADReplicationSubnet](new-hmadreplicationsubnet.md)
 - [Get-ADReplicationSubnet](get-adreplicationsubnet.md)
 - [Toutes les commandes](../commands.md)

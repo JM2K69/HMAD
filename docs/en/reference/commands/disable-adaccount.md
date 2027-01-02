@@ -100,6 +100,6 @@ Says which users that no longer log on would be disabled.
 
 ## Related
 
-- [Disable-PSGPOAccount](disable-psgpoaccount.md)
+- [Disable-HMADAccount](disable-hmadaccount.md)
 - [Enable-ADAccount](enable-adaccount.md)
 - [All the commands](../commands.md)

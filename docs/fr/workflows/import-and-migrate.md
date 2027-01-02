@@ -7,17 +7,17 @@ d'AGPM dans une GPO existante, dont les paramètres sont remplacés.
 
 ## Les sauvegardes
 
-`Import-PSGPO` et **Importer des paramètres...** lisent deux sortes de sauvegardes :
+`Import-HMADGpo` et **Importer des paramètres...** lisent deux sortes de sauvegardes :
 
 - **GPMC** : `Backup-GPO`, ou **Sauvegarder...** dans GPMC. Un dossier contient un dossier par
   sauvegarde, nommé par son ID, avec `bkupInfo.xml` (la GPO, son domaine, la date), `Backup.xml`
   (ses comptes avec leur SID, nom, type et domaine, et ses extensions côté client) et
   `DomainSysvol\GPO` (ses fichiers).
-- **HMAD** : `Backup-PSGPO` ou l'onglet Historique ; la sauvegarde la plus récente de chaque
+- **HMAD** : `Backup-HMADGpo` ou l'onglet Historique ; la sauvegarde la plus récente de chaque
   GPO.
 
 ```powershell
-Get-PSGPOGpmcBackup -Path C:\backupGPO
+Get-HMADGpmcBackup -Path C:\backupGPO
 ```
 
 ## La table de migration
@@ -42,9 +42,9 @@ GPMC s'utilise telle quelle ; une table écrite par la console s'ouvre dans l'é
 
 ```powershell
 # Comme « Remplir à partir de la sauvegarde » de l'éditeur : une entrée par référence, à modifier avant l'import.
-New-PSGPOMigrationTable -Path C:\backupGPO\production.migtable -BackupPath C:\backupGPO -MapByRelativeName
-Get-PSGPOMigrationEntry -Path C:\backupGPO | Format-Table Type, Source, Gpos
-Get-PSGPOMigrationTable -Path C:\backupGPO\production.migtable
+New-HMADMigrationTable -Path C:\backupGPO\production.migtable -BackupPath C:\backupGPO -MapByRelativeName
+Get-HMADMigrationEntry -Path C:\backupGPO | Format-Table Type, Source, Gpos
+Get-HMADMigrationTable -Path C:\backupGPO\production.migtable
 ```
 
 ## Ce qui est migré
@@ -80,9 +80,9 @@ avertissent.
 ![Importer des paramètres](../assets/screenshots/26-import-settings.fr.png)
 
 ```powershell
-Import-PSGPO -Path C:\backupGPO -SourceName 'C - Servers - Baseline' -TargetName 'C - Servers - Baseline' `
+Import-HMADGpo -Path C:\backupGPO -SourceName 'C - Servers - Baseline' -TargetName 'C - Servers - Baseline' `
     -MigrationTable C:\backupGPO\production.migtable
-Import-PSGPO -Path C:\backupGPO -SourceName TEST -TargetName 'C - Test' -CreateIfNeeded -WhatIf
+Import-HMADGpo -Path C:\backupGPO -SourceName TEST -TargetName 'C - Test' -CreateIfNeeded -WhatIf
 ```
 
 La GPO est d'abord sauvegardée, dans le dossier de l'onglet Historique (`-BackupPath`, ou aucune

@@ -82,5 +82,5 @@ Get-GPStarterGPO -Name 'Base' | New-GPO -Name 'Servers - Base'
 
 ## Voir aussi
 
-- [Get-PSGPOStarterGpo](get-psgpostartergpo.md)
+- [Get-HMADStarterGpo](get-hmadstartergpo.md)
 - [Toutes les commandes](../commands.md)

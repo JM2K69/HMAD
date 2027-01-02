@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# Import of backed up GPOs with a migration table (PSGPOImport.ps1, Import-PSGPO): the backups and
+# Import of backed up GPOs with a migration table (PSGPOImport.ps1, Import-HMADGpo): the backups and
 # the migration table GPMC wrote on the Windows lab (Fixtures\GpmcBackup: Backup-GPO, and the
 # Migration Table Editor with each kind of destination), and a backup of GPMC with settings that
 # reference accounts and UNC paths, migrated into a domain in memory.
@@ -70,7 +70,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Backups of GPMC' {
         It 'Reads the backups Backup-GPO wrote, newest first' {
-            $Backups = @(Get-PSGPOGpmcBackup -Path $Fixture)
+            $Backups = @(Get-HMADGpmcBackup -Path $Fixture)
             $Backups.Count | Should -Be 4
             $Dc = $Backups | Where-Object DisplayName -EQ 'Default Domain Controllers Policy'
             $Dc.Id | Should -Be ([guid]'6AC1786C-016F-11D2-945F-00C04FB984F9')
@@ -82,25 +82,25 @@ InModuleScope -ModuleName HMAD {
             $Test = $Backups | Where-Object DisplayName -EQ 'TEST'
             ($Test.SecurityGroups | Where-Object Name -EQ 'APPLY_TEST').Sid | Should -Be "$Lab-1108"
             ($Test.SecurityGroups | Where-Object Name -EQ 'APPLY_TEST').Type | Should -Be 'GlobalGroup'
-            @(Get-PSGPOGpmcBackup -Path $Fixture -Name 'Default*').Count | Should -Be 2
-            @(Get-PSGPOGpmcBackup -Path $Dc.Path).DisplayName | Should -Be 'Default Domain Controllers Policy' -Because 'a folder of one backup is a backup too'
+            @(Get-HMADGpmcBackup -Path $Fixture -Name 'Default*').Count | Should -Be 2
+            @(Get-HMADGpmcBackup -Path $Dc.Path).DisplayName | Should -Be 'Default Domain Controllers Policy' -Because 'a folder of one backup is a backup too'
         }
 
         It 'Reads the files of a backup by their path in the folder of a GPO' {
-            $Dc = Get-PSGPOGpmcBackup -Path $Fixture -Name 'Default Domain Controllers Policy'
+            $Dc = Get-HMADGpmcBackup -Path $Fixture -Name 'Default Domain Controllers Policy'
             $Files = Read-PSGPOImportFile -Source $Dc
             @($Files.Keys) | Should -Be @('Machine\microsoft\windows nt\SecEdit\GptTmpl.inf')
             $Files.Contains([GPOToolsDirectory]::SecurityTemplatePath) | Should -BeTrue -Because 'the paths of a GPO do not depend on the case'
         }
 
         It 'Lists the accounts and paths of the settings as the Migration Table Editor names them' {
-            $Entries = @(Get-PSGPOMigrationEntry -Path $Fixture -Name 'Default Domain Controllers Policy')
+            $Entries = @(Get-HMADMigrationEntry -Path $Fixture -Name 'Default Domain Controllers Policy')
             ($Entries | Where-Object Sid -EQ 'S-1-5-32-551').Source | Should -Be 'Backup Operators'
             ($Entries | Where-Object Sid -EQ 'S-1-5-32-551').Type | Should -Be 'Unknown'
             ($Entries | Where-Object Sid -EQ 'S-1-5-19').Source | Should -Be 'LOCAL SERVICE'
             ($Entries | Where-Object Sid -Like 'S-1-5-80-*').Source | Should -BeLike 'S-1-5-80-*' -Because 'a SID without a name stays a SID'
             $Entries.Source | Should -Not -Contain 'Domain Admins@powershell.labo' -Because 'the permissions only with -IncludePermission'
-            $WithDacl = @(Get-PSGPOMigrationEntry -Path $Fixture -Name 'TEST' -IncludePermission)
+            $WithDacl = @(Get-HMADMigrationEntry -Path $Fixture -Name 'TEST' -IncludePermission)
             ($WithDacl | Where-Object Source -EQ 'APPLY_TEST@powershell.labo').Type | Should -Be 'GlobalGroup'
             ($WithDacl | Where-Object Source -EQ 'Enterprise Admins@powershell.labo').Type | Should -Be 'UniversalGroup'
         }
@@ -108,7 +108,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Migration tables' {
         It 'Reads the table the Migration Table Editor wrote, with each kind of destination' {
-            $Table = @(Get-PSGPOMigrationTable -Path (Join-Path $Fixture 'test.migtable'))
+            $Table = @(Get-HMADMigrationTable -Path (Join-Path $Fixture 'test.migtable'))
             $Table.Count | Should -Be 15
             ($Table | Where-Object Source -EQ 'Domain Admins@powershell.labo').Mode | Should -Be 'ByRelativeName'
             ($Table | Where-Object Source -EQ 'DENY_TEST@powershell.labo').Mode | Should -Be 'None'
@@ -166,12 +166,12 @@ InModuleScope -ModuleName HMAD {
 
         It 'Writes the table of the backups of a folder, by relative name with -MapByRelativeName' {
             $Path = Join-Path $TestDrive 'populate.migtable'
-            $Written = @(New-PSGPOMigrationTable -Path $Path -BackupPath $Fixture -IncludePermission -MapByRelativeName)
+            $Written = @(New-HMADMigrationTable -Path $Path -BackupPath $Fixture -IncludePermission -MapByRelativeName)
             $Read = @(Read-PSGPOMigrationTable -Path $Path)
             $Read.Count | Should -Be $Written.Count
             ($Read | Where-Object Source -EQ 'APPLY_TEST@powershell.labo').Mode | Should -Be 'ByRelativeName'
             ($Read | Where-Object Source -EQ 'Backup Operators').Mode | Should -Be 'SameAsSource' -Because 'free text is not mapped by relative name'
-            { New-PSGPOMigrationTable -Path $Path -BackupPath $Fixture } | Should -Throw -ExpectedMessage '*-Force*'
+            { New-HMADMigrationTable -Path $Path -BackupPath $Fixture } | Should -Throw -ExpectedMessage '*-Force*'
         }
     }
 
@@ -229,7 +229,7 @@ InModuleScope -ModuleName HMAD {
         }
     }
 
-    Describe 'Import-PSGPO' {
+    Describe 'Import-HMADGpo' {
         BeforeEach {
             $Root = New-RichBackup
             $Directory = New-TargetDirectory
@@ -244,10 +244,10 @@ InModuleScope -ModuleName HMAD {
 
         It 'Imports the settings of a GPMC backup into a GPO, backed up first, its links kept' {
             $Version = $Target.Version
-            $Result = Import-PSGPO -Path $Root -TargetName 'C - Imported' -MigrationTable $Table -Directory $Directory -BackupPath $BackupPath
+            $Result = Import-HMADGpo -Path $Root -TargetName 'C - Imported' -MigrationTable $Table -Directory $Directory -BackupPath $BackupPath
             $Result.Source.DisplayName | Should -Be 'TEST'
             $Result.BackupBefore | Should -Not -BeNullOrEmpty
-            @(Get-PSGPOBackup -Path $BackupPath).Comment | Should -BeLike "Before the import of the settings of 'TEST' (GPMC backup of 2026-10-19 07:28:33Z)."
+            @(Get-HMADBackup -Path $BackupPath).Comment | Should -BeLike "Before the import of the settings of 'TEST' (GPMC backup of 2026-10-19 07:28:33Z)."
             $Target.Version | Should -BeGreaterThan $Version
             [System.Text.Encoding]::Unicode.GetString($Directory.ReadSecurityTemplate($Target)) | Should -BeLike '*S-1-5-21-7-8-9-513*'
             $Directory.ReadPreferenceFile($Target, 'User', 'Drives\Drives.xml') | Should -Not -BeNullOrEmpty
@@ -258,16 +258,16 @@ InModuleScope -ModuleName HMAD {
 
         It 'Keeps the comment of the GPO when the backup has none' {
             $Directory.WriteGpoComment($Target, 'Set by a script')
-            $null = Import-PSGPO -Path $Root -TargetName 'C - Imported' -Directory $Directory -NoBackup
+            $null = Import-HMADGpo -Path $Root -TargetName 'C - Imported' -Directory $Directory -NoBackup
             $Directory.ReadGpoComment($Target) | Should -Be 'Set by a script'
         }
 
         It 'Changes nothing with -WhatIf, refuses a GPO the domain does not have, creates it with -CreateIfNeeded' {
             $Version = $Target.Version
-            Import-PSGPO -Path $Root -TargetName 'C - Imported' -Directory $Directory -BackupPath $BackupPath -WhatIf
+            Import-HMADGpo -Path $Root -TargetName 'C - Imported' -Directory $Directory -BackupPath $BackupPath -WhatIf
             $Target.Version | Should -Be $Version
-            { Import-PSGPO -Path $Root -TargetName 'C - New' -Directory $Directory -NoBackup } | Should -Throw -ExpectedMessage '*-CreateIfNeeded*'
-            $Result = Import-PSGPO -Path $Root -TargetName 'C - New' -Directory $Directory -NoBackup -CreateIfNeeded
+            { Import-HMADGpo -Path $Root -TargetName 'C - New' -Directory $Directory -NoBackup } | Should -Throw -ExpectedMessage '*-CreateIfNeeded*'
+            $Result = Import-HMADGpo -Path $Root -TargetName 'C - New' -Directory $Directory -NoBackup -CreateIfNeeded
             $Result.Gpo.DisplayName | Should -Be 'C - New'
             $Directory.FindGpo('C - New') | Should -Not -BeNullOrEmpty
         }
@@ -276,28 +276,28 @@ InModuleScope -ModuleName HMAD {
             $Version = $Target.Version
             $Wrong = Join-Path $TestDrive 'wrong.migtable'
             Save-PSGPOMigrationTable -Path $Wrong -Entry @([pscustomobject]@{ Type = 'GlobalGroup'; Source = 'APPLY_TEST@powershell.labo'; Destination = 'OTHER\Group'; Mode = 'Explicit' })
-            { Import-PSGPO -Path $Root -TargetName 'C - Imported' -MigrationTable $Wrong -Directory $Directory -BackupPath $BackupPath } | Should -Throw -ExpectedMessage '*cannot be found*'
+            { Import-HMADGpo -Path $Root -TargetName 'C - Imported' -MigrationTable $Wrong -Directory $Directory -BackupPath $BackupPath } | Should -Throw -ExpectedMessage '*cannot be found*'
             $Target.Version | Should -Be $Version
             Test-Path -LiteralPath $BackupPath | Should -BeFalse -Because 'the GPO is backed up once the migration is known to work'
         }
 
         It 'Asks which GPO when the folder holds backups of several' {
-            { Import-PSGPO -Path $Fixture -TargetName 'C - Imported' -Directory $Directory -NoBackup } | Should -Throw -ExpectedMessage '*several GPOs*'
-            { Import-PSGPO -Path $Fixture -TargetName 'C - Imported' -Directory $Directory -NoBackup -WhatIf } | Should -Throw -ExpectedMessage '*several GPOs*'
-            (Import-PSGPO -Path $Fixture -SourceName 'Default Domain Controllers Policy' -TargetName 'C - Imported' -Directory $Directory -NoBackup).Source.DisplayName |
+            { Import-HMADGpo -Path $Fixture -TargetName 'C - Imported' -Directory $Directory -NoBackup } | Should -Throw -ExpectedMessage '*several GPOs*'
+            { Import-HMADGpo -Path $Fixture -TargetName 'C - Imported' -Directory $Directory -NoBackup -WhatIf } | Should -Throw -ExpectedMessage '*several GPOs*'
+            (Import-HMADGpo -Path $Fixture -SourceName 'Default Domain Controllers Policy' -TargetName 'C - Imported' -Directory $Directory -NoBackup).Source.DisplayName |
                 Should -Be 'Default Domain Controllers Policy'
-            (Import-PSGPO -Path $Fixture -BackupId '{80F43592-2458-436C-8E1A-2E8CBFC4C6AE}' -TargetName 'C - Imported' -Directory $Directory -NoBackup).Source.DisplayName |
+            (Import-HMADGpo -Path $Fixture -BackupId '{80F43592-2458-436C-8E1A-2E8CBFC4C6AE}' -TargetName 'C - Imported' -Directory $Directory -NoBackup).Source.DisplayName |
                 Should -Be 'Default Domain Policy'
         }
 
         It 'Imports a backup of HMAD into another GPO' {
-            $Sample = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
+            $Sample = Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
             $Gpo = $Sample.FindGpo('C - Servers - Security Baseline')
             $Sample.WriteSecurityTemplate($Gpo, $Unicode.GetPreamble() + $Unicode.GetBytes("[Unicode]`r`nUnicode=yes`r`n[System Access]`r`nMinimumPasswordLength = 14`r`n[Version]`r`nsignature=""`$CHICAGO`$""`r`nRevision=1`r`n"))
             $Own = Join-Path $TestDrive "own-$([guid]::NewGuid())"
             $null = New-Item -ItemType Directory -Path $Own
             $null = Save-PSGPOBackup -Directory $Sample -Gpo $Gpo -Path $Own
-            $Result = Import-PSGPO -Path $Own -TargetName 'C - Imported' -Directory $Directory -NoBackup
+            $Result = Import-HMADGpo -Path $Own -TargetName 'C - Imported' -Directory $Directory -NoBackup
             $Result.Source.Kind | Should -Be 'PSGPOTools'
             [System.Text.Encoding]::Unicode.GetString($Directory.ReadSecurityTemplate($Target)) | Should -BeLike '*MinimumPasswordLength = 14*'
         }

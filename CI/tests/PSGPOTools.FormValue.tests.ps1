@@ -213,7 +213,7 @@ InModuleScope -ModuleName HMAD {
             $script:PSGPOFormInline = $false
             try {
                 $Directory = New-TestDirectory -Form 'NewUser' -Fields '
-                    { "attribute": "l", "visible": { "command": "Get-PSGPOForm -Name NothingOfTheKind" } },
+                    { "attribute": "l", "visible": { "command": "Get-HMADForm -Name NothingOfTheKind" } },
                     { "attribute": "info", "readOnly": { "command": "& ([Environment]::ProcessPath) -Version > $null; & ([Environment]::ProcessPath) -NoProfile -Command ''exit 3''" } }'
                 $Fields = (Show-TestNewObject -Directory $Directory).Form.Fields
                 Invoke-UiLoop -Until { -not $Fields.l.Rules.visible.Reading -and -not $Fields.info.Rules.readOnly.Reading } -TimeoutMilliseconds 60000
@@ -307,7 +307,7 @@ InModuleScope -ModuleName HMAD {
             Get-PSGPOFormValue -Field $Form.Fields.hive | Should -Be 'HKEY_CURRENT_USER'
             Get-PSGPOFormProblem -Form $Form | Should -BeNullOrEmpty
             Reset-PSGPOForm -Form $Form
-            (Get-PSGPOForm -Name PreferenceRegistry).Fields.Where({ $_.Name -eq 'type' }).Values | Should -Contain '(none)'
+            (Get-HMADForm -Name PreferenceRegistry).Fields.Where({ $_.Name -eq 'type' }).Values | Should -Contain '(none)'
             (ConvertFrom-PSGPOFormJson -Json '{ "version": 1, "forms": { "PreferenceRegistry": { "fields": [ { "field": "hive", "list": [ "HKLM" ] } ] } } }').Problems.PreferenceRegistry | Should -BeLike '*does not take the value*HKLM*'
         }
 

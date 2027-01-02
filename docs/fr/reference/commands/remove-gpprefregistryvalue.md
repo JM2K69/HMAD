@@ -120,5 +120,5 @@ Replaces the items of a value in all the GPOs that have one.
 
 ## Voir aussi
 
-- [Get-PSGPOPolicyRuleSet](get-psgpopolicyruleset.md)
+- [Get-HMADPolicyRuleSet](get-hmadpolicyruleset.md)
 - [Toutes les commandes](../commands.md)

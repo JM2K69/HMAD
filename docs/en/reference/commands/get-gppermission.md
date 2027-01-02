@@ -4,6 +4,8 @@ Gets the permission level of the accounts on a GPO.
 
 _The help of the command, as `Get-Help Get-GPPermission -Full` gives it._
 
+Alias: `Get-GPPermissions`
+
 ## Syntax
 
 ```powershell
@@ -97,5 +99,5 @@ The permissions of all the GPOs of the domain.
 
 ## Related
 
-- [Get-PSGPOPermission](get-psgpopermission.md)
+- [Get-HMADPermission](get-hmadpermission.md)
 - [All the commands](../commands.md)

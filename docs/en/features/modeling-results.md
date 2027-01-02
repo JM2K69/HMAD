@@ -7,7 +7,7 @@ Linux.
 
 ## Group Policy Modeling { #group-policy-modeling }
 
-`Get-PSGPOModeling` gives the GPOs a computer and a user would apply, from the directory alone:
+`Get-HMADModeling` gives the GPOs a computer and a user would apply, from the directory alone:
 nothing runs on the computer.
 
 - **The order of the links**, as Windows applies them: the site of the computer (`-Site`), the
@@ -16,7 +16,7 @@ nothing runs on the computer.
 - **The token**: the SID of the account and its groups, the nested ones included (`tokenGroups`),
   Everyone and Authenticated Users. In place of an account, the domain or an OU (a container, as
   GPMC allows it): the group of every computer or user of the domain, and the groups given with
-  `-ComputerGroup` and `-UserGroup`. A directory in memory (`Import-PSGPODirectory`) has no
+  `-ComputerGroup` and `-UserGroup`. A directory in memory (`Import-HMADDirectory`) has no
   accounts: containers only.
 - **Loopback processing** from the computer GPOs applied (*Configure user Group Policy loopback
   processing mode*), or given with `-Loopback`: **Merge** adds the user GPOs of the computer after
@@ -38,17 +38,17 @@ Each GPO of each part is applied, with its precedence (1 wins), or denied, with 
 | Not found | the link names a GPO not in the domain (another domain of the forest) |
 
 ```powershell
-$Modeling = Get-PSGPOModeling -Computer 'PC-LYON-042' -User 'CONTOSO\jdoe' -Site 'Lyon-Site'
+$Modeling = Get-HMADModeling -Computer 'PC-LYON-042' -User 'CONTOSO\jdoe' -Site 'Lyon-Site'
 $Modeling.ComputerGpos | Format-Table Precedence, Name, Link, Enforced, Reason
 $Modeling.UserGpos | Where-Object Applied
 
 # An OU in place of a computer, with the groups it would be in.
-Get-PSGPOModeling -Computer 'OU=Kiosks,OU=Workstations,DC=contoso,DC=com' -ComputerGroup 'APPLY_C - Kiosks'
+Get-HMADModeling -Computer 'OU=Kiosks,OU=Workstations,DC=contoso,DC=com' -ComputerGroup 'APPLY_C - Kiosks'
 ```
 
 ## Group Policy Results { #group-policy-results }
 
-`Get-PSGPOResult` reads what a computer and a user applied the last time, as the computer logged
+`Get-HMADResult` reads what a computer and a user applied the last time, as the computer logged
 it: the GPOs of each part, applied with their precedence or denied with their reason, where they
 are linked; with gpresult, the security groups of the computer and the user, their SOM and site,
 the status of each client-side extension.
@@ -63,17 +63,17 @@ the status of each client-side extension.
   (root has the machine account, not that ticket):
 
 ```powershell
-Get-PSGPOResult | Select-Object -ExpandProperty ComputerGpos | Format-Table Precedence, Name, Link, Reason
-Get-PSGPOResult -ComputerName PC-LYON-042 -User 'CONTOSO\jdoe'
+Get-HMADResult | Select-Object -ExpandProperty ComputerGpos | Format-Table Precedence, Name, Link, Reason
+Get-HMADResult -ComputerName PC-LYON-042 -User 'CONTOSO\jdoe'
 
 # Linux: the result as root, read as the user.
 #   sudo samba-gpupdate --rsop --target=Computer > /tmp/rsop-computer.txt
-Get-PSGPOResult -Path /tmp/rsop-computer.txt -Scope Computer
+Get-HMADResult -Path /tmp/rsop-computer.txt -Scope Computer
 ```
 
 ## Group Policy Update { #group-policy-update }
 
-`Invoke-PSGPOUpdate` has computers apply their GPOs now; `-Force` applies every setting again.
+`Invoke-HMADUpdate` has computers apply their GPOs now; `-Force` applies every setting again.
 
 - **Windows**: `gpupdate` on this computer; on other computers (`-ComputerName`),
   `Invoke-GPUpdate` of RSAT when it is there, as GPMC does (a scheduled task on the computer, for
@@ -82,8 +82,8 @@ Get-PSGPOResult -Path /tmp/rsop-computer.txt -Scope Computer
   needs no root.
 
 ```powershell
-Invoke-PSGPOUpdate -Target Computer -Force
-Invoke-PSGPOUpdate -ComputerName PC-LYON-041, PC-LYON-042
+Invoke-HMADUpdate -Target Computer -Force
+Invoke-HMADUpdate -ComputerName PC-LYON-041, PC-LYON-042
 ```
 
 ## Checked on both labs

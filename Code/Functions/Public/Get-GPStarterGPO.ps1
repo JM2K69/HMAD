@@ -29,7 +29,7 @@ Function Get-GPStarterGPO {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/get-gpstartergpo/
     .LINK
-        Get-PSGPOStarterGpo
+        Get-HMADStarterGpo
     #>
     [CmdletBinding(DefaultParameterSetName = 'ByGUID')]
     [OutputType('PSGPOStarterGpo')]

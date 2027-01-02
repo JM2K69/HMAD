@@ -87,7 +87,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Rule sets made from GPOs' {
         It 'Makes from GPMC backups the rule set GPO2PolicyRules makes' {
-            $Set = Get-PSGPOPolicyRuleSet -GpmcBackupPath (Join-Path $Fixture 'GPOs')
+            $Set = Get-HMADPolicyRuleSet -GpmcBackupPath (Join-Path $Fixture 'GPOs')
             $Set.Name | Should -Be 'GPOs'
             $Reference = [GPOToolsPolicyRuleSet]::Parse([System.IO.File]::ReadAllBytes($Expected), 'x')
             Get-RelativeSourceText -Set $Set | Should -BeExactly (Get-RelativeSourceText -Set $Reference)
@@ -99,21 +99,21 @@ InModuleScope -ModuleName HMAD {
             Copy-Item -LiteralPath $Expected -Destination (Join-Path $Folder 'One.PolicyRules')
             Copy-Item -LiteralPath $Expected -Destination (Join-Path $Folder 'Two.PolicyRules')
             Set-Content -LiteralPath (Join-Path $Folder 'Other.txt') -Value 'not a rule set'
-            $Sets = @(Get-PSGPOPolicyRuleSet -Path $Folder)
+            $Sets = @(Get-HMADPolicyRuleSet -Path $Folder)
             @($Sets.Name) | Should -Be @('One', 'Two')
             $Sets[0].Path | Should -Be (Join-Path $Folder 'One.PolicyRules')
-            (Get-PSGPOPolicyRuleSet (Join-Path $Folder 'Two.PolicyRules')).Rules.Count | Should -Be 41
-            Get-PSGPOPolicyRuleSet -Path (Join-Path $Folder 'None.PolicyRules') -ErrorVariable Problem -ErrorAction SilentlyContinue
+            (Get-HMADPolicyRuleSet (Join-Path $Folder 'Two.PolicyRules')).Rules.Count | Should -Be 41
+            Get-HMADPolicyRuleSet -Path (Join-Path $Folder 'None.PolicyRules') -ErrorVariable Problem -ErrorAction SilentlyContinue
             "$Problem" | Should -BeLike 'No .PolicyRules file or folder*'
         }
 
         It 'Makes a rule set from GPOs of the domain and from backups' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Gpo = $Directory.FindGpo('C - Servers - Security Baseline')
             $Pol = [GPOToolsRegistryPol]::new()
             $Pol.Entries.Add([GPOToolsPolEntry]::new('Software\Policies\HGPM', 'Value', [GPOToolsPolType]::DWord, [BitConverter]::GetBytes([uint32]7)))
             $Directory.WritePolicyFile($Gpo, 'Machine', $Pol.ToBytes())
-            $Set = Get-PSGPOPolicyRuleSet -Directory $Directory -Name $Gpo.DisplayName
+            $Set = Get-HMADPolicyRuleSet -Directory $Directory -Name $Gpo.DisplayName
             $Set.Name | Should -Be $Gpo.DisplayName
             $Rule = $Set.Rules | Where-Object ValueName -EQ 'Value'
             $Rule.RegData | Should -Be '7'
@@ -121,33 +121,33 @@ InModuleScope -ModuleName HMAD {
             $Rule.SourceFile | Should -BeLike "*\Policies\{$($Gpo.Id.ToString().ToUpperInvariant())}\Machine\Registry.pol"
             @($Set.Extensions | Where-Object Scope -EQ 'Machine').Guid | Should -Contain '{35378EAC-683F-11D2-A89A-00C04FBBCFA2}'
 
-            $Backup = Backup-PSGPO -Directory $Directory -Path (Join-Path $TestDrive 'Backups') -Name $Gpo.DisplayName
-            $FromBackup = $Backup | Get-PSGPOPolicyRuleSet -SetName 'Backup'
+            $Backup = Backup-HMADGpo -Directory $Directory -Path (Join-Path $TestDrive 'Backups') -Name $Gpo.DisplayName
+            $FromBackup = $Backup | Get-HMADPolicyRuleSet -SetName 'Backup'
             $FromBackup.Name | Should -Be 'Backup'
             ($FromBackup.Rules | Where-Object ValueName -EQ 'Value').RegData | Should -Be '7'
-            @(Compare-PSGPOPolicyRuleSet -RuleSet $Set, $FromBackup -DifferenceOnly).Count | Should -Be 0
+            @(Compare-HMADPolicyRuleSet -RuleSet $Set, $FromBackup -DifferenceOnly).Count | Should -Be 0
             # The folder of the backups, the folder of the GPO, the backup, its Files folder.
             foreach ($Folder in (Join-Path $TestDrive 'Backups'), [System.IO.Path]::GetDirectoryName($Backup.Path), $Backup.Path, (Join-Path $Backup.Path 'Files')) {
-                $FromFolder = Get-PSGPOPolicyRuleSet -BackupPath $Folder
+                $FromFolder = Get-HMADPolicyRuleSet -BackupPath $Folder
                 ($FromFolder.Rules | Where-Object ValueName -EQ 'Value').RegData | Should -Be '7' -Because $Folder
                 $FromFolder.Name | Should -Be $Gpo.DisplayName
             }
             $Empty = New-Item -ItemType Directory -Path (Join-Path $TestDrive 'NoBackup') -Force
-            { Get-PSGPOPolicyRuleSet -BackupPath $Empty.FullName } | Should -Throw -ExpectedMessage 'No backup of GPMC nor of HMAD*'
+            { Get-HMADPolicyRuleSet -BackupPath $Empty.FullName } | Should -Throw -ExpectedMessage 'No backup of GPMC nor of HMAD*'
         }
 
         It 'Saves a set as GPO2PolicyRules does, several sets merged in one file' {
             $Reference = [GPOToolsPolicyRuleSet]::Parse([System.IO.File]::ReadAllBytes($Expected), 'x')
-            $File = Export-PSGPOPolicyRuleSet -RuleSet $Reference -Path (Join-Path $TestDrive 'Out' 'Saved.PolicyRules')
+            $File = Export-HMADPolicyRuleSet -RuleSet $Reference -Path (Join-Path $TestDrive 'Out' 'Saved.PolicyRules')
             [System.Convert]::ToBase64String([System.IO.File]::ReadAllBytes($File.FullName)) | Should -Be ([System.Convert]::ToBase64String([System.IO.File]::ReadAllBytes($Expected)))
-            { Export-PSGPOPolicyRuleSet -RuleSet $Reference -Path $File.FullName } | Should -Throw -ExpectedMessage '*exists*'
+            { Export-HMADPolicyRuleSet -RuleSet $Reference -Path $File.FullName } | Should -Throw -ExpectedMessage '*exists*'
 
             $First = Select-RuleSet -Set $Reference -Name 'A' -PolicyName 'HGPM Test - Computer'
             $First.AddExtension('Machine', '{35378EAC-683F-11D2-A89A-00C04FBBCFA2}', 'Registry Policy')
             $Second = Select-RuleSet -Set $Reference -Name 'B' -PolicyName 'HGPM Test - Second'
             $Second.AddExtension('Machine', '{35378EAC-683F-11D2-A89A-00C04FBBCFA2}', 'Registry Policy')
-            $Merged = $First, $Second | Export-PSGPOPolicyRuleSet -Path (Join-Path $TestDrive 'Merged.PolicyRules')
-            $Read = Get-PSGPOPolicyRuleSet -Path $Merged.FullName
+            $Merged = $First, $Second | Export-HMADPolicyRuleSet -Path (Join-Path $TestDrive 'Merged.PolicyRules')
+            $Read = Get-HMADPolicyRuleSet -Path $Merged.FullName
             $Read.Rules.Count | Should -Be 41
             $Read.Extensions.Count | Should -Be 1
         }
@@ -167,7 +167,7 @@ InModuleScope -ModuleName HMAD {
             $Reference = [GPOToolsPolicyRuleSet]::Parse([System.IO.File]::ReadAllBytes($Expected), 'Both')
             $First = Select-RuleSet -Set $Reference -Name 'Computer' -PolicyName 'HGPM Test - Computer'
             $Second = Select-RuleSet -Set $Reference -Name 'Second' -PolicyName 'HGPM Test - Second'
-            $Rows = @(Compare-PSGPOPolicyRuleSet -RuleSet $First, $Second)
+            $Rows = @(Compare-HMADPolicyRuleSet -RuleSet $First, $Second)
             $Row = { param($Setting) $Rows | Where-Object Setting -EQ $Setting | Select-Object -First 1 }
         }
 
@@ -205,7 +205,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Shows ***CONFLICT*** in a set whose GPOs give a setting different values, and duplicates' {
-            $Alone = @(Compare-PSGPOPolicyRuleSet -RuleSet $Reference)
+            $Alone = @(Compare-HMADPolicyRuleSet -RuleSet $Reference)
             $Differs = $Alone | Where-Object Setting -EQ 'Differs'
             $Differs.Both | Should -Be '***CONFLICT***'
             $Differs.Cells[0].State | Should -Be 'Conflict'
@@ -216,8 +216,8 @@ InModuleScope -ModuleName HMAD {
             $Same.Conflict | Should -BeFalse
             ($Alone | Where-Object Setting -EQ 'SeBackupPrivilege').Cells[0].State | Should -Be 'Duplicate'
             ($Alone | Where-Object Setting -EQ 'MinimumPasswordAge').Both | Should -Be '***CONFLICT***'
-            @(Compare-PSGPOPolicyRuleSet -RuleSet $Reference -ConflictOnly).Setting | Sort-Object | Should -Be @('Differs', 'MinimumPasswordAge', 'TypeDiffers')
-            @(Compare-PSGPOPolicyRuleSet -RuleSet $First, $Second -DifferenceOnly | Where-Object { -not $_.Difference }).Count | Should -Be 0
+            @(Compare-HMADPolicyRuleSet -RuleSet $Reference -ConflictOnly).Setting | Sort-Object | Should -Be @('Differs', 'MinimumPasswordAge', 'TypeDiffers')
+            @(Compare-HMADPolicyRuleSet -RuleSet $First, $Second -DifferenceOnly | Where-Object { -not $_.Difference }).Count | Should -Be 0
         }
 
         It 'Shows deletions, services, file permissions, audit and restricted groups as the editor does' {
@@ -248,7 +248,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Rule sets written in a GPO' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Gpo = $Directory.FindGpo('C - Servers - Security Baseline')
             $Reference = [GPOToolsPolicyRuleSet]::Parse([System.IO.File]::ReadAllBytes($Expected), 'Fixture')
             $Reference.AddExtension('Machine', '{2A8FDC61-2347-4C87-92F6-B05EB91A201A}', 'Group Policy Mitigation Options')
@@ -262,12 +262,12 @@ InModuleScope -ModuleName HMAD {
             $Template.AddEntry('Service General Setting', '"Spooler",2,""', $null)
             $Directory.WriteSecurityTemplate($Gpo, $Template.ToBytes())
             $Backups = Join-Path $TestDrive "Backups-$([guid]::NewGuid())"
-            $SetOfGpo = { Get-PSGPOPolicyRuleSet -Directory $Directory -Name $Gpo.DisplayName -SetName 'GPO' }
+            $SetOfGpo = { Get-HMADPolicyRuleSet -Directory $Directory -Name $Gpo.DisplayName -SetName 'GPO' }
         }
 
         It 'Merges the settings of the set in the GPO: the GPO then has them, and keeps its own' {
             $Version = $Gpo.Version
-            $Result = Import-PSGPOPolicyRuleSet -Directory $Directory -RuleSet $Reference -TargetName $Gpo.DisplayName -PolicyName 'HGPM Test - Computer' -BackupPath $Backups -Confirm:$false 3>$null
+            $Result = Import-HMADPolicyRuleSet -Directory $Directory -RuleSet $Reference -TargetName $Gpo.DisplayName -PolicyName 'HGPM Test - Computer' -BackupPath $Backups -Confirm:$false 3>$null
             $Result.Policies | Should -Be @('HGPM Test - Computer')
             $Result.Registry | Should -Be 16 -Because 'BigEndian has no data in a rule set'
             @($Result.Skipped) | Should -BeLike '*BigEndian*REG_DWORD_BIG_ENDIAN without its data*'
@@ -278,7 +278,7 @@ InModuleScope -ModuleName HMAD {
 
             $Written = & $SetOfGpo
             $Imported = Select-RuleSet -Set $Reference -Name 'Set' -PolicyName 'HGPM Test - Computer'
-            $Rows = @(Compare-PSGPOPolicyRuleSet -RuleSet $Imported, $Written)
+            $Rows = @(Compare-HMADPolicyRuleSet -RuleSet $Imported, $Written)
             @($Rows | Where-Object { $_.Cells[0].State -ne 'Absent' -and $_.Difference } | ForEach-Object Setting) | Should -Be @('BigEndian') -Because 'every setting of the set is in the GPO'
             ($Rows | Where-Object Setting -EQ 'Kept').GPO | Should -Be '9' -Because 'the GPO keeps its own settings'
             ($Rows | Where-Object Setting -EQ 'LockoutBadCount').GPO | Should -Not -BeNullOrEmpty
@@ -295,7 +295,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Replaces the settings of the GPO by those of the set with -Replace' {
-            $null = Import-PSGPOPolicyRuleSet -Directory $Directory -RuleSet $Reference -TargetName $Gpo.DisplayName -PolicyName 'HGPM Test - Second' -Replace -NoBackup -Confirm:$false
+            $null = Import-HMADPolicyRuleSet -Directory $Directory -RuleSet $Reference -TargetName $Gpo.DisplayName -PolicyName 'HGPM Test - Second' -Replace -NoBackup -Confirm:$false
             $Written = & $SetOfGpo
             @($Written.Rules | Where-Object ValueName -EQ 'Kept').Count | Should -Be 0
             @($Written.Rules | Where-Object LineItem -Like 'LockoutBadCount*').Count | Should -Be 0
@@ -304,7 +304,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Warns of the settings the GPOs of the set give different values, and writes the value of the last one' {
-            $null = Import-PSGPOPolicyRuleSet -Directory $Directory -RuleSet $Reference -TargetName $Gpo.DisplayName -NoBackup -Confirm:$false -WarningVariable Warned 3>$null
+            $null = Import-HMADPolicyRuleSet -Directory $Directory -RuleSet $Reference -TargetName $Gpo.DisplayName -NoBackup -Confirm:$false -WarningVariable Warned 3>$null
             "$Warned" | Should -BeLike '*3 setting(s) given different values by the GPOs of the rule set*'
             $Written = & $SetOfGpo
             ($Written.Rules | Where-Object ValueName -EQ 'Differs').RegData | Should -Be '2'
@@ -313,11 +313,11 @@ InModuleScope -ModuleName HMAD {
 
         It 'Changes nothing with -WhatIf, refuses a GPO the domain does not have, creates it with -CreateIfNeeded' {
             $Version = $Gpo.Version
-            Import-PSGPOPolicyRuleSet -Directory $Directory -RuleSet $Reference -TargetName $Gpo.DisplayName -WhatIf 3>$null
+            Import-HMADPolicyRuleSet -Directory $Directory -RuleSet $Reference -TargetName $Gpo.DisplayName -WhatIf 3>$null
             $Gpo.Version | Should -Be $Version
-            { Import-PSGPOPolicyRuleSet -Directory $Directory -RuleSet $Reference -TargetName 'C - New Baseline' -Confirm:$false 3>$null } | Should -Throw -ExpectedMessage '*-CreateIfNeeded*'
-            { Import-PSGPOPolicyRuleSet -Directory $Directory -RuleSet $Reference -TargetName $Gpo.DisplayName -PolicyName 'Nothing' -Confirm:$false } | Should -Throw -ExpectedMessage "No setting of the GPOs 'Nothing'*"
-            $Result = Import-PSGPOPolicyRuleSet -Directory $Directory -RuleSet $Reference -TargetName 'C - New Baseline' -PolicyName 'HGPM Test - Second' -CreateIfNeeded -NoBackup -Confirm:$false
+            { Import-HMADPolicyRuleSet -Directory $Directory -RuleSet $Reference -TargetName 'C - New Baseline' -Confirm:$false 3>$null } | Should -Throw -ExpectedMessage '*-CreateIfNeeded*'
+            { Import-HMADPolicyRuleSet -Directory $Directory -RuleSet $Reference -TargetName $Gpo.DisplayName -PolicyName 'Nothing' -Confirm:$false } | Should -Throw -ExpectedMessage "No setting of the GPOs 'Nothing'*"
+            $Result = Import-HMADPolicyRuleSet -Directory $Directory -RuleSet $Reference -TargetName 'C - New Baseline' -PolicyName 'HGPM Test - Second' -CreateIfNeeded -NoBackup -Confirm:$false
             $Directory.FindGpo('C - New Baseline') | Should -Not -BeNullOrEmpty
             $Result.Registry | Should -Be 4
         }
@@ -325,7 +325,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'GPOs that apply to a domain or an OU, by precedence' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Laptops = $Directory.FindSom('OU=Laptops,OU=Workstations,OU=Lyon,OU=Sites,DC=hardenbox,DC=labo')
             # A value in two GPOs of the OU, a **delvals. of the one of higher precedence, and a part
             # of a GPO its status disables.
@@ -360,12 +360,12 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Shows the value that wins, the values it overrides, and the values a **delvals. of higher precedence clears' {
-            $Set = Get-PSGPOPolicyRuleSet -Directory $Directory -Container 'OU=Laptops,OU=Workstations,OU=Lyon,OU=Sites,DC=hardenbox,DC=labo'
+            $Set = Get-HMADPolicyRuleSet -Directory $Directory -Container 'OU=Laptops,OU=Workstations,OU=Lyon,OU=Sites,DC=hardenbox,DC=labo'
             $Set.Name | Should -Be 'Laptops (precedence)'
             ($Set.Rules | Where-Object ValueName -EQ 'Value' | Sort-Object Precedence | ForEach-Object { "$($_.PolicyName)=$($_.Precedence)" }) | Should -Be @('C - Laptops - Power Management=3', 'C - Workstations - BitLocker=4')
             @($Set.Rules | Where-Object ValueName -EQ 'Off').Count | Should -Be 0 -Because 'the status of the GPO disables its computer settings'
 
-            $Rows = @(Compare-PSGPOPolicyRuleSet -RuleSet $Set)
+            $Rows = @(Compare-HMADPolicyRuleSet -RuleSet $Set)
             $Value = $Rows | Where-Object Setting -EQ 'Value'
             $Value.'Laptops (precedence)' | Should -Be '1'
             $Value.Cells[0].State | Should -Be 'Overridden'
@@ -378,15 +378,15 @@ InModuleScope -ModuleName HMAD {
             # Against a set without order: the value that wins is the one compared.
             $Baseline = [GPOToolsPolicyRuleSet]::new('Baseline')
             $Baseline.Rules.Add([GPOToolsPolicyRule]@{ Kind = 'Registry'; Scope = 'Computer'; Key = 'Software\Policies\HGPM'; ValueName = 'Value'; RegType = 'REG_DWORD'; RegData = '2'; PolicyName = 'Baseline' })
-            $Against = @(Compare-PSGPOPolicyRuleSet -RuleSet $Baseline, $Set) | Where-Object Setting -EQ 'Value'
+            $Against = @(Compare-HMADPolicyRuleSet -RuleSet $Baseline, $Set) | Where-Object Setting -EQ 'Value'
             $Against.Conflict | Should -BeTrue
             $Against.Baseline | Should -Be '2'
             $Against.'Laptops (precedence)' | Should -Be '1'
         }
 
         It 'Finds the OU by its name, and says when several OUs have it' {
-            (Get-PSGPOPolicyRuleSet -Directory $Directory -Container 'Kiosks' -SetName 'Kiosks').Path | Should -Be 'OU=Kiosks,OU=Workstations,OU=Paris,OU=Sites,DC=hardenbox,DC=labo'
-            { Get-PSGPOPolicyRuleSet -Directory $Directory -Container 'Laptops' } | Should -Throw -ExpectedMessage "Several OUs are named 'Laptops'*"
+            (Get-HMADPolicyRuleSet -Directory $Directory -Container 'Kiosks' -SetName 'Kiosks').Path | Should -Be 'OU=Kiosks,OU=Workstations,OU=Paris,OU=Sites,DC=hardenbox,DC=labo'
+            { Get-HMADPolicyRuleSet -Directory $Directory -Container 'Laptops' } | Should -Throw -ExpectedMessage "Several OUs are named 'Laptops'*"
         }
     }
 
@@ -458,7 +458,7 @@ InModuleScope -ModuleName HMAD {
             # Saved and read again as Policy Analyzer does.
             $Read = [GPOToolsPolicyRuleSet]::Parse($Set.ToBytes(), 'Here')
             @($Read.Rules | ForEach-Object { '{0}|{1}' -f $_.GetIdentity(), $_.GetComparable() }) | Should -Be $Lines
-            $Rows = @(Compare-PSGPOPolicyRuleSet -RuleSet $Baseline, $Set -DifferenceOnly)
+            $Rows = @(Compare-HMADPolicyRuleSet -RuleSet $Baseline, $Set -DifferenceOnly)
             @($Rows | ForEach-Object { $_.Cells[1].State }) | Should -Contain 'Absent' -Because 'the value the computer does not have'
             $Rows.Count | Should -Be 5 -Because 'Enabled, Missing, the startup of Spooler, the accounts of SeBackupPrivilege and the audit differ'
         }
@@ -472,7 +472,7 @@ InModuleScope -ModuleName HMAD {
             @($State.RuleSet.Rules).Count | Should -Be 7
             Should -Invoke Get-PSGPOEffectiveSecurityTemplate -Times 0 -Exactly
             Should -Invoke Get-PSGPOEffectiveAuditPolicy -Times 0 -Exactly
-            $Output = Get-PSGPOPolicyRuleSet -EffectiveState -RuleSet $Baseline -SetName 'Mine' 3>&1
+            $Output = Get-HMADPolicyRuleSet -EffectiveState -RuleSet $Baseline -SetName 'Mine' 3>&1
             @($Output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] }).Message | Should -Be '3 security and audit settings are not read: secedit and auditpol need PowerShell run as an administrator.'
             @($Output | Where-Object { $_ -is [GPOToolsPolicyRuleSet] }).Name | Should -Be 'Mine'
         }
@@ -485,7 +485,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Names of the policies of the ADMX' {
         BeforeAll {
-            Initialize-PSGPOAdmx -Path (Join-Path $PSScriptRoot '..' '..' 'sources' 'PolicyDefinitions') -UICulture 'en-US' 3>$null
+            Initialize-HMADAdmx -Path (Join-Path $PSScriptRoot '..' '..' 'sources' 'PolicyDefinitions') -UICulture 'en-US' 3>$null
         }
         AfterAll {
             [GPOToolsUtility]::RemoveAll()
@@ -496,7 +496,7 @@ InModuleScope -ModuleName HMAD {
             $Set.Rules.Add([GPOToolsPolicyRule]@{ Kind = 'Registry'; Scope = 'Computer'; Key = 'Software\Policies\Microsoft\Windows\Personalization'; ValueName = 'NoLockScreen'; RegType = 'REG_DWORD'; RegData = '1'; PolicyName = 'GPO' })
             $Set.Rules.Add([GPOToolsPolicyRule]@{ Kind = 'Registry'; Scope = 'User'; Key = 'Software\Policies\Microsoft\Windows\Control Panel\Desktop'; ValueName = 'ScreenSaveTimeOut'; RegType = 'REG_SZ'; RegData = '900'; PolicyName = 'GPO' })
             $Set.Rules.Add([GPOToolsPolicyRule]@{ Kind = 'Registry'; Scope = 'Computer'; Key = 'Software\Policies\HGPM'; ValueName = 'Unknown'; RegType = 'REG_DWORD'; RegData = '1'; PolicyName = 'GPO' })
-            $Rows = @(Compare-PSGPOPolicyRuleSet -RuleSet $Set)
+            $Rows = @(Compare-HMADPolicyRuleSet -RuleSet $Set)
             $Lock = $Rows | Where-Object Setting -EQ 'NoLockScreen'
             $Lock.Name | Should -Be 'Do not display the lock screen'
             $Lock.Path | Should -Be 'Policies > Administrative Templates > Control Panel > Personalization'
@@ -514,7 +514,7 @@ InModuleScope -ModuleName HMAD {
             $Reference = [GPOToolsPolicyRuleSet]::Parse([System.IO.File]::ReadAllBytes($Expected), 'Both')
             $First = Select-RuleSet -Set $Reference -Name 'Computer' -PolicyName 'HGPM Test - Computer'
             $Second = Select-RuleSet -Set $Reference -Name 'Second' -PolicyName 'HGPM Test - Second'
-            $File = Compare-PSGPOPolicyRuleSet -RuleSet $First, $Second | Export-PSGPOPolicyRuleComparison -Path (Join-Path $TestDrive 'Comparison.xlsx') -All
+            $File = Compare-HMADPolicyRuleSet -RuleSet $First, $Second | Export-HMADPolicyRuleComparison -Path (Join-Path $TestDrive 'Comparison.xlsx') -All
             Add-Type -AssemblyName System.IO.Compression
             $Zip = [System.IO.Compression.ZipArchive]::new([System.IO.File]::OpenRead($File.FullName))
             try {

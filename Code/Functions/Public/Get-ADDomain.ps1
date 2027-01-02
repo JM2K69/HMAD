@@ -44,7 +44,7 @@ function Get-ADDomain {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-addomain/
 
     .LINK
-        Get-PSGPODirectory
+        Get-HMADDirectory
 
     .LINK
         Get-ADForest

@@ -17,7 +17,7 @@ heures.
     # Un keytab donne au compte son ticket Kerberos sans mot de passe : un compte dédié du
     # domaine, son keytab à gpo-backup, en mode 600 (install -o gpo-backup -m 600 ...).
     ExecStartPre=/usr/bin/kinit -k -t /etc/hmad/gpo-backup.keytab gpo-backup@HARDENBOX.LABO
-    ExecStart=/usr/bin/pwsh -NoProfile -Command "Backup-PSGPO -Server dc.hardenbox.labo -Path /srv/gpo-backups"
+    ExecStart=/usr/bin/pwsh -NoProfile -Command "Backup-HMADGpo -Server dc.hardenbox.labo -Path /srv/gpo-backups"
 
     # /etc/systemd/system/psgpo-backup.timer
     [Timer]
@@ -29,7 +29,7 @@ heures.
 === "Windows (tâche planifiée)"
 
     ```powershell
-    $Action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -Command "Backup-PSGPO -Path D:\GPO_Backup"'
+    $Action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -Command "Backup-HMADGpo -Path D:\GPO_Backup"'
     $Trigger = New-ScheduledTaskTrigger -Once -At 00:00 -RepetitionInterval (New-TimeSpan -Hours 1)
     # Un gMSA (New-ADServiceAccount, Install-ADServiceAccount) : aucun mot de passe dans la tâche
     $Principal = New-ScheduledTaskPrincipal -UserId 'CONTOSO\hmad-backup$' -LogonType Password
@@ -47,7 +47,7 @@ Avant ou après un changement, sauvegardez avec la raison, depuis l'onglet Histo
 commentaire au-dessus de la frise) ou en ligne de commande :
 
 ```powershell
-Backup-PSGPO -Path /srv/gpo-backups -Name 'T1 - Servers - Baseline' -Comment 'CHG-1024 : signature SMB exigée'
+Backup-HMADGpo -Path /srv/gpo-backups -Name 'T1 - Servers - Baseline' -Comment 'CHG-1024 : signature SMB exigée'
 ```
 
 ## 3. Voir ce qui a changé
@@ -56,8 +56,8 @@ Onglet **History** de la GPO : sélectionnez un nœud de la frise, ses changemen
 leur valeur avant et après. Entre deux sauvegardes quelconques :
 
 ```powershell
-$Backups = Get-PSGPOBackup -Path /srv/gpo-backups -Name 'T1 - Servers - Baseline'
-Compare-PSGPOBackup -ReferenceBackup $Backups[-1] -DifferenceBackup $Backups[0] |
+$Backups = Get-HMADBackup -Path /srv/gpo-backups -Name 'T1 - Servers - Baseline'
+Compare-HMADBackup -ReferenceBackup $Backups[-1] -DifferenceBackup $Backups[0] |
     Format-Table Change, Path, Name, Before, After
 ```
 
@@ -69,8 +69,8 @@ Sélectionnez le nœud > **Restore this version...** > **Restore**. La GPO telle
 d'abord sauvegardée : on peut annuler la restauration de la même façon.
 
 ```powershell
-Get-PSGPOBackup -Path /srv/gpo-backups -Name 'T1 - Servers - Baseline' | Select-Object -Last 1 |
-    Restore-PSGPO -Server dc.hardenbox.labo
+Get-HMADBackup -Path /srv/gpo-backups -Name 'T1 - Servers - Baseline' | Select-Object -Last 1 |
+    Restore-HMADGpo -Server dc.hardenbox.labo
 ```
 
 !!! tip

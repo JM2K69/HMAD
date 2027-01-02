@@ -13,7 +13,7 @@ BeforeDiscovery {
 InModuleScope -ModuleName HMAD {
     BeforeAll {
         $SamplePath = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'UsersAndComputers.sample.json'
-        $Sample = Import-PSGPODirectory -Path $SamplePath
+        $Sample = Import-HMADDirectory -Path $SamplePath
         $Configuration = 'CN=Configuration,DC=hardenbox,DC=labo'
         $Sites = "CN=Sites,$Configuration"
     }
@@ -138,7 +138,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Gives the sites of the sample, by name, their subnets, servers, site links and NTDS Site Settings' {
-            $Read = @(Get-PSGPOReplicationSite -Directory $Sample)
+            $Read = @(Get-HMADReplicationSite -Directory $Sample)
             @($Read.Name) | Should -Be @('Default-First-Site-Name', 'Lyon', 'Paris')
             $Read[0].DistinguishedName | Should -Be "CN=Default-First-Site-Name,$Sites"
             $Read[0].Subnets | Should -Be @('10.0.0.0/24', 'fd00:10::/64') -Because 'IPv4 first'
@@ -150,22 +150,22 @@ InModuleScope -ModuleName HMAD {
             $Read[1].SiteSettingsDistinguishedName | Should -Be "CN=NTDS Site Settings,CN=Lyon,$Sites"
             $Read[2].Description | Should -Be 'Paris - offices'
             $Read[2].WhenCreated | Should -Be ([datetime]::new(2026, 10, 1, 8, 0, 0, [DateTimeKind]::Utc))
-            @(Get-PSGPOReplicationSite -Directory $Sample -Name 'L*', 'paris').Name | Should -Be @('Lyon', 'Paris')
+            @(Get-HMADReplicationSite -Directory $Sample -Name 'L*', 'paris').Name | Should -Be @('Lyon', 'Paris')
         }
 
         It 'Gives the subnets by address, the IPv6 ones last, one in no site' {
-            $Read = @(Get-PSGPOReplicationSubnet -Directory $Sample)
+            $Read = @(Get-HMADReplicationSubnet -Directory $Sample)
             @($Read.Name) | Should -Be @('10.0.0.0/24', '10.0.1.0/24', '10.0.2.0/24', '10.0.3.0/24', '10.0.9.0/24', 'fd00:10::/64')
             $Read[4].Site | Should -BeNullOrEmpty
             $Read[1].SiteDistinguishedName | Should -Be "CN=Paris,$Sites"
-            @(Get-PSGPOReplicationSubnet -Directory $Sample -Site Paris).Name | Should -Be @('10.0.1.0/24', '10.0.2.0/24')
-            @(Get-PSGPOReplicationSubnet -Directory $Sample -Name '10.0.3.*').Name | Should -Be @('10.0.3.0/24')
+            @(Get-HMADReplicationSubnet -Directory $Sample -Site Paris).Name | Should -Be @('10.0.1.0/24', '10.0.2.0/24')
+            @(Get-HMADReplicationSubnet -Directory $Sample -Name '10.0.3.*').Name | Should -Be @('10.0.3.0/24')
         }
 
         It 'Gives the transports, the site links with their schedule, and the bridges' {
-            $Transports = @(Get-PSGPOReplicationTransport -Directory $Sample)
+            $Transports = @(Get-HMADReplicationTransport -Directory $Sample)
             @($Transports | ForEach-Object { "$($_.Name) $($_.BridgeAllSiteLinks) $($_.IgnoreSchedules)" }) | Should -Be @('IP False False', 'SMTP True False')
-            $Links = @(Get-PSGPOReplicationSiteLink -Directory $Sample)
+            $Links = @(Get-HMADReplicationSiteLink -Directory $Sample)
             @($Links.Name) | Should -Be @('Datacenter-Lyon', 'DEFAULTIPSITELINK')
             $Links[0].Sites | Should -Be @('Default-First-Site-Name', 'Lyon')
             @($Links[0].Cost, $Links[0].ReplicationInterval, $Links[0].Transport) | Should -Be @(200, 60, 'IP')
@@ -173,33 +173,33 @@ InModuleScope -ModuleName HMAD {
             $Links[0].Schedule.GetHour(1, 7) | Should -Be 0
             $Links[0].Schedule.GetHour(1, 17) | Should -Be 15
             $Links[1].Schedule | Should -BeNullOrEmpty -Because 'without a schedule, a site link replicates at any time'
-            @(Get-PSGPOReplicationSiteLink -Directory $Sample -Site Paris).Name | Should -Be @('DEFAULTIPSITELINK')
-            @(Get-PSGPOReplicationSiteLink -Directory $Sample -Transport SMTP).Count | Should -Be 0
-            $Bridge = @(Get-PSGPOReplicationSiteLinkBridge -Directory $Sample)
+            @(Get-HMADReplicationSiteLink -Directory $Sample -Site Paris).Name | Should -Be @('DEFAULTIPSITELINK')
+            @(Get-HMADReplicationSiteLink -Directory $Sample -Transport SMTP).Count | Should -Be 0
+            $Bridge = @(Get-HMADReplicationSiteLinkBridge -Directory $Sample)
             $Bridge.Name | Should -Be 'Paris-Lyon'
             $Bridge.SiteLinks | Should -Be @('Datacenter-Lyon', 'DEFAULTIPSITELINK')
         }
 
         It 'Gives the servers and their NTDS Settings, and the connections, by hand or of the KCC' {
-            $Servers = @(Get-PSGPOReplicationServer -Directory $Sample)
+            $Servers = @(Get-HMADReplicationServer -Directory $Sample)
             @($Servers.Name) | Should -Be @('DC01', 'DC02')
             $Servers[0].Computer | Should -Be 'CN=DC01,OU=Domain Controllers,DC=hardenbox,DC=labo'
             $Servers[0].DnsHostName | Should -Be 'dc01.hardenbox.labo'
             @($Servers[0].IsDomainController, $Servers[0].IsGlobalCatalog, $Servers[0].IsReadOnly) | Should -Be @($true, $true, $false)
             $Servers[0].BridgeheadTransports | Should -Be @('IP')
             $Servers[0].NtdsSettingsDistinguishedName | Should -Be "CN=NTDS Settings,CN=DC01,CN=Servers,CN=Default-First-Site-Name,$Sites"
-            $Connections = @(Get-PSGPOReplicationConnection -Directory $Sample)
+            $Connections = @(Get-HMADReplicationConnection -Directory $Sample)
             @($Connections | ForEach-Object { "$($_.Server)<$($_.FromServer) $($_.IsGenerated) $($_.Transport)" }) | Should -Be @('DC01<DC02 True ', 'DC02<DC01 False ')
             "$($Connections[0].Schedule)" | Should -Be 'Once per hour'
             $Connections[1].Name | Should -Be 'From DC01 (by hand)'
             "$($Connections[1].Schedule)" | Should -Be 'Always'
             $Connections[1].FromSite | Should -Be 'Default-First-Site-Name'
-            @(Get-PSGPOReplicationConnection -Directory $Sample -ReplicatingServer DC02).Name | Should -Be @('From DC01 (by hand)')
-            @(Get-PSGPOReplicationConnection -Directory $Sample -FromServer DC02).Count | Should -Be 1
+            @(Get-HMADReplicationConnection -Directory $Sample -ReplicatingServer DC02).Name | Should -Be @('From DC01 (by hand)')
+            @(Get-HMADReplicationConnection -Directory $Sample -FromServer DC02).Count | Should -Be 1
         }
 
         It 'Reads the topology once; ReadReplicationTopology reads it again' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $First = $Directory.GetReplicationTopology()
             [object]::ReferenceEquals($First, $Directory.GetReplicationTopology()) | Should -BeTrue
             [object]::ReferenceEquals($First, $Directory.ReadReplicationTopology()) | Should -BeFalse
@@ -220,7 +220,7 @@ InModuleScope -ModuleName HMAD {
             $Path = Join-Path $TestDrive 'nosites.json'
             @{ domain = 'lab.example'; organizationalUnits = @(@{ name = 'Domain Controllers'; objects = @(@{ class = 'computer'; name = 'DC1'; domainController = $true; dnsHostName = 'dc1.lab.example' }, @{ class = 'computer'; name = 'WS1' }) }) } |
                 ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $Path
-            $Directory = Import-PSGPODirectory -Path $Path
+            $Directory = Import-HMADDirectory -Path $Path
             $Topology = $Directory.GetReplicationTopology()
             @($Topology.Sites.Name) | Should -Be @('Default-First-Site-Name')
             @($Topology.Servers.Name) | Should -Be @('DC1')
@@ -239,7 +239,7 @@ InModuleScope -ModuleName HMAD {
         ) {
             $Path = Join-Path $TestDrive 'wrong.json'
             @{ domain = 'lab.example'; sites = $Sites } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $Path
-            { Import-PSGPODirectory -Path $Path } | Should -Throw $Message
+            { Import-HMADDirectory -Path $Path } | Should -Throw $Message
         }
     }
 
@@ -304,150 +304,150 @@ InModuleScope -ModuleName HMAD {
             $SamplePath = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'UsersAndComputers.sample.json'
         }
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Mock Write-PSGPOAuditEntry { }
         }
 
         It 'Creates a site with its NTDS Site Settings and its Servers, in the site links given' {
-            $Site = New-PSGPOReplicationSite -Directory $Directory -Name Marseille -SiteLink DEFAULTIPSITELINK -Description 'Marseille - office' -Location FR/Marseille
+            $Site = New-HMADReplicationSite -Directory $Directory -Name Marseille -SiteLink DEFAULTIPSITELINK -Description 'Marseille - office' -Location FR/Marseille
             $Site.DistinguishedName | Should -Be 'CN=Marseille,CN=Sites,CN=Configuration,DC=hardenbox,DC=labo'
             $Site.SiteSettingsDistinguishedName | Should -Be "CN=NTDS Site Settings,$($Site.DistinguishedName)"
             @($Site.SiteLinks) | Should -Be @('DEFAULTIPSITELINK')
             @($Directory.SearchEntries("CN=Servers,$($Site.DistinguishedName)", 'Base', '(objectClass=serversContainer)', @('name'), @())).Count | Should -Be 1
-            (Get-PSGPOReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK).Sites | Should -Be @('Default-First-Site-Name', 'Marseille', 'Paris')
+            (Get-HMADReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK).Sites | Should -Be @('Default-First-Site-Name', 'Marseille', 'Paris')
             Should -Invoke Write-PSGPOAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'NewReplicationSite' -and $ObjectClass -eq 'site' -and $ObjectName -eq 'Marseille' -and $Details.SiteLinks -contains 'DEFAULTIPSITELINK' }
-            { New-PSGPOReplicationSite -Directory $Directory -Name marseille -ErrorAction Stop } | Should -Throw '*The site marseille exists already*'
-            { New-PSGPOReplicationSite -Directory $Directory -Name 'Saint Etienne' -ErrorAction Stop } | Should -Throw "*'Saint Etienne' is not a name of a site*"
-            { New-PSGPOReplicationSite -Directory $Directory -Name Nice -SiteLink Nowhere -ErrorAction Stop } | Should -Throw "*There is no site link 'Nowhere'*"
+            { New-HMADReplicationSite -Directory $Directory -Name marseille -ErrorAction Stop } | Should -Throw '*The site marseille exists already*'
+            { New-HMADReplicationSite -Directory $Directory -Name 'Saint Etienne' -ErrorAction Stop } | Should -Throw "*'Saint Etienne' is not a name of a site*"
+            { New-HMADReplicationSite -Directory $Directory -Name Nice -SiteLink Nowhere -ErrorAction Stop } | Should -Throw "*There is no site link 'Nowhere'*"
         }
 
         It 'Changes a site: its description, location, caching of the universal groups; renamed, its subnets, site links and servers follow it' {
-            $Site = Set-PSGPOReplicationSite -Directory $Directory -Identity Default-First-Site-Name -NewName Paris-Datacenter -Description 'Datacenter' -UniversalGroupCaching $true -PassThru
+            $Site = Set-HMADReplicationSite -Directory $Directory -Identity Default-First-Site-Name -NewName Paris-Datacenter -Description 'Datacenter' -UniversalGroupCaching $true -PassThru
             $Site.Name | Should -Be 'Paris-Datacenter'
             $Site.Description | Should -Be 'Datacenter'
             $Site.UniversalGroupCaching | Should -BeTrue
             $Site.SiteSettingsOptions | Should -Be 0x20
             @($Site.Subnets) | Should -Be @('10.0.0.0/24', 'fd00:10::/64')
             @($Site.Servers) | Should -Be @('DC01', 'DC02')
-            (Get-PSGPOReplicationSiteLink -Directory $Directory -Name Datacenter-Lyon).Sites | Should -Be @('Lyon', 'Paris-Datacenter')
-            (Get-PSGPOReplicationConnection -Directory $Directory -ReplicatingServer DC02).FromSite | Should -Be 'Paris-Datacenter'
+            (Get-HMADReplicationSiteLink -Directory $Directory -Name Datacenter-Lyon).Sites | Should -Be @('Lyon', 'Paris-Datacenter')
+            (Get-HMADReplicationConnection -Directory $Directory -ReplicatingServer DC02).FromSite | Should -Be 'Paris-Datacenter'
             Should -Invoke Write-PSGPOAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'SetReplicationSite' -and $Details.NewName -eq 'Paris-Datacenter' -and $Details.UniversalGroupCaching -eq $true }
-            $Site = Set-PSGPOReplicationSite -Directory $Directory -Identity Lyon -UniversalGroupCaching $false -Location '' -PassThru
+            $Site = Set-HMADReplicationSite -Directory $Directory -Identity Lyon -UniversalGroupCaching $false -Location '' -PassThru
             $Site.UniversalGroupCaching | Should -BeFalse
             $Site.Location | Should -BeNullOrEmpty
         }
 
         It 'Deletes a site out of its site links, its subnets in no site; refuses one with domain controllers, and the last one' {
-            Remove-PSGPOReplicationSite -Directory $Directory -Identity Lyon -Confirm:$false
-            @((Get-PSGPOReplicationSite -Directory $Directory).Name) | Should -Be @('Default-First-Site-Name', 'Paris')
-            (Get-PSGPOReplicationSiteLink -Directory $Directory -Name Datacenter-Lyon).Sites | Should -Be @('Default-First-Site-Name')
-            (Get-PSGPOReplicationSubnet -Directory $Directory -Name 10.0.3.0/24).Site | Should -BeNullOrEmpty
+            Remove-HMADReplicationSite -Directory $Directory -Identity Lyon -Confirm:$false
+            @((Get-HMADReplicationSite -Directory $Directory).Name) | Should -Be @('Default-First-Site-Name', 'Paris')
+            (Get-HMADReplicationSiteLink -Directory $Directory -Name Datacenter-Lyon).Sites | Should -Be @('Default-First-Site-Name')
+            (Get-HMADReplicationSubnet -Directory $Directory -Name 10.0.3.0/24).Site | Should -BeNullOrEmpty
             @($Directory.SearchEntries('CN=Sites,CN=Configuration,DC=hardenbox,DC=labo', 'Subtree', '(name=Lyon)', @('name'), @())).Count | Should -Be 0
-            { Remove-PSGPOReplicationSite -Directory $Directory -Identity Default-First-Site-Name -Confirm:$false -ErrorAction Stop } | Should -Throw '*has domain controllers (DC01, DC02): move them to another site first*'
-            Remove-PSGPOReplicationSite -Directory $Directory -Identity Paris -Confirm:$false
-            Move-PSGPOReplicationServer -Directory $Directory -Identity DC01 -Site Default-First-Site-Name -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable Moved
+            { Remove-HMADReplicationSite -Directory $Directory -Identity Default-First-Site-Name -Confirm:$false -ErrorAction Stop } | Should -Throw '*has domain controllers (DC01, DC02): move them to another site first*'
+            Remove-HMADReplicationSite -Directory $Directory -Identity Paris -Confirm:$false
+            Move-HMADReplicationServer -Directory $Directory -Identity DC01 -Site Default-First-Site-Name -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable Moved
             "$Moved" | Should -BeLike '*is in the site Default-First-Site-Name already*'
             $Only = [GPOToolsReplicationTopology]@{ Sites = [GPOToolsReplicationSite[]]@([GPOToolsReplicationSite]@{ Name = 'Only'; DistinguishedName = 'CN=Only,CN=Sites,CN=Configuration,DC=hardenbox,DC=labo' }) }
             { Get-PSGPORemoveReplicationSitePlan -Topology $Only -Site $Only.Sites[0] } | Should -Throw '*is the last site of the forest*'
         }
 
         It 'Creates, changes and deletes a subnet; its name written as a network' {
-            $Subnet = New-PSGPOReplicationSubnet -Directory $Directory -Name 10.0.4.0/24 -Site Paris -Location FR/Paris
+            $Subnet = New-HMADReplicationSubnet -Directory $Directory -Name 10.0.4.0/24 -Site Paris -Location FR/Paris
             $Subnet.DistinguishedName | Should -Be 'CN=10.0.4.0/24,CN=Subnets,CN=Sites,CN=Configuration,DC=hardenbox,DC=labo'
-            (Get-PSGPOReplicationSite -Directory $Directory -Name Paris).Subnets | Should -Contain '10.0.4.0/24'
-            { New-PSGPOReplicationSubnet -Directory $Directory -Name 10.0.4.1/24 -ErrorAction Stop } | Should -Throw '*not the address of its network*'
-            { New-PSGPOReplicationSubnet -Directory $Directory -Name 10.0.4.0/24 -ErrorAction Stop } | Should -Throw '*The subnet 10.0.4.0/24 exists already*'
-            $Subnet = Set-PSGPOReplicationSubnet -Directory $Directory -Identity 10.0.4.0/24 -Site '' -Description 'Lab' -PassThru
+            (Get-HMADReplicationSite -Directory $Directory -Name Paris).Subnets | Should -Contain '10.0.4.0/24'
+            { New-HMADReplicationSubnet -Directory $Directory -Name 10.0.4.1/24 -ErrorAction Stop } | Should -Throw '*not the address of its network*'
+            { New-HMADReplicationSubnet -Directory $Directory -Name 10.0.4.0/24 -ErrorAction Stop } | Should -Throw '*The subnet 10.0.4.0/24 exists already*'
+            $Subnet = Set-HMADReplicationSubnet -Directory $Directory -Identity 10.0.4.0/24 -Site '' -Description 'Lab' -PassThru
             $Subnet.Site | Should -BeNullOrEmpty
             $Subnet.Description | Should -Be 'Lab'
-            Get-PSGPOReplicationSubnet -Directory $Directory -Site Lyon | Set-PSGPOReplicationSubnet -Directory $Directory -Location FR/Lyon/Part-Dieu
-            (Get-PSGPOReplicationSubnet -Directory $Directory -Name 10.0.3.0/24).Location | Should -Be 'FR/Lyon/Part-Dieu'
-            Remove-PSGPOReplicationSubnet -Directory $Directory -Identity 10.0.4.0/24 -Confirm:$false
-            Get-PSGPOReplicationSubnet -Directory $Directory -Name 10.0.4.0/24 | Should -BeNullOrEmpty
+            Get-HMADReplicationSubnet -Directory $Directory -Site Lyon | Set-HMADReplicationSubnet -Directory $Directory -Location FR/Lyon/Part-Dieu
+            (Get-HMADReplicationSubnet -Directory $Directory -Name 10.0.3.0/24).Location | Should -Be 'FR/Lyon/Part-Dieu'
+            Remove-HMADReplicationSubnet -Directory $Directory -Identity 10.0.4.0/24 -Confirm:$false
+            Get-HMADReplicationSubnet -Directory $Directory -Name 10.0.4.0/24 | Should -BeNullOrEmpty
             Should -Invoke Write-PSGPOAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'RemoveReplicationSubnet' -and $ObjectName -eq '10.0.4.0/24' }
         }
 
         It 'Creates a site link with its schedule; changes its sites, cost, interval, notification and schedule; deletes it out of its bridges' {
-            $Link = New-PSGPOReplicationSiteLink -Directory $Directory -Name Paris-Lyon-Link -Site Paris, Lyon -Cost 200 -ReplicationInterval 45 -ChangeNotification -Schedule @{ hours = @(@{ days = 1..5; from = 7; to = 17; value = 0 }) }
+            $Link = New-HMADReplicationSiteLink -Directory $Directory -Name Paris-Lyon-Link -Site Paris, Lyon -Cost 200 -ReplicationInterval 45 -ChangeNotification -Schedule @{ hours = @(@{ days = 1..5; from = 7; to = 17; value = 0 }) }
             $Link.DistinguishedName | Should -Be 'CN=Paris-Lyon-Link,CN=IP,CN=Inter-Site Transports,CN=Sites,CN=Configuration,DC=hardenbox,DC=labo'
             @($Link.Cost, $Link.ReplicationInterval, $Link.ChangeNotification, $Link.Options) | Should -Be @(200, 45, $true, 1)
             "$($Link.Schedule)" | Should -Be '118 hours of 168'
             $Link.Schedule.GetHour(1, 7) | Should -Be 0
-            $Link = Set-PSGPOReplicationSiteLink -Directory $Directory -Identity Paris-Lyon-Link -Site Paris, Lyon, Default-First-Site-Name -Cost 50 -ChangeNotification $false -Schedule $null -PassThru
+            $Link = Set-HMADReplicationSiteLink -Directory $Directory -Identity Paris-Lyon-Link -Site Paris, Lyon, Default-First-Site-Name -Cost 50 -ChangeNotification $false -Schedule $null -PassThru
             @($Link.Sites) | Should -Be @('Default-First-Site-Name', 'Lyon', 'Paris')
             @($Link.Cost, $Link.Options) | Should -Be @(50, 0)
             $Link.Schedule | Should -BeNullOrEmpty -Because 'a site link without a schedule replicates at any time'
-            Set-PSGPOReplicationSiteLink -Directory $Directory -Identity Paris-Lyon-Link -Schedule 0 -PassThru | ForEach-Object { "$($_.Schedule)" } | Should -Be 'Never'
-            $null = New-PSGPOReplicationSiteLinkBridge -Directory $Directory -Name All -SiteLink Paris-Lyon-Link, DEFAULTIPSITELINK
-            Remove-PSGPOReplicationSiteLink -Directory $Directory -Identity Paris-Lyon-Link -Confirm:$false
-            (Get-PSGPOReplicationSiteLinkBridge -Directory $Directory -Name All).SiteLinks | Should -Be @('DEFAULTIPSITELINK')
-            Get-PSGPOReplicationSiteLink -Directory $Directory -Name Paris-Lyon-Link | Should -BeNullOrEmpty
+            Set-HMADReplicationSiteLink -Directory $Directory -Identity Paris-Lyon-Link -Schedule 0 -PassThru | ForEach-Object { "$($_.Schedule)" } | Should -Be 'Never'
+            $null = New-HMADReplicationSiteLinkBridge -Directory $Directory -Name All -SiteLink Paris-Lyon-Link, DEFAULTIPSITELINK
+            Remove-HMADReplicationSiteLink -Directory $Directory -Identity Paris-Lyon-Link -Confirm:$false
+            (Get-HMADReplicationSiteLinkBridge -Directory $Directory -Name All).SiteLinks | Should -Be @('DEFAULTIPSITELINK')
+            Get-HMADReplicationSiteLink -Directory $Directory -Name Paris-Lyon-Link | Should -BeNullOrEmpty
         }
 
         It 'Refuses a site link of one site, a cost or an interval out of range, a name taken in its transport' {
-            { New-PSGPOReplicationSiteLink -Directory $Directory -Name X -Site Lyon -ErrorAction Stop } | Should -Throw '*A site link joins two sites at least*'
-            { New-PSGPOReplicationSiteLink -Directory $Directory -Name X -Site Lyon, Paris -ReplicationInterval 20 -ErrorAction Stop } | Should -Throw '*every 15 to 10080 minutes, by 15, not 20*'
-            { New-PSGPOReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK -Site Lyon, Paris -ErrorAction Stop } | Should -Throw '*The site link DEFAULTIPSITELINK exists already in IP*'
-            { New-PSGPOReplicationSiteLink -Directory $Directory -Name X -Site Lyon, Paris -Schedule 16 -ErrorAction Stop } | Should -Throw '*0 to 15, not 16*'
-            $null = New-PSGPOReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK -Site Lyon, Paris -Transport SMTP
-            (Get-PSGPOReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK).Count | Should -Be 2 -Because 'the names are those of a transport'
+            { New-HMADReplicationSiteLink -Directory $Directory -Name X -Site Lyon -ErrorAction Stop } | Should -Throw '*A site link joins two sites at least*'
+            { New-HMADReplicationSiteLink -Directory $Directory -Name X -Site Lyon, Paris -ReplicationInterval 20 -ErrorAction Stop } | Should -Throw '*every 15 to 10080 minutes, by 15, not 20*'
+            { New-HMADReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK -Site Lyon, Paris -ErrorAction Stop } | Should -Throw '*The site link DEFAULTIPSITELINK exists already in IP*'
+            { New-HMADReplicationSiteLink -Directory $Directory -Name X -Site Lyon, Paris -Schedule 16 -ErrorAction Stop } | Should -Throw '*0 to 15, not 16*'
+            $null = New-HMADReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK -Site Lyon, Paris -Transport SMTP
+            (Get-HMADReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK).Count | Should -Be 2 -Because 'the names are those of a transport'
         }
 
         It 'Creates, changes and renames a site link bridge of the site links of its transport' {
-            { New-PSGPOReplicationSiteLink -Directory $Directory -Name paris-lyon -Site Paris, Lyon -ErrorAction Stop } | Should -Throw '*The site link bridge paris-lyon exists already in IP*' -Because 'the site links and the bridges of a transport share its container'
-            $null = New-PSGPOReplicationSiteLink -Directory $Directory -Name Paris-Lyon-Link -Site Paris, Lyon
-            $Bridge = Set-PSGPOReplicationSiteLinkBridge -Directory $Directory -Identity Paris-Lyon -SiteLink DEFAULTIPSITELINK, Datacenter-Lyon, Paris-Lyon-Link -NewName All-Links -Description 'All' -PassThru
+            { New-HMADReplicationSiteLink -Directory $Directory -Name paris-lyon -Site Paris, Lyon -ErrorAction Stop } | Should -Throw '*The site link bridge paris-lyon exists already in IP*' -Because 'the site links and the bridges of a transport share its container'
+            $null = New-HMADReplicationSiteLink -Directory $Directory -Name Paris-Lyon-Link -Site Paris, Lyon
+            $Bridge = Set-HMADReplicationSiteLinkBridge -Directory $Directory -Identity Paris-Lyon -SiteLink DEFAULTIPSITELINK, Datacenter-Lyon, Paris-Lyon-Link -NewName All-Links -Description 'All' -PassThru
             $Bridge.Name | Should -Be 'All-Links'
             @($Bridge.SiteLinks) | Should -Be @('Datacenter-Lyon', 'DEFAULTIPSITELINK', 'Paris-Lyon-Link')
-            { New-PSGPOReplicationSiteLinkBridge -Directory $Directory -Name One -SiteLink DEFAULTIPSITELINK -ErrorAction Stop } | Should -Throw '*two site links of the transport IP at least*'
-            { New-PSGPOReplicationSiteLinkBridge -Directory $Directory -Name Smtp -Transport SMTP -SiteLink DEFAULTIPSITELINK, Paris-Lyon-Link -ErrorAction Stop } | Should -Throw "*There is no site link 'DEFAULTIPSITELINK'*"
-            Remove-PSGPOReplicationSiteLinkBridge -Directory $Directory -Identity All-Links -Confirm:$false
-            Get-PSGPOReplicationSiteLinkBridge -Directory $Directory | Should -BeNullOrEmpty
+            { New-HMADReplicationSiteLinkBridge -Directory $Directory -Name One -SiteLink DEFAULTIPSITELINK -ErrorAction Stop } | Should -Throw '*two site links of the transport IP at least*'
+            { New-HMADReplicationSiteLinkBridge -Directory $Directory -Name Smtp -Transport SMTP -SiteLink DEFAULTIPSITELINK, Paris-Lyon-Link -ErrorAction Stop } | Should -Throw "*There is no site link 'DEFAULTIPSITELINK'*"
+            Remove-HMADReplicationSiteLinkBridge -Directory $Directory -Identity All-Links -Confirm:$false
+            Get-HMADReplicationSiteLinkBridge -Directory $Directory | Should -BeNullOrEmpty
         }
 
         It 'Sets the options of a transport: all its site links bridged, its schedules ignored' {
-            $Transport = Set-PSGPOReplicationTransport -Directory $Directory -Identity IP -BridgeAllSiteLinks $true -IgnoreSchedules $true -PassThru
+            $Transport = Set-HMADReplicationTransport -Directory $Directory -Identity IP -BridgeAllSiteLinks $true -IgnoreSchedules $true -PassThru
             @($Transport.BridgeAllSiteLinks, $Transport.IgnoreSchedules, $Transport.Options) | Should -Be @($true, $true, 1)
-            $Transport = Set-PSGPOReplicationTransport -Directory $Directory -Identity IP -BridgeAllSiteLinks $false -PassThru
+            $Transport = Set-HMADReplicationTransport -Directory $Directory -Identity IP -BridgeAllSiteLinks $false -PassThru
             @($Transport.BridgeAllSiteLinks, $Transport.Options) | Should -Be @($false, 3)
             Should -Invoke Write-PSGPOAuditEntry -Times 2 -Exactly -ParameterFilter { $Action -eq 'SetReplicationTransport' -and $ObjectClass -eq 'interSiteTransport' }
         }
 
         It 'Makes a domain controller a global catalog or not, a preferred bridgehead server; moves it to another site with its connections' {
-            $Server = Set-PSGPOReplicationServer -Directory $Directory -Identity DC02 -GlobalCatalog $false -BridgeheadTransport IP -Description 'Second' -Confirm:$false -PassThru
+            $Server = Set-HMADReplicationServer -Directory $Directory -Identity DC02 -GlobalCatalog $false -BridgeheadTransport IP -Description 'Second' -Confirm:$false -PassThru
             @($Server.IsGlobalCatalog, $Server.NtdsSettingsOptions, $Server.Description) | Should -Be @($false, 0, 'Second')
             @($Server.BridgeheadTransports) | Should -Be @('IP')
-            $Server = Set-PSGPOReplicationServer -Directory $Directory -Identity DC01 -BridgeheadTransport @() -Confirm:$false -PassThru
+            $Server = Set-HMADReplicationServer -Directory $Directory -Identity DC01 -BridgeheadTransport @() -Confirm:$false -PassThru
             @($Server.BridgeheadTransports).Count | Should -Be 0
-            $Server = Move-PSGPOReplicationServer -Directory $Directory -Identity DC02 -Site Lyon -Confirm:$false -PassThru
+            $Server = Move-HMADReplicationServer -Directory $Directory -Identity DC02 -Site Lyon -Confirm:$false -PassThru
             $Server.DistinguishedName | Should -Be 'CN=DC02,CN=Servers,CN=Lyon,CN=Sites,CN=Configuration,DC=hardenbox,DC=labo'
             $Server.NtdsSettingsDistinguishedName | Should -Be "CN=NTDS Settings,$($Server.DistinguishedName)"
-            (Get-PSGPOReplicationConnection -Directory $Directory -ReplicatingServer DC02).Site | Should -Be 'Lyon'
-            (Get-PSGPOReplicationConnection -Directory $Directory -ReplicatingServer DC01).FromSite | Should -Be 'Lyon' -Because 'the fromServer of the other connections follows it'
+            (Get-HMADReplicationConnection -Directory $Directory -ReplicatingServer DC02).Site | Should -Be 'Lyon'
+            (Get-HMADReplicationConnection -Directory $Directory -ReplicatingServer DC01).FromSite | Should -Be 'Lyon' -Because 'the fromServer of the other connections follows it'
             Should -Invoke Write-PSGPOAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'MoveReplicationServer' -and $Details.From -eq 'Default-First-Site-Name' -and $Details.To -eq 'Lyon' }
         }
 
         It 'Creates a connection by hand; one of the KCC changed becomes one by hand; deletes them' {
-            { New-PSGPOReplicationConnection -Directory $Directory -ReplicatingServer DC01 -FromServer DC02 -ErrorAction Stop } | Should -Throw '*DC01 replicates from DC02 already*'
-            { New-PSGPOReplicationConnection -Directory $Directory -ReplicatingServer DC01 -FromServer DC01 -ErrorAction Stop } | Should -Throw '*does not replicate from itself*'
-            $Generated = Get-PSGPOReplicationConnection -Directory $Directory -ReplicatingServer DC01
+            { New-HMADReplicationConnection -Directory $Directory -ReplicatingServer DC01 -FromServer DC02 -ErrorAction Stop } | Should -Throw '*DC01 replicates from DC02 already*'
+            { New-HMADReplicationConnection -Directory $Directory -ReplicatingServer DC01 -FromServer DC01 -ErrorAction Stop } | Should -Throw '*does not replicate from itself*'
+            $Generated = Get-HMADReplicationConnection -Directory $Directory -ReplicatingServer DC01
             $Generated.IsGenerated | Should -BeTrue
-            $Changed = $Generated | Set-PSGPOReplicationConnection -Directory $Directory -Enabled $false -Schedule 15 -PassThru
+            $Changed = $Generated | Set-HMADReplicationConnection -Directory $Directory -Enabled $false -Schedule 15 -PassThru
             @($Changed.Enabled, $Changed.IsGenerated, "$($Changed.Schedule)") | Should -Be @($false, $false, 'Always')
-            Remove-PSGPOReplicationConnection -Directory $Directory -Identity $Generated.Name -Confirm:$false
-            $Made = New-PSGPOReplicationConnection -Directory $Directory -ReplicatingServer DC01 -FromServer DC02 -Enabled $false
+            Remove-HMADReplicationConnection -Directory $Directory -Identity $Generated.Name -Confirm:$false
+            $Made = New-HMADReplicationConnection -Directory $Directory -ReplicatingServer DC01 -FromServer DC02 -Enabled $false
             @($Made.Name, $Made.Enabled, $Made.IsGenerated, "$($Made.Schedule)", $Made.Transport) | Should -Be @('DC02', $false, $false, 'Once per hour', '')
-            $Made = Set-PSGPOReplicationConnection -Directory $Directory -Identity DC02 -ReplicatingServer DC01 -NewName 'From DC02' -PassThru
+            $Made = Set-HMADReplicationConnection -Directory $Directory -Identity DC02 -ReplicatingServer DC01 -NewName 'From DC02' -PassThru
             $Made.DistinguishedName | Should -Be 'CN=From DC02,CN=NTDS Settings,CN=DC01,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=hardenbox,DC=labo'
             Should -Invoke Write-PSGPOAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'NewReplicationConnection' -and $ObjectClass -eq 'nTDSConnection' -and $Details.FromServer -eq 'DC02' }
         }
 
         It 'Writes nothing with -WhatIf, nor for a change of nothing' {
-            New-PSGPOReplicationSite -Directory $Directory -Name Marseille -WhatIf
-            Set-PSGPOReplicationSite -Directory $Directory -Identity Lyon -Description 'Lyon - office'
-            Remove-PSGPOReplicationSubnet -Directory $Directory -Identity 10.0.9.0/24 -WhatIf
-            @((Get-PSGPOReplicationSite -Directory $Directory).Name) | Should -Not -Contain 'Marseille'
-            Get-PSGPOReplicationSubnet -Directory $Directory -Name 10.0.9.0/24 | Should -Not -BeNullOrEmpty
+            New-HMADReplicationSite -Directory $Directory -Name Marseille -WhatIf
+            Set-HMADReplicationSite -Directory $Directory -Identity Lyon -Description 'Lyon - office'
+            Remove-HMADReplicationSubnet -Directory $Directory -Identity 10.0.9.0/24 -WhatIf
+            @((Get-HMADReplicationSite -Directory $Directory).Name) | Should -Not -Contain 'Marseille'
+            Get-HMADReplicationSubnet -Directory $Directory -Name 10.0.9.0/24 | Should -Not -BeNullOrEmpty
             Should -Invoke Write-PSGPOAuditEntry -Times 0 -Exactly
         }
 
@@ -459,11 +459,11 @@ InModuleScope -ModuleName HMAD {
                 New-PSGPOEntryChange -Kind Add -DistinguishedName "CN=Nice,CN=Nowhere,$Sites" -Attributes @{ objectClass = 'site' }
             )
             { $Directory.ChangeReplicationTopology('NewReplicationSite', "CN=Nice,$Sites", 'site', 'Nice', $Changes, @{}) } | Should -Throw '*is not in the directory*'
-            (Get-PSGPOReplicationSite -Directory $Directory -Name Lyon).Description | Should -Be 'Lyon - office'
+            (Get-HMADReplicationSite -Directory $Directory -Name Lyon).Description | Should -Be 'Lyon - office'
             @($Directory.SearchEntries($Sites, 'Subtree', '(objectClass=*)', @('name'), @())).Count | Should -Be $Before
             Should -Invoke Write-PSGPOAuditEntry -Times 0 -Exactly
             $Directory.IsReadOnly = $true
-            { Set-PSGPOReplicationSite -Directory $Directory -Identity Lyon -Description 'x' -ErrorAction Stop } | Should -Throw '*is read-only*'
+            { Set-HMADReplicationSite -Directory $Directory -Identity Lyon -Description 'x' -ErrorAction Stop } | Should -Throw '*is read-only*'
         }
 
         It 'Gives the properties and the security of an entry of the configuration partition in memory' {
@@ -483,14 +483,14 @@ InModuleScope -ModuleName HMAD {
             $SamplePath = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'UsersAndComputers.sample.json'
         }
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $script:Audit = [System.Collections.Generic.List[object]]::new()
             Mock Write-PSGPOAuditEntry { $script:Audit.Add(@{ Action = $Action; Name = $ObjectName; Details = $Details }) }
             Mock Write-PSGPOLogEntry { }
         }
 
         It 'Replicates every domain controller from its partners, the schema and the configuration first; a line of the audit log by destination' {
-            $Result = @(Sync-PSGPOReplication -Directory $Directory)
+            $Result = @(Sync-HMADReplication -Directory $Directory)
             @($Result | ForEach-Object { "$($_.Source)>$($_.Destination)" } | Select-Object -Unique) | Should -Be @('DC02>DC01', 'DC01>DC02')
             @($Result | Where-Object Destination -EQ 'DC02' | ForEach-Object Partition)[0, 1, 2] | Should -Be @('CN=Schema,CN=Configuration,DC=hardenbox,DC=labo', 'CN=Configuration,DC=hardenbox,DC=labo', 'DC=hardenbox,DC=labo')
             @($Result.Status | Select-Object -Unique) | Should -Be @('Success')
@@ -498,23 +498,23 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Replicates what is asked for: a destination by its DNS name or piped, a source, a naming context' {
-            $One = @(Sync-PSGPOReplication -Directory $Directory -DomainController 'dc02.hardenbox.labo' -Source DC01 -Partition 'DC=hardenbox,DC=labo')
+            $One = @(Sync-HMADReplication -Directory $Directory -DomainController 'dc02.hardenbox.labo' -Source DC01 -Partition 'DC=hardenbox,DC=labo')
             @($One | ForEach-Object { "$_" }) | Should -Be @('DC01 -> DC02 (DC=hardenbox,DC=labo): Success')
-            $Piped = @(Get-PSGPOReplicationServer -Directory $Directory -Name DC01 | Sync-PSGPOReplication -Directory $Directory -Partition 'CN=Configuration,DC=hardenbox,DC=labo')
+            $Piped = @(Get-HMADReplicationServer -Directory $Directory -Name DC01 | Sync-HMADReplication -Directory $Directory -Partition 'CN=Configuration,DC=hardenbox,DC=labo')
             @($Piped | ForEach-Object { "$($_.Source)>$($_.Destination)" }) | Should -Be @('DC02>DC01')
             $script:Audit.Clear()
-            Sync-PSGPOReplication -Directory $Directory -WhatIf
+            Sync-HMADReplication -Directory $Directory -WhatIf
             $script:Audit.Count | Should -Be 0
-            { Sync-PSGPOReplication -Directory $Directory -Partition 'DC=nowhere' } | Should -Throw '*DC=nowhere is not a naming context*'
-            { Sync-PSGPOReplication -Directory $Directory -DomainController 'DC09' } | Should -Throw '*DC09*'
+            { Sync-HMADReplication -Directory $Directory -Partition 'DC=nowhere' } | Should -Throw '*DC=nowhere is not a naming context*'
+            { Sync-HMADReplication -Directory $Directory -DomainController 'DC09' } | Should -Throw '*DC09*'
         }
 
         It 'Asks nothing of the whole forest when what it is given is empty' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            Get-PSGPOReplicationServer -Directory $Directory | Where-Object Site -EQ 'No such site' | Sync-PSGPOReplication -Directory $Directory | Should -BeNullOrEmpty
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            Get-HMADReplicationServer -Directory $Directory | Where-Object Site -EQ 'No such site' | Sync-HMADReplication -Directory $Directory | Should -BeNullOrEmpty
             foreach ($Name in 'DomainController', 'Source', 'Partition') {
                 $Empty = @{ $Name = $null }
-                { Sync-PSGPOReplication -Directory $Directory @Empty } | Should -Throw "The parameter -$Name is empty*"
+                { Sync-HMADReplication -Directory $Directory @Empty } | Should -Throw "The parameter -$Name is empty*"
             }
             $script:Audit.Count | Should -Be 0
         }
@@ -679,7 +679,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Writes a schedule as its 188 bytes, and clears it with a Replace without value' {
-            $null = New-PSGPOReplicationSiteLink -Directory $Ldap -Name oaduc-test-link -Site Default-First-Site-Name, Default-First-Site-Name -ErrorAction SilentlyContinue
+            $null = New-HMADReplicationSiteLink -Directory $Ldap -Name oaduc-test-link -Site Default-First-Site-Name, Default-First-Site-Name -ErrorAction SilentlyContinue
             $script:Requests.Count | Should -Be 0 -Because 'a site link of one site is refused before anything is sent'
             $Plan = Get-PSGPOSetReplicationSiteLinkPlan -Topology $Ldap.ReadReplicationTopology() -SiteLink $Ldap.GetReplicationTopology().SiteLinks[0] -Setting @{ Schedule = 1 }
             Invoke-PSGPOReplicationPlan -Directory $Ldap -Plan $Plan
@@ -693,7 +693,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Undoes what was done, last first, when a request is refused; says why, and writes no audit entry' {
             $script:FailOn = "CN=DEFAULTIPSITELINK,CN=IP,CN=Inter-Site Transports,$LabSites"
-            { New-PSGPOReplicationSite -Directory $Ldap -Name oaduc-test-site -SiteLink DEFAULTIPSITELINK -ErrorAction Stop } | Should -Throw '*Refused by the domain controller*'
+            { New-HMADReplicationSite -Directory $Ldap -Name oaduc-test-site -SiteLink DEFAULTIPSITELINK -ErrorAction Stop } | Should -Throw '*Refused by the domain controller*'
             $script:Requests.Count | Should -Be 5
             $Undo = $script:Requests[4]
             $Undo | Should -BeOfType ([System.DirectoryServices.Protocols.DeleteRequest])

@@ -48,7 +48,7 @@ function Remove-ADOrganizationalUnit {
         https://jm2k69.github.io/HMAD/en/reference/commands/remove-adorganizationalunit/
 
     .LINK
-        Remove-PSGPOObject
+        Remove-HMADObject
 
     .LINK
         Set-ADOrganizationalUnit
@@ -75,6 +75,6 @@ function Remove-ADOrganizationalUnit {
     process {
         Use-PSGPOActiveDirectoryCallerPreference -Cmdlet $PSCmdlet
         $target = Resolve-PSGPOActiveDirectoryTarget -Cmdlet $PSCmdlet -BoundParameters $PSBoundParameters -Identity $Identity -Type OrganizationalUnit
-        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Remove')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Remove-PSGPOObject -Parameter @{ Recursive = [bool]$Recursive } }
+        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Remove')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Remove-HMADObject -Parameter @{ Recursive = [bool]$Recursive } }
     }
 }

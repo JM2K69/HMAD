@@ -3,7 +3,7 @@
     read when the container is opened (one level, paged), never the whole domain at once, so that
     a domain of many objects opens as fast as a small one. The containers the tree shows
     (organizational units, containers, the builtin domain) are not objects of the list: the tree
-    has them (Get-PSGPODirectory).
+    has them (Get-HMADDirectory).
 #>
 
 # What is read of each object: enough for the list and its icons; the properties of an object are

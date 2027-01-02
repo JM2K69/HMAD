@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# Platform detection and reading of the directory over LDAP (Get-PSGPODirectory). The model is
+# Platform detection and reading of the directory over LDAP (Get-HMADDirectory). The model is
 # built from LDAP search entries without a server; the tests against a real domain controller
 # run only when PSGPOTOOLS_TEST_LDAP_SERVER names one (with a Kerberos ticket on Linux):
 #   PSGPOTOOLS_TEST_LDAP_SERVER=dc.hardenbox.labo pwsh -File CI/Invoke-Tests.ps1
@@ -126,7 +126,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Reads the domain from its PDC emulator, found by the domain controller the name of the domain reaches' {
-            $Read = Get-PSGPODirectory -SkipGpo -WarningVariable Warnings 3>$null
+            $Read = Get-HMADDirectory -SkipGpo -WarningVariable Warnings 3>$null
             $Read.Server | Should -Be 'dc1.hardenbox.labo'
             $Read.PdcEmulator | Should -Be 'dc1.hardenbox.labo'
             $Read.IsPdcEmulator() | Should -BeTrue
@@ -138,7 +138,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Reads from the domain controller -Server gives, even when it is not the PDC emulator' {
-            $Read = Get-PSGPODirectory -SkipGpo -Server 'dc2.hardenbox.labo' 3>$null
+            $Read = Get-HMADDirectory -SkipGpo -Server 'dc2.hardenbox.labo' 3>$null
             $Read.Server | Should -Be 'dc2.hardenbox.labo'
             $Read.PdcEmulator | Should -Be 'dc1.hardenbox.labo'
             $Read.IsPdcEmulator() | Should -BeFalse
@@ -146,14 +146,14 @@ InModuleScope -ModuleName HMAD {
 
         It 'Reads from the domain controller found when the PDC emulator cannot be reached' {
             $script:Down = 'dc1.hardenbox.labo'
-            $Read = Get-PSGPODirectory -SkipGpo -WarningVariable Warnings 3>$null
+            $Read = Get-HMADDirectory -SkipGpo -WarningVariable Warnings 3>$null
             $Read.Server | Should -Be 'dc2.hardenbox.labo'
             @($Warnings | Where-Object { "$_" -like 'The PDC emulator*' }) | Should -BeLike 'The PDC emulator of the domain, dc1.hardenbox.labo, cannot be read (*unavailable*): the domain is read from dc2.hardenbox.labo.'
         }
 
         It 'Reads a domain whose PDC emulator is not known from the domain controller found' {
             $Set.Domain.Attributes.Remove('fsmoroleowner')
-            $Read = Get-PSGPODirectory -SkipGpo 3>$null
+            $Read = Get-HMADDirectory -SkipGpo 3>$null
             $Read.Server | Should -Be 'dc2.hardenbox.labo'
             $Read.PdcEmulator | Should -BeNullOrEmpty
             $Read.IsPdcEmulator() | Should -BeTrue -Because 'nothing says another one is'
@@ -207,7 +207,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Objects of the domain against a domain controller' -Skip:(-not $LdapServer) {
         BeforeAll {
-            $Directory = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
+            $Directory = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
         }
 
         It 'Reads the domain of the domain controller' {
@@ -241,7 +241,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Reads the objects of a container: the users and groups of CN=Users, the domain controllers, one level' {
             $DomainDn = $Directory.Domain.DistinguishedName
-            $Users = @(Get-PSGPOObject -Directory $Directory -Container "CN=Users,$DomainDn")
+            $Users = @(Get-HMADObject -Directory $Directory -Container "CN=Users,$DomainDn")
             $Administrator = @($Users | Where-Object { $_ -is [GPOToolsUser] -and $_.ObjectSid -like '*-500' })[0]
             $Administrator | Should -Not -BeNullOrEmpty -Because 'the account of the administrator of the domain (RID 500)'
             $Administrator.ObjectClass | Should -Be 'user'
@@ -254,29 +254,29 @@ InModuleScope -ModuleName HMAD {
             $Admins.IsSecurity | Should -BeTrue
             @($Users | Where-Object { $_ -is [GPOToolsGroup] -and $_.Scope -eq 'Universal' -and $_.ObjectSid -like '*-519' }).Count | Should -Be 1 -Because 'Enterprise Admins is universal'
             @($Users.Name) | Should -Be @($Users.Name | Sort-Object) -Because 'by name'
-            $Controllers = @(Get-PSGPOObject -Directory $Directory -Container "OU=Domain Controllers,$DomainDn" -Type Computer)
+            $Controllers = @(Get-HMADObject -Directory $Directory -Container "OU=Domain Controllers,$DomainDn" -Type Computer)
             $Controllers.Count | Should -BeGreaterThan 0
             @($Controllers | Where-Object IsDomainController).Count | Should -Be $Controllers.Count
             @($Controllers | Where-Object { $_.DnsHostName -eq $Directory.Server }).Count | Should -Be 1 -Because 'the domain controller read from is one of them'
-            @(Get-PSGPOObject -Directory $Directory -Container $DomainDn) | Where-Object { $_.ObjectClass -in 'organizationalUnit', 'container', 'builtinDomain' } | Should -BeNullOrEmpty -Because 'the containers are those of the tree'
+            @(Get-HMADObject -Directory $Directory -Container $DomainDn) | Where-Object { $_.ObjectClass -in 'organizationalUnit', 'container', 'builtinDomain' } | Should -BeNullOrEmpty -Because 'the containers are those of the tree'
         }
 
         It 'Finds the objects of the domain by ambiguous name resolution: the types asked, the first ones only' {
-            $Groups = @(Find-PSGPOObject -Directory $Directory -Name 'Domain' -Type Group)
+            $Groups = @(Find-HMADObject -Directory $Directory -Name 'Domain' -Type Group)
             @($Groups | Where-Object { $_.ObjectSid -like '*-512' }).Count | Should -Be 1 -Because 'Domain Admins'
             @($Groups | Where-Object { $_ -isnot [GPOToolsGroup] }) | Should -BeNullOrEmpty
-            $Administrator = @(Find-PSGPOObject -Directory $Directory -Name 'Administrator' -Type User | Where-Object { $_.ObjectSid -like '*-500' })
+            $Administrator = @(Find-HMADObject -Directory $Directory -Name 'Administrator' -Type User | Where-Object { $_.ObjectSid -like '*-500' })
             $Administrator.Count | Should -Be 1
             $Administrator[0].DistinguishedName | Should -BeLike "*,CN=Users,$($Directory.Domain.DistinguishedName)"
-            @(Find-PSGPOObject -Directory $Directory -Name 'Domain' -First 1 -WarningAction SilentlyContinue).Count | Should -Be 1
-            @(Find-PSGPOObject -Directory $Directory -SearchBase "OU=Domain Controllers,$($Directory.Domain.DistinguishedName)" -Type Computer | Where-Object IsDomainController).Count | Should -BeGreaterThan 0
+            @(Find-HMADObject -Directory $Directory -Name 'Domain' -First 1 -WarningAction SilentlyContinue).Count | Should -Be 1
+            @(Find-HMADObject -Directory $Directory -SearchBase "OU=Domain Controllers,$($Directory.Domain.DistinguishedName)" -Type Computer | Where-Object IsDomainController).Count | Should -BeGreaterThan 0
         }
 
         It 'Reads the properties of an account and of a group: every attribute, the primary group, the members' {
             $DomainDn = $Directory.Domain.DistinguishedName
             $Field = { param($Sheet, [string]$Page, [string]$Label) @($Sheet.GetPage($Page).Fields | Where-Object Label -EQ $Label)[0].Value }
-            $Administrator = @(Get-PSGPOObject -Directory $Directory -Container "CN=Users,$DomainDn" -Type User | Where-Object { $_.ObjectSid -like '*-500' })[0]
-            $Sheet = $Administrator | Get-PSGPOObjectProperty -Directory $Directory -Advanced
+            $Administrator = @(Get-HMADObject -Directory $Directory -Container "CN=Users,$DomainDn" -Type User | Where-Object { $_.ObjectSid -like '*-500' })[0]
+            $Sheet = $Administrator | Get-HMADObjectProperty -Directory $Directory -Advanced
             $Sheet.ObjectClass | Should -Be 'user'
             $Sheet.Attributes['objectSid'] | Should -Be @($Administrator.ObjectSid) -Because 'read as bytes, shown as its text'
             $Sheet.Attributes['objectGUID'] | Should -Be @($Administrator.ObjectGuid)
@@ -287,10 +287,10 @@ InModuleScope -ModuleName HMAD {
             & $Field $Sheet 'Account' 'Password last set' | Should -Match '^\d{4}-' -Because 'a FILETIME'
             $MemberOf = $Sheet.GetPage('Member Of')
             @($MemberOf.Items | Where-Object IsPrimary).Count | Should -Be 1 -Because 'Domain Users, found by its SID'
-            $Admins = @(Get-PSGPOObject -Directory $Directory -Container "CN=Users,$DomainDn" -Type Group | Where-Object { $_.ObjectSid -like '*-512' })[0]
+            $Admins = @(Get-HMADObject -Directory $Directory -Container "CN=Users,$DomainDn" -Type Group | Where-Object { $_.ObjectSid -like '*-512' })[0]
             @($MemberOf.Items.DistinguishedName) | Should -Contain $Admins.DistinguishedName
             $Sheet.Pages[-1].Name | Should -Be 'Attributes'
-            $Group = Get-PSGPOObjectProperty -Directory $Directory -DistinguishedName $Admins.DistinguishedName
+            $Group = Get-HMADObjectProperty -Directory $Directory -DistinguishedName $Admins.DistinguishedName
             @($Group.GetPage('Members').Items.DistinguishedName) | Should -Contain $Administrator.DistinguishedName
             & $Field $Group 'General' 'Group scope' | Should -Be (Get-PSGPOText 'Global')
             & $Field $Group 'General' 'Group type' | Should -Be (Get-PSGPOText 'Security')
@@ -299,7 +299,7 @@ InModuleScope -ModuleName HMAD {
         It 'Reads the permissions of the test OU in words: its owner, its own entries, those the domain passes on to it' {
             # Read only: nothing is written.
             $DomainDn = $Directory.Domain.DistinguishedName
-            $Security = Get-PSGPOObjectSecurity -Directory $Directory -Identity "OU=OADUC Tests,$DomainDn"
+            $Security = Get-HMADObjectSecurity -Directory $Directory -Identity "OU=OADUC Tests,$DomainDn"
             $Security.Owner | Should -Match '\\Domain Admins$'
             $Security.InheritanceEnabled | Should -BeTrue
             $Own = @($Security.Permissions | Where-Object { -not $_.IsInherited })
@@ -315,7 +315,7 @@ InModuleScope -ModuleName HMAD {
         It 'Changes the permissions in the test OU: an entry added and removed, its owner, its inheritance' {
             # A unit of its own in OU=OADUC Tests (never Tier 0), a group of it the entry is for;
             # deleted after.
-            $Read = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
+            $Read = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
             $Tests = "OU=OADUC Tests,$($Read.Domain.DistinguishedName)"
             $Connection = New-PSGPODirectoryConnection -Directory $Read
             try {
@@ -327,45 +327,45 @@ InModuleScope -ModuleName HMAD {
             }
             $Unit = "OU=oaduc-test-permissions,$Tests"
             try {
-                $null = New-PSGPOOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-permissions' -ProtectedFromAccidentalDeletion $false
-                $null = New-PSGPOGroup -Directory $Read -Path $Unit -Name 'oaduc-test-helpdesk'
-                $Added = Add-PSGPOObjectPermission -Directory $Read -Identity $Unit -Principal 'oaduc-test-helpdesk' -Rights ControlAccess -ObjectType 'Reset Password' `
+                $null = New-HMADOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-permissions' -ProtectedFromAccidentalDeletion $false
+                $null = New-HMADGroup -Directory $Read -Path $Unit -Name 'oaduc-test-helpdesk'
+                $Added = Add-HMADObjectPermission -Directory $Read -Identity $Unit -Principal 'oaduc-test-helpdesk' -Rights ControlAccess -ObjectType 'Reset Password' `
                     -AppliesTo Descendants -InheritedObjectType user -PassThru
                 $Added.Access | Should -Be 'Reset Password'
                 $Added.Principal | Should -Match '\\oaduc-test-helpdesk$'
-                $Own = @(Get-PSGPOObjectPermission -Directory $Read -Identity $Unit -Principal 'oaduc-test-helpdesk' -Explicit)
+                $Own = @(Get-HMADObjectPermission -Directory $Read -Identity $Unit -Principal 'oaduc-test-helpdesk' -Explicit)
                 $Own.Count | Should -Be 1 -Because 'read again from the domain controller'
                 $Own[0].AppliesTo | Should -Be 'Descendant User objects'
-                $Below = @(Get-PSGPOObjectPermission -Directory $Read -Identity "CN=oaduc-test-helpdesk,$Unit" -Principal 'oaduc-test-helpdesk')
+                $Below = @(Get-HMADObjectPermission -Directory $Read -Identity "CN=oaduc-test-helpdesk,$Unit" -Principal 'oaduc-test-helpdesk')
                 $Below[0].InheritedFrom | Should -Be $Unit -Because 'the domain controller passes it on'
 
-                Set-PSGPOObjectOwner -Directory $Read -Identity $Unit -Owner $Read.Account
-                (Get-PSGPOObjectSecurity -Directory $Read -Identity $Unit).Owner | Should -Be $Read.Account
-                Set-PSGPOObjectOwner -Directory $Read -Identity $Unit -Owner 'Domain Admins'
-                (Get-PSGPOObjectSecurity -Directory $Read -Identity $Unit).Owner | Should -Match '\\Domain Admins$'
+                Set-HMADObjectOwner -Directory $Read -Identity $Unit -Owner $Read.Account
+                (Get-HMADObjectSecurity -Directory $Read -Identity $Unit).Owner | Should -Be $Read.Account
+                Set-HMADObjectOwner -Directory $Read -Identity $Unit -Owner 'Domain Admins'
+                (Get-HMADObjectSecurity -Directory $Read -Identity $Unit).Owner | Should -Match '\\Domain Admins$'
 
-                Disable-PSGPOObjectInheritance -Directory $Read -Identity $Unit -KeepInherited
-                $Kept = Get-PSGPOObjectSecurity -Directory $Read -Identity $Unit
+                Disable-HMADObjectInheritance -Directory $Read -Identity $Unit -KeepInherited
+                $Kept = Get-HMADObjectSecurity -Directory $Read -Identity $Unit
                 $Kept.InheritanceEnabled | Should -BeFalse
                 @($Kept.Permissions | Where-Object IsInherited).Count | Should -Be 0
                 @($Kept.Permissions | Where-Object { $_.Principal -match '\\Enterprise Admins$' }).Count | Should -BeGreaterThan 0 -Because 'its inherited entries kept as its own'
-                Enable-PSGPOObjectInheritance -Directory $Read -Identity $Unit
-                $Again = Get-PSGPOObjectSecurity -Directory $Read -Identity $Unit
+                Enable-HMADObjectInheritance -Directory $Read -Identity $Unit
+                $Again = Get-HMADObjectSecurity -Directory $Read -Identity $Unit
                 $Again.InheritanceEnabled | Should -BeTrue
                 @($Again.Permissions | Where-Object IsInherited).Count | Should -BeGreaterThan 0
 
-                Remove-PSGPOObjectPermission -Directory $Read -Identity $Unit -Principal 'oaduc-test-helpdesk'
-                @(Get-PSGPOObjectPermission -Directory $Read -Identity $Unit -Principal 'oaduc-test-helpdesk').Count | Should -Be 0
+                Remove-HMADObjectPermission -Directory $Read -Identity $Unit -Principal 'oaduc-test-helpdesk'
+                @(Get-HMADObjectPermission -Directory $Read -Identity $Unit -Principal 'oaduc-test-helpdesk').Count | Should -Be 0
 
                 # The delegation of control: tasks granted, found, taken back.
-                Grant-PSGPODelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-helpdesk' -Task ResetUserPasswords, ModifyGroupMembership
-                if ($Read.GetLapsSchema()) { Grant-PSGPODelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-helpdesk' -Task ReadLapsPasswords }
-                $Found = @(Get-PSGPODelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-helpdesk')
+                Grant-HMADDelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-helpdesk' -Task ResetUserPasswords, ModifyGroupMembership
+                if ($Read.GetLapsSchema()) { Grant-HMADDelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-helpdesk' -Task ReadLapsPasswords }
+                $Found = @(Get-HMADDelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-helpdesk')
                 @($Found | Where-Object State -EQ 'Granted').Task | Should -Contain 'ResetUserPasswords'
                 @($Found | Where-Object State -EQ 'Granted').Task | Should -Contain 'ModifyGroupMembership'
                 if ($Read.GetLapsSchema()) { @($Found | Where-Object State -EQ 'Granted').Task | Should -Contain 'ReadLapsPasswords' }
-                Revoke-PSGPODelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-helpdesk' -Task ResetUserPasswords, ModifyGroupMembership, ReadLapsPasswords
-                @(Get-PSGPODelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-helpdesk').Count | Should -Be 0
+                Revoke-HMADDelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-helpdesk' -Task ResetUserPasswords, ModifyGroupMembership, ReadLapsPasswords
+                @(Get-HMADDelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-helpdesk').Count | Should -Be 0
             } finally {
                 $Connection = New-PSGPODirectoryConnection -Directory $Read
                 try {
@@ -383,7 +383,7 @@ InModuleScope -ModuleName HMAD {
         It 'Grants a role in the test OU, finds it granted then partial, says who holds what, and takes it back' {
             # The role is defined for this session only (the configuration of the domain in SYSVOL
             # is not written); a unit of its own in OU=OADUC Tests, deleted after.
-            $Read = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
+            $Read = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
             $Tests = "OU=OADUC Tests,$($Read.Domain.DistinguishedName)"
             $Connection = New-PSGPODirectoryConnection -Directory $Read
             try {
@@ -402,28 +402,28 @@ InModuleScope -ModuleName HMAD {
                 $Override.Delegation = @{ Roles = @(@{ Name = 'HMAD Test Helpdesk'; Tasks = @('ResetUserPasswords', 'UnlockUsers')
                             Permissions = @(@{ rights = 'ReadProperty', 'WriteProperty'; objectType = 'mail'; appliesTo = 'Descendants'; inheritedObjectType = 'user' }) }) }
                 $script:PSGPOConfigurationState.Override = $Override
-                $null = New-PSGPOOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-roles' -ProtectedFromAccidentalDeletion $false
-                $null = New-PSGPOGroup -Directory $Read -Path $Unit -Name 'oaduc-test-holder'
-                $Granted = @(Grant-PSGPODelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-holder' -Role 'HMAD Test Helpdesk' -PassThru | Where-Object { $_ -is [GPOToolsRoleAssignment] })
+                $null = New-HMADOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-roles' -ProtectedFromAccidentalDeletion $false
+                $null = New-HMADGroup -Directory $Read -Path $Unit -Name 'oaduc-test-holder'
+                $Granted = @(Grant-HMADDelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-holder' -Role 'HMAD Test Helpdesk' -PassThru | Where-Object { $_ -is [GPOToolsRoleAssignment] })
                 $Granted.State | Should -Be 'Granted'
-                $Found = @(Get-PSGPORoleAssignment -Directory $Read -SearchBase $Unit)
+                $Found = @(Get-HMADRoleAssignment -Directory $Read -SearchBase $Unit)
                 $Found.Role | Should -Be 'HMAD Test Helpdesk' -Because 'read again from the domain controller'
                 $Found.State | Should -Be 'Granted'
                 $Found.Principal | Should -Match '\\oaduc-test-holder$'
-                @(Get-PSGPOObjectPermission -Directory $Read -Identity $Unit -Principal 'oaduc-test-holder' -Explicit).Access | Should -Contain 'Read and write mail'
+                @(Get-HMADObjectPermission -Directory $Read -Identity $Unit -Principal 'oaduc-test-holder' -Explicit).Access | Should -Contain 'Read and write mail'
 
                 # An entry of the role taken back by hand: partial, the drift; its tasks then said too.
-                Revoke-PSGPODelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-holder' -Task UnlockUsers
-                $Drift = @(Get-PSGPORoleAssignment -Directory $Read -SearchBase $Unit)
+                Revoke-HMADDelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-holder' -Task UnlockUsers
+                $Drift = @(Get-HMADRoleAssignment -Directory $Read -SearchBase $Unit)
                 $Drift.State | Should -Be 'Partial'
                 $Drift.Missing | Should -Be 1
                 $Report = @(Read-PSGPODelegationReport -Directory $Read -SearchBase $Unit)
                 @($Report | ForEach-Object { "$($_.Kind) $($_.Name) $($_.State)" }) | Should -Be @('Role HMAD Test Helpdesk Partial', 'Task ResetUserPasswords Granted')
-                Grant-PSGPODelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-holder' -Role 'HMAD Test Helpdesk'
-                (Get-PSGPORoleAssignment -Directory $Read -SearchBase $Unit).State | Should -Be 'Granted' -Because 'the missing entry granted again'
-                Revoke-PSGPODelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-holder' -Role 'HMAD Test Helpdesk'
-                @(Get-PSGPORoleAssignment -Directory $Read -SearchBase $Unit).Count | Should -Be 0
-                @(Get-PSGPOObjectPermission -Directory $Read -Identity $Unit -Principal 'oaduc-test-holder' -Explicit).Count | Should -Be 0
+                Grant-HMADDelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-holder' -Role 'HMAD Test Helpdesk'
+                (Get-HMADRoleAssignment -Directory $Read -SearchBase $Unit).State | Should -Be 'Granted' -Because 'the missing entry granted again'
+                Revoke-HMADDelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-holder' -Role 'HMAD Test Helpdesk'
+                @(Get-HMADRoleAssignment -Directory $Read -SearchBase $Unit).Count | Should -Be 0
+                @(Get-HMADObjectPermission -Directory $Read -Identity $Unit -Principal 'oaduc-test-holder' -Explicit).Count | Should -Be 0
             } finally {
                 $script:PSGPOConfigurationState.Override = $Before
                 $Connection = New-PSGPODirectoryConnection -Directory $Read
@@ -444,7 +444,7 @@ InModuleScope -ModuleName HMAD {
             # written by the domain controller and read again; the roles defined for this session only
             # (the configuration of the domain in SYSVOL is not written); a unit of its own in
             # OU=OADUC Tests, deleted after.
-            $Read = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
+            $Read = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
             $Tests = "OU=OADUC Tests,$($Read.Domain.DistinguishedName)"
             $Connection = New-PSGPODirectoryConnection -Directory $Read
             try {
@@ -466,15 +466,15 @@ InModuleScope -ModuleName HMAD {
                 foreach ($Key in $Before.Keys) { $Override[$Key] = $Before[$Key] }
                 $Override.Delegation = @{ Roles = [object[]]@(foreach ($Role in $Roles) { ConvertTo-PSGPODelegationRoleData -Role $Role }) }
                 $script:PSGPOConfigurationState.Override = $Override
-                $null = New-PSGPOOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-tiering' -ProtectedFromAccidentalDeletion $false
-                $null = New-PSGPOGroup -Directory $Read -Path $Unit -Name 'oaduc-test-tier-grp'
-                Grant-PSGPODelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-tier-grp' -Role $Names
-                $Found = @(Get-PSGPORoleAssignment -Directory $Read -SearchBase $Unit)
+                $null = New-HMADOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-tiering' -ProtectedFromAccidentalDeletion $false
+                $null = New-HMADGroup -Directory $Read -Path $Unit -Name 'oaduc-test-tier-grp'
+                Grant-HMADDelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-tier-grp' -Role $Names
+                $Found = @(Get-HMADRoleAssignment -Directory $Read -SearchBase $Unit)
                 @($Found | ForEach-Object { "$($_.Role) $($_.State)" }) | Should -Be @($Names | ForEach-Object { "$_ Granted" }) -Because 'read again from the domain controller'
-                @(Get-PSGPOObjectPermission -Directory $Read -Identity $Unit -Principal 'oaduc-test-tier-grp' -Explicit).Access | Should -Contain 'Reset Password'
-                Revoke-PSGPODelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-tier-grp' -Role $Names
-                @(Get-PSGPORoleAssignment -Directory $Read -SearchBase $Unit).Count | Should -Be 0
-                @(Get-PSGPOObjectPermission -Directory $Read -Identity $Unit -Principal 'oaduc-test-tier-grp' -Explicit).Count | Should -Be 0
+                @(Get-HMADObjectPermission -Directory $Read -Identity $Unit -Principal 'oaduc-test-tier-grp' -Explicit).Access | Should -Contain 'Reset Password'
+                Revoke-HMADDelegation -Directory $Read -Identity $Unit -Principal 'oaduc-test-tier-grp' -Role $Names
+                @(Get-HMADRoleAssignment -Directory $Read -SearchBase $Unit).Count | Should -Be 0
+                @(Get-HMADObjectPermission -Directory $Read -Identity $Unit -Principal 'oaduc-test-tier-grp' -Explicit).Count | Should -Be 0
             } finally {
                 $script:PSGPOConfigurationState.Override = $Before
                 $Connection = New-PSGPODirectoryConnection -Directory $Read
@@ -493,7 +493,7 @@ InModuleScope -ModuleName HMAD {
         It 'Reads what a delegated account manages in the test OU: the unit of its users, the users there, not the rest' {
             # Seen as a group of the test OU would see it (its SID): the DACLs read in one search
             # per container. A unit of its own in OU=OADUC Tests, deleted after.
-            $Read = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
+            $Read = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
             $Tests = "OU=OADUC Tests,$($Read.Domain.DistinguishedName)"
             $Connection = New-PSGPODirectoryConnection -Directory $Read
             try {
@@ -505,12 +505,12 @@ InModuleScope -ModuleName HMAD {
             }
             $Unit = "OU=oaduc-test-managed,$Tests"
             try {
-                $null = New-PSGPOOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-managed' -ProtectedFromAccidentalDeletion $false
-                $null = New-PSGPOOrganizationalUnit -Directory $Read -Path $Unit -Name 'users' -ProtectedFromAccidentalDeletion $false
-                $Group = New-PSGPOGroup -Directory $Read -Path $Unit -Name 'oaduc-test-delegated'
-                $null = New-PSGPOUser -Directory $Read -Path "OU=users,$Unit" -Name 'HMAD Managed User' -SamAccountName 'oaduc-test-mgd'
-                Grant-PSGPODelegation -Directory $Read -Identity "OU=users,$Unit" -Principal 'oaduc-test-delegated' -Task ResetUserPasswords
-                $Seen = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
+                $null = New-HMADOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-managed' -ProtectedFromAccidentalDeletion $false
+                $null = New-HMADOrganizationalUnit -Directory $Read -Path $Unit -Name 'users' -ProtectedFromAccidentalDeletion $false
+                $Group = New-HMADGroup -Directory $Read -Path $Unit -Name 'oaduc-test-delegated'
+                $null = New-HMADUser -Directory $Read -Path "OU=users,$Unit" -Name 'HMAD Managed User' -SamAccountName 'oaduc-test-mgd'
+                Grant-HMADDelegation -Directory $Read -Identity "OU=users,$Unit" -Principal 'oaduc-test-delegated' -Task ResetUserPasswords
+                $Seen = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
                 # A user of the domain, member of the group delegated.
                 $Seen.ManagerSids = [string[]]@("$($Group.ObjectSid -replace '-\d+$', '')-999999", $Group.ObjectSid)
                 $Units = @($Seen.FindObject($Unit), $Seen.FindObject("OU=users,$Unit"))
@@ -535,14 +535,14 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Reads the DNS zones of the domain and the records of its zone, as its DNS server answers them' {
-            $Read = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
-            $Zones = @(Get-PSGPODnsZone -Directory $Read)
+            $Read = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
+            $Zones = @(Get-HMADDnsZone -Directory $Read)
             $Zone = @($Zones | Where-Object { $_.Name -eq $Read.DomainName })[0]
             $Zone | Should -Not -BeNullOrEmpty -Because 'the zone of the domain is integrated in Active Directory'
             $Zone.Partition | Should -Be 'Domain'
             $Zone.Kind | Should -Be 'Forward'
             @($Zones | Where-Object { $_.Name -eq "_msdcs.$($Read.DomainName)" }).Partition | Should -Be 'Forest'
-            $Records = @(Get-PSGPODnsRecord -Directory $Read -Zone $Zone)
+            $Records = @(Get-HMADDnsRecord -Directory $Read -Zone $Zone)
             $Soa = @($Records | Where-Object Type -EQ 'SOA')[0]
             $Soa.Name | Should -Be '@'
             $Soa.PrimaryServer | Should -Not -BeNullOrEmpty
@@ -563,39 +563,39 @@ InModuleScope -ModuleName HMAD {
             # end; nothing in the real zones (10.99.0.0/24 is a network of no lab). The DNS server of
             # Samba AD answers a change at once; that of Windows once it reads the directory again
             # (3 minutes by default): there only the directory is checked.
-            $Read = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
+            $Read = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
             $Name = "oaduc-tests.$($Read.DomainName)"
             $Reverse = '0.99.10.in-addr.arpa'
             $Server = $env:PSGPOTOOLS_TEST_LDAP_SERVER
             $Ask = if ((Get-Command dig -ErrorAction SilentlyContinue) -and -not (Test-PSGPOWindowsDnsServer -Directory $Read)) { { param($Type, $Query) @(dig +short $Type $Query "@$Server" | Where-Object { $_ } | Sort-Object) } }
-            foreach ($Left in $Name, $Reverse) { if (Get-PSGPODnsZone -Directory $Read -Name $Left) { Remove-PSGPODnsZone -Directory $Read -Zone $Left -Confirm:$false 3>$null } }
+            foreach ($Left in $Name, $Reverse) { if (Get-HMADDnsZone -Directory $Read -Name $Left) { Remove-HMADDnsZone -Directory $Read -Zone $Left -Confirm:$false 3>$null } }
             try {
-                $Zone = New-PSGPODnsZone -Directory $Read -Name $Name -DynamicUpdate None -PassThru 3>$null
+                $Zone = New-HMADDnsZone -Directory $Read -Name $Name -DynamicUpdate None -PassThru 3>$null
                 $Zone.DistinguishedName | Should -Be "DC=$Name,CN=MicrosoftDNS,DC=DomainDnsZones,$($Read.Domain.DistinguishedName)"
-                $null = New-PSGPODnsZone -Directory $Read -NetworkId '10.99.0.0/24' -DynamicUpdate None 3>$null
-                $Found = @(Get-PSGPODnsZone -Directory (Get-PSGPODirectory -SkipGpo -Server $Server) -Name $Name)[0]
+                $null = New-HMADDnsZone -Directory $Read -NetworkId '10.99.0.0/24' -DynamicUpdate None 3>$null
+                $Found = @(Get-HMADDnsZone -Directory (Get-HMADDirectory -SkipGpo -Server $Server) -Name $Name)[0]
                 @($Found.Partition, $Found.Kind, $Found.ZoneType, $Found.DynamicUpdate, $Found.AgingEnabled) | Should -Be @('Domain', 'Forward', 'Primary', 'None', $false) -Because 'read again from the domain controller'
 
-                $null = Add-PSGPODnsRecord -Directory $Read -Zone $Name -Name 'www' -Type A -Data '10.99.0.80' -TimeToLive 300 -CreatePtr 3>$null
-                $null = Add-PSGPODnsRecord -Directory $Read -Zone $Name -Name 'www' -Type A -Data '10.99.0.81' -TimeToLive 300 3>$null
-                $null = Add-PSGPODnsRecord -Directory $Read -Zone $Name -Name 'intranet' -Type CNAME -Data "www.$Name" 3>$null
-                $null = Add-PSGPODnsRecord -Directory $Read -Zone $Name -Name '@' -Type MX -Data "mail.$Name" -Preference 10 3>$null
-                $null = Add-PSGPODnsRecord -Directory $Read -Zone $Name -Name '@' -Type TXT -Data 'v=spf1 -all' 3>$null
-                $null = Add-PSGPODnsRecord -Directory $Read -Zone $Name -Name '_sip._tcp' -Type SRV -Data "sip.$Name" -Weight 5 -Port 5060 3>$null
-                $null = Add-PSGPODnsRecord -Directory $Read -Zone $Name -Name 'six' -Type AAAA -Data 'fd00:99::80' -AgeRecord 3>$null
-                { Add-PSGPODnsRecord -Directory $Read -Zone $Name -Name 'www' -Type CNAME -Data "intranet.$Name" 3>$null } | Should -Throw '*may not share its name*'
-                Get-PSGPODnsRecord -Directory $Read -Zone $Name -Name 'www' -Type A | Where-Object Address -EQ '10.99.0.81' | Set-PSGPODnsRecord -Directory $Read -Data '10.99.0.82' -UpdatePtr 3>$null
-                Get-PSGPODnsRecord -Directory $Read -Zone $Name -Name 'six' | Remove-PSGPODnsRecord -Directory $Read -Confirm:$false 3>$null
+                $null = Add-HMADDnsRecord -Directory $Read -Zone $Name -Name 'www' -Type A -Data '10.99.0.80' -TimeToLive 300 -CreatePtr 3>$null
+                $null = Add-HMADDnsRecord -Directory $Read -Zone $Name -Name 'www' -Type A -Data '10.99.0.81' -TimeToLive 300 3>$null
+                $null = Add-HMADDnsRecord -Directory $Read -Zone $Name -Name 'intranet' -Type CNAME -Data "www.$Name" 3>$null
+                $null = Add-HMADDnsRecord -Directory $Read -Zone $Name -Name '@' -Type MX -Data "mail.$Name" -Preference 10 3>$null
+                $null = Add-HMADDnsRecord -Directory $Read -Zone $Name -Name '@' -Type TXT -Data 'v=spf1 -all' 3>$null
+                $null = Add-HMADDnsRecord -Directory $Read -Zone $Name -Name '_sip._tcp' -Type SRV -Data "sip.$Name" -Weight 5 -Port 5060 3>$null
+                $null = Add-HMADDnsRecord -Directory $Read -Zone $Name -Name 'six' -Type AAAA -Data 'fd00:99::80' -AgeRecord 3>$null
+                { Add-HMADDnsRecord -Directory $Read -Zone $Name -Name 'www' -Type CNAME -Data "intranet.$Name" 3>$null } | Should -Throw '*may not share its name*'
+                Get-HMADDnsRecord -Directory $Read -Zone $Name -Name 'www' -Type A | Where-Object Address -EQ '10.99.0.81' | Set-HMADDnsRecord -Directory $Read -Data '10.99.0.82' -UpdatePtr 3>$null
+                Get-HMADDnsRecord -Directory $Read -Zone $Name -Name 'six' | Remove-HMADDnsRecord -Directory $Read -Confirm:$false 3>$null
 
-                $Again = Get-PSGPODirectory -SkipGpo -Server $Server
-                $Records = @(Get-PSGPODnsRecord -Directory $Again -Zone $Name)
+                $Again = Get-HMADDirectory -SkipGpo -Server $Server
+                $Records = @(Get-HMADDnsRecord -Directory $Again -Zone $Name)
                 # Sorted both alike: the culture of Linux and of Windows sort _ and @ otherwise.
                 @($Records | Where-Object Type -NE 'SOA' | ForEach-Object { "$($_.Name) $($_.Type) $($_.Data) $($_.TimeToLive)" } | Sort-Object) | Should -Be @(@(
                         "@ MX [10] mail.$Name. 3600", "@ NS $($Read.Server.ToLowerInvariant()). 3600", '@ TXT v=spf1 -all 3600', "_sip._tcp SRV [0][5][5060] sip.$Name. 3600"
                         "intranet CNAME www.$Name. 3600", 'www A 10.99.0.80 300', 'www A 10.99.0.82 300') | Sort-Object) -Because 'six is deleted with its last record'
                 $Soa = @($Records | Where-Object Type -EQ 'SOA')[0]
                 $Soa.SerialNumber | Should -Be 10 -Because 'created at 1, then 7 records added, one changed, one deleted'
-                @(Get-PSGPODnsRecord -Directory $Again -Zone $Reverse | Where-Object Type -EQ 'PTR' | ForEach-Object { "$($_.Name) $($_.Data)" }) | Should -Be @("80 www.$Name.", "82 www.$Name.")
+                @(Get-HMADDnsRecord -Directory $Again -Zone $Reverse | Where-Object Type -EQ 'PTR' | ForEach-Object { "$($_.Name) $($_.Data)" }) | Should -Be @("80 www.$Name.", "82 www.$Name.")
                 if ($Ask) {
                     & $Ask A "www.$Name" | Should -Be @('10.99.0.80', '10.99.0.82') -Because 'the DNS server answers the records written over LDAP'
                     & $Ask CNAME "intranet.$Name" | Should -Be "www.$Name."
@@ -610,28 +610,28 @@ InModuleScope -ModuleName HMAD {
                 # Its permissions, as those of any object: an entry for the DNS administrators of the
                 # domain set on the zone, inherited by its nodes, then removed.
                 $ZoneDn = "DC=$Name,CN=MicrosoftDNS,DC=DomainDnsZones,$($Read.Domain.DistinguishedName)"
-                (Get-PSGPOObjectSecurity -Directory $Read -Identity $ZoneDn).Permissions.Count | Should -BeGreaterThan 0
-                Add-PSGPOObjectPermission -Directory $Read -Identity $ZoneDn -Principal 'Domain Admins' -Rights GenericAll -AppliesTo Descendants -InheritedObjectType dnsNode -Confirm:$false
-                @(Get-PSGPOObjectPermission -Directory (Get-PSGPODirectory -SkipGpo -Server $Server) -Identity "DC=www,$ZoneDn" | Where-Object { $_.IsInherited -and $_.InheritedFrom -eq $ZoneDn -and $_.Access -eq 'Full control' }).Count | Should -Be 1 -Because 'the domain controller passes it to the nodes'
-                Get-PSGPOObjectPermission -Directory $Read -Identity $ZoneDn -Explicit | Where-Object { $_.InheritedObjectType -eq 'dnsNode' } | Remove-PSGPOObjectPermission -Directory $Read -Confirm:$false
-                @(Get-PSGPOObjectPermission -Directory $Read -Identity $ZoneDn -Explicit | Where-Object InheritedObjectType -EQ 'dnsNode') | Should -BeNullOrEmpty
+                (Get-HMADObjectSecurity -Directory $Read -Identity $ZoneDn).Permissions.Count | Should -BeGreaterThan 0
+                Add-HMADObjectPermission -Directory $Read -Identity $ZoneDn -Principal 'Domain Admins' -Rights GenericAll -AppliesTo Descendants -InheritedObjectType dnsNode -Confirm:$false
+                @(Get-HMADObjectPermission -Directory (Get-HMADDirectory -SkipGpo -Server $Server) -Identity "DC=www,$ZoneDn" | Where-Object { $_.IsInherited -and $_.InheritedFrom -eq $ZoneDn -and $_.Access -eq 'Full control' }).Count | Should -Be 1 -Because 'the domain controller passes it to the nodes'
+                Get-HMADObjectPermission -Directory $Read -Identity $ZoneDn -Explicit | Where-Object { $_.InheritedObjectType -eq 'dnsNode' } | Remove-HMADObjectPermission -Directory $Read -Confirm:$false
+                @(Get-HMADObjectPermission -Directory $Read -Identity $ZoneDn -Explicit | Where-Object InheritedObjectType -EQ 'dnsNode') | Should -BeNullOrEmpty
                 # Its delegation: the records of the zone to the administrators of the domain, read back, taken back.
-                @(Grant-PSGPODelegation -Directory $Read -Identity $ZoneDn -Principal 'Domain Admins' -Task ManageDnsRecords -PassThru | ForEach-Object { "$($_.Task) $($_.State)" }) | Should -Be @('ManageDnsRecords Granted')
-                @(Get-PSGPODelegation -Directory (Get-PSGPODirectory -SkipGpo -Server $Server) -Identity $ZoneDn).Task | Should -Be @('ManageDnsRecords')
-                Revoke-PSGPODelegation -Directory $Read -Identity $ZoneDn -Principal 'Domain Admins' -Task ManageDnsRecords
-                @(Get-PSGPODelegation -Directory $Read -Identity $ZoneDn) | Should -BeNullOrEmpty
+                @(Grant-HMADDelegation -Directory $Read -Identity $ZoneDn -Principal 'Domain Admins' -Task ManageDnsRecords -PassThru | ForEach-Object { "$($_.Task) $($_.State)" }) | Should -Be @('ManageDnsRecords Granted')
+                @(Get-HMADDelegation -Directory (Get-HMADDirectory -SkipGpo -Server $Server) -Identity $ZoneDn).Task | Should -Be @('ManageDnsRecords')
+                Revoke-HMADDelegation -Directory $Read -Identity $ZoneDn -Principal 'Domain Admins' -Task ManageDnsRecords
+                @(Get-HMADDelegation -Directory $Read -Identity $ZoneDn) | Should -BeNullOrEmpty
 
-                $null = Set-PSGPODnsZone -Directory $Read -Zone $Name -DynamicUpdate Secure -AgingEnabled $true -MinimumTimeToLive 300 3>$null
-                $Again = Get-PSGPODirectory -SkipGpo -Server $Server
-                $Found = @(Get-PSGPODnsZone -Directory $Again -Name $Name)[0]
+                $null = Set-HMADDnsZone -Directory $Read -Zone $Name -DynamicUpdate Secure -AgingEnabled $true -MinimumTimeToLive 300 3>$null
+                $Again = Get-HMADDirectory -SkipGpo -Server $Server
+                $Found = @(Get-HMADDnsZone -Directory $Again -Name $Name)[0]
                 @($Found.DynamicUpdate, $Found.AgingEnabled, $Found.NoRefreshInterval) | Should -Be @('Secure', $true, 168)
-                $Soa = @(Get-PSGPODnsRecord -Directory $Again -Zone $Name -Type SOA)[0]
+                $Soa = @(Get-HMADDnsRecord -Directory $Again -Zone $Name -Type SOA)[0]
                 @($Soa.SerialNumber, $Soa.MinimumTimeToLive) | Should -Be @(11, 300)
                 if ($Ask) { @((& $Ask SOA $Name) -split '\s+')[2, 6] | Should -Be @('11', '300') }
 
-                Remove-PSGPODnsZone -Directory $Read -Zone $Name -Confirm:$false 3>$null
-                Remove-PSGPODnsZone -Directory $Read -Zone $Reverse -Confirm:$false 3>$null
-                @(Get-PSGPODnsZone -Directory (Get-PSGPODirectory -SkipGpo -Server $Server) -Name 'oaduc-tests.*', $Reverse) | Should -BeNullOrEmpty
+                Remove-HMADDnsZone -Directory $Read -Zone $Name -Confirm:$false 3>$null
+                Remove-HMADDnsZone -Directory $Read -Zone $Reverse -Confirm:$false 3>$null
+                @(Get-HMADDnsZone -Directory (Get-HMADDirectory -SkipGpo -Server $Server) -Name 'oaduc-tests.*', $Reverse) | Should -BeNullOrEmpty
                 if ($Ask) { & $Ask A "www.$Name" | Should -BeNullOrEmpty -Because 'the DNS server no longer serves it' }
             } finally {
                 $Connection = New-PSGPODirectoryConnection -Directory $Read
@@ -672,14 +672,14 @@ InModuleScope -ModuleName HMAD {
             $Store | Should -BeOfType ([GPOToolsLdapPasswordPolicyStore])
             $Store.DomainPolicy.MinPasswordLength | Should -BeGreaterThan 0
             [object]::ReferenceEquals((Get-PSGPOPasswordPolicyStore -Directory $Directory), $Store) | Should -BeTrue -Because 'read once'
-            (Get-PSGPODefaultPasswordPolicy -Directory $Directory).MinPasswordLength | Should -Be $Store.DomainPolicy.MinPasswordLength
-            @(Get-PSGPOFineGrainedPasswordPolicy -Directory $Directory).Count | Should -Be $Store.Policies.Count
-            $Administrator = @(Get-PSGPOObject -Directory $Directory -Container "CN=Users,$($Directory.Domain.DistinguishedName)" -Type User | Where-Object { $_.ObjectSid -like '*-500' })[0]
-            $Resultant = Get-PSGPOResultantPasswordPolicy -Directory $Directory -Identity $Administrator.DistinguishedName
+            (Get-HMADDefaultPasswordPolicy -Directory $Directory).MinPasswordLength | Should -Be $Store.DomainPolicy.MinPasswordLength
+            @(Get-HMADFineGrainedPasswordPolicy -Directory $Directory).Count | Should -Be $Store.Policies.Count
+            $Administrator = @(Get-HMADObject -Directory $Directory -Container "CN=Users,$($Directory.Domain.DistinguishedName)" -Type User | Where-Object { $_.ObjectSid -like '*-500' })[0]
+            $Resultant = Get-HMADResultantPasswordPolicy -Directory $Directory -Identity $Administrator.DistinguishedName
             $Resultant.Source | Should -Be 'DomainController' -Because 'the domain controller says which PSO it applies (msDS-ResultantPSO)'
             $Resultant.Settings.MinPasswordLength | Should -BeGreaterThan 0
-            (New-PSGPOPassword -Directory $Directory -Identity $Administrator.DistinguishedName).Length | Should -BeGreaterOrEqual $Resultant.Settings.MinPasswordLength
-            (New-PSGPOPassword -Directory $Directory -Kind Passphrase).Length | Should -BeGreaterOrEqual $Store.DomainPolicy.MinPasswordLength
+            (New-HMADPassword -Directory $Directory -Identity $Administrator.DistinguishedName).Length | Should -BeGreaterOrEqual $Resultant.Settings.MinPasswordLength
+            (New-HMADPassword -Directory $Directory -Kind Passphrase).Length | Should -BeGreaterOrEqual $Store.DomainPolicy.MinPasswordLength
         }
 
         It 'Makes the objects of New in the test OU: an organizational unit protected, a user with its password, a group, a computer, a contact' {
@@ -694,34 +694,34 @@ InModuleScope -ModuleName HMAD {
             } finally {
                 $Connection.Dispose()
             }
-            $Read = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
+            $Read = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
             $Unit = "OU=oaduc-test-new,$Tests"
             try {
-                $Made = New-PSGPOOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-new' -Description 'Made by the tests of HMAD'
+                $Made = New-HMADOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-new' -Description 'Made by the tests of HMAD'
                 $Made.DistinguishedName | Should -Be $Unit
                 $Connection = New-PSGPODirectoryConnection -Directory $Read
                 try { Test-PSGPODeletionProtection -Descriptor (Get-PSGPODomainSecurityDescriptor -Connection $Connection -DistinguishedName $Unit) | Should -BeTrue } finally { $Connection.Dispose() }
 
-                $Generated = New-PSGPOUser -Directory $Read -Path $Unit -Name 'HMAD Test User' -GivenName 'HMAD' -Surname 'Test' -SamAccountName 'oaduc-test-new' -GeneratePassword -ChangePasswordAtLogon
-                $Generated.Password.Length | Should -BeGreaterOrEqual (Get-PSGPODefaultPasswordPolicy -Directory $Read).MinPasswordLength
+                $Generated = New-HMADUser -Directory $Read -Path $Unit -Name 'HMAD Test User' -GivenName 'HMAD' -Surname 'Test' -SamAccountName 'oaduc-test-new' -GeneratePassword -ChangePasswordAtLogon
+                $Generated.Password.Length | Should -BeGreaterOrEqual (Get-HMADDefaultPasswordPolicy -Directory $Read).MinPasswordLength
                 $User = $Read.ReadAttributes("CN=HMAD Test User,$Unit")
                 ([int]$User['userAccountControl'][0] -band 0x2) | Should -Be 0 -Because 'enabled once it has its password'
                 $User['pwdLastSet'] | Should -Be @('0')
                 $User['userPrincipalName'] | Should -Be @("oaduc-test-new@$($Read.DomainName)")
                 $Short = [securestring]::new()
                 foreach ($Character in 'Kp7#'.ToCharArray()) { $Short.AppendChar($Character) }
-                New-PSGPOUser -Directory $Read -Path $Unit -Name 'HMAD Short' -SamAccountName 'oaduc-test-short' -AccountPassword $Short -ErrorVariable Refused -ErrorAction SilentlyContinue
+                New-HMADUser -Directory $Read -Path $Unit -Name 'HMAD Short' -SamAccountName 'oaduc-test-short' -AccountPassword $Short -ErrorVariable Refused -ErrorAction SilentlyContinue
                 "$Refused" | Should -BeLike '*The password of HMAD Short was refused*'
                 { $Read.ReadAttributes("CN=HMAD Short,$Unit") } | Should -Throw '*not in the directory*' -Because 'the user is deleted again'
 
-                $Group = New-PSGPOGroup -Directory $Read -Path $Unit -Name 'oaduc-test-group' -GroupScope DomainLocal -GroupCategory Distribution
+                $Group = New-HMADGroup -Directory $Read -Path $Unit -Name 'oaduc-test-group' -GroupScope DomainLocal -GroupCategory Distribution
                 $Group.Scope | Should -Be ([GPOToolsGroupScope]::DomainLocal)
                 $Group.IsSecurity | Should -BeFalse
-                $Computer = New-PSGPOComputer -Directory $Read -Path $Unit -Name 'oaduc-test-pc'
+                $Computer = New-HMADComputer -Directory $Read -Path $Unit -Name 'oaduc-test-pc'
                 $Computer.SamAccountName | Should -Be 'OADUC-TEST-PC$'
-                $Contact = New-PSGPOContact -Directory $Read -Path $Unit -Name 'HMAD Test Contact' -EmailAddress 'contact@example.com'
+                $Contact = New-HMADContact -Directory $Read -Path $Unit -Name 'HMAD Test Contact' -EmailAddress 'contact@example.com'
                 $Contact | Should -BeOfType ([GPOToolsContact])
-                @(Get-PSGPOObject -Directory $Read -Container $Unit).Count | Should -Be 4
+                @(Get-HMADObject -Directory $Read -Container $Unit).Count | Should -Be 4
             } finally {
                 $Connection = New-PSGPODirectoryConnection -Directory $Read
                 try {
@@ -748,26 +748,26 @@ InModuleScope -ModuleName HMAD {
             } finally {
                 $Connection.Dispose()
             }
-            $Read = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
+            $Read = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
             $Moving = "OU=oaduc-test-moving,$Tests"
             $Kept = "OU=oaduc-test-kept,$Tests"
             try {
-                $null = New-PSGPOOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-moving' -ProtectedFromAccidentalDeletion $false
-                $null = New-PSGPOOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-kept'
-                $null = New-PSGPOContact -Directory $Read -Path $Moving -Name 'HMAD Test Contact'
-                (Rename-PSGPOObject -Directory $Read -Identity "CN=HMAD Test Contact,$Moving" -NewName 'HMAD Contact Renamed' -PassThru).DistinguishedName | Should -Be "CN=HMAD Contact Renamed,$Moving"
-                (Move-PSGPOObject -Directory $Read -Identity "CN=HMAD Contact Renamed,$Moving" -TargetPath $Kept -PassThru).DistinguishedName | Should -Be "CN=HMAD Contact Renamed,$Kept"
-                @(Get-PSGPOObject -Directory $Read -Container $Kept).Name | Should -Be @('HMAD Contact Renamed')
+                $null = New-HMADOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-moving' -ProtectedFromAccidentalDeletion $false
+                $null = New-HMADOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-kept'
+                $null = New-HMADContact -Directory $Read -Path $Moving -Name 'HMAD Test Contact'
+                (Rename-HMADObject -Directory $Read -Identity "CN=HMAD Test Contact,$Moving" -NewName 'HMAD Contact Renamed' -PassThru).DistinguishedName | Should -Be "CN=HMAD Contact Renamed,$Moving"
+                (Move-HMADObject -Directory $Read -Identity "CN=HMAD Contact Renamed,$Moving" -TargetPath $Kept -PassThru).DistinguishedName | Should -Be "CN=HMAD Contact Renamed,$Kept"
+                @(Get-HMADObject -Directory $Read -Container $Kept).Name | Should -Be @('HMAD Contact Renamed')
                 $Read.TestDeletionProtection($Read.FindContainer($Kept)) | Should -BeTrue
-                Remove-PSGPOObject -Directory $Read -Identity $Kept -Recursive -Confirm:$false -ErrorVariable Protected -ErrorAction SilentlyContinue
+                Remove-HMADObject -Directory $Read -Identity $Kept -Recursive -Confirm:$false -ErrorVariable Protected -ErrorAction SilentlyContinue
                 "$Protected" | Should -BeLike '*oaduc-test-kept is protected from accidental deletion*'
-                Remove-PSGPOObject -Directory $Read -Identity $Moving -Confirm:$false
+                Remove-HMADObject -Directory $Read -Identity $Moving -Confirm:$false
                 $Read.FindContainer($Moving) | Should -BeNullOrEmpty
-                Set-PSGPOObject -Directory $Read -Identity $Kept -ProtectedFromAccidentalDeletion $false
+                Set-HMADObject -Directory $Read -Identity $Kept -ProtectedFromAccidentalDeletion $false
                 $Read.TestDeletionProtection($Read.FindContainer($Kept)) | Should -BeFalse
-                Remove-PSGPOObject -Directory $Read -Identity $Kept -Confirm:$false -ErrorVariable Holds -ErrorAction SilentlyContinue
+                Remove-HMADObject -Directory $Read -Identity $Kept -Confirm:$false -ErrorVariable Holds -ErrorAction SilentlyContinue
                 "$Holds" | Should -BeLike '*contains other objects*'
-                Remove-PSGPOObject -Directory $Read -Identity $Kept -Recursive -Confirm:$false
+                Remove-HMADObject -Directory $Read -Identity $Kept -Recursive -Confirm:$false
                 { $Read.ReadAttributes($Kept) } | Should -Throw '*not in the directory*' -Because 'deleted with what it holds'
             } finally {
                 $Connection = New-PSGPODirectoryConnection -Directory $Read
@@ -796,22 +796,22 @@ InModuleScope -ModuleName HMAD {
             } finally {
                 $Connection.Dispose()
             }
-            $Read = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
+            $Read = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
             $Unit = "OU=oaduc-test-groups,$Tests"
             try {
-                $null = New-PSGPOOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-groups' -ProtectedFromAccidentalDeletion $false
-                $Global = New-PSGPOGroup -Directory $Read -Path $Unit -Name 'oaduc-test-gg'
-                $Local = New-PSGPOGroup -Directory $Read -Path $Unit -Name 'oaduc-test-dl' -GroupScope DomainLocal
-                $User = New-PSGPOUser -Directory $Read -Path $Unit -Name 'HMAD Test Member' -SamAccountName 'oaduc-test-mbr'
-                @(Add-PSGPOGroupMember -Directory $Read -Identity $Local.DistinguishedName -Members $User.DistinguishedName, $Global.DistinguishedName -PassThru).Count | Should -Be 2
-                @(Add-PSGPOGroupMember -Directory $Read -Identity $Local.DistinguishedName -Members $User.DistinguishedName -PassThru) | Should -BeNullOrEmpty -Because 'a member already'
-                @((Get-PSGPOObjectProperty -Directory $Read -DistinguishedName $Local.DistinguishedName).GetPage('Members').Items.Name) | Should -Be @('HMAD Test Member', 'oaduc-test-gg')
+                $null = New-HMADOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-groups' -ProtectedFromAccidentalDeletion $false
+                $Global = New-HMADGroup -Directory $Read -Path $Unit -Name 'oaduc-test-gg'
+                $Local = New-HMADGroup -Directory $Read -Path $Unit -Name 'oaduc-test-dl' -GroupScope DomainLocal
+                $User = New-HMADUser -Directory $Read -Path $Unit -Name 'HMAD Test Member' -SamAccountName 'oaduc-test-mbr'
+                @(Add-HMADGroupMember -Directory $Read -Identity $Local.DistinguishedName -Members $User.DistinguishedName, $Global.DistinguishedName -PassThru).Count | Should -Be 2
+                @(Add-HMADGroupMember -Directory $Read -Identity $Local.DistinguishedName -Members $User.DistinguishedName -PassThru) | Should -BeNullOrEmpty -Because 'a member already'
+                @((Get-HMADObjectProperty -Directory $Read -DistinguishedName $Local.DistinguishedName).GetPage('Members').Items.Name) | Should -Be @('HMAD Test Member', 'oaduc-test-gg')
                 $Read.ReadAttributes($User.DistinguishedName)['memberOf'] | Should -Contain $Local.DistinguishedName -Because 'the domain controller keeps memberOf'
-                Add-PSGPOGroupMember -Directory $Read -Identity $Global.DistinguishedName -Members $Local.DistinguishedName -ErrorVariable Refused -ErrorAction SilentlyContinue
+                Add-HMADGroupMember -Directory $Read -Identity $Global.DistinguishedName -Members $Local.DistinguishedName -ErrorVariable Refused -ErrorAction SilentlyContinue
                 "$Refused" | Should -BeLike '*a global group holds users, computers and global groups*'
-                @(Remove-PSGPOGroupMember -Directory $Read -Identity $Local.DistinguishedName -Members $User.DistinguishedName -Confirm:$false -PassThru).Count | Should -Be 1
-                @((Get-PSGPOObjectProperty -Directory $Read -DistinguishedName $Local.DistinguishedName).GetPage('Members').Items.Name) | Should -Be @('oaduc-test-gg')
-                Remove-PSGPOGroupMember -Directory $Read -Identity "CN=Domain Users,CN=Users,$($Read.Domain.DistinguishedName)" -Members $User.DistinguishedName -Confirm:$false -ErrorVariable Primary -ErrorAction SilentlyContinue
+                @(Remove-HMADGroupMember -Directory $Read -Identity $Local.DistinguishedName -Members $User.DistinguishedName -Confirm:$false -PassThru).Count | Should -Be 1
+                @((Get-HMADObjectProperty -Directory $Read -DistinguishedName $Local.DistinguishedName).GetPage('Members').Items.Name) | Should -Be @('oaduc-test-gg')
+                Remove-HMADGroupMember -Directory $Read -Identity "CN=Domain Users,CN=Users,$($Read.Domain.DistinguishedName)" -Members $User.DistinguishedName -Confirm:$false -ErrorVariable Primary -ErrorAction SilentlyContinue
                 "$Primary" | Should -BeLike '*is the primary group of HMAD Test Member*'
             } finally {
                 $Connection = New-PSGPODirectoryConnection -Directory $Read
@@ -841,35 +841,35 @@ InModuleScope -ModuleName HMAD {
             } finally {
                 $Connection.Dispose()
             }
-            $Read = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
+            $Read = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
             $Unit = "OU=oaduc-test-pso,$Tests"
             $Name = 'oaduc-test-pso'
             $Pso = "CN=$Name,CN=Password Settings Container,CN=System,$($Read.Domain.DistinguishedName)"
             try {
-                if (Get-PSGPOFineGrainedPasswordPolicy -Directory $Read -Name $Name) { Remove-PSGPOFineGrainedPasswordPolicy -Directory $Read -Name $Name -Confirm:$false }
-                $null = New-PSGPOOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-pso' -ProtectedFromAccidentalDeletion $false
-                $Group = New-PSGPOGroup -Directory $Read -Path $Unit -Name 'oaduc-test-pso-gg'
-                $User = New-PSGPOUser -Directory $Read -Path $Unit -Name 'HMAD Test PSO' -SamAccountName 'oaduc-test-psou'
-                $null = Add-PSGPOGroupMember -Directory $Read -Identity $Group.DistinguishedName -Members $User.DistinguishedName
-                $New = New-PSGPOFineGrainedPasswordPolicy -Directory $Read -Name $Name -Precedence 9999 -MinPasswordLength 21 -Description 'HMAD tests: deleted at once' -ProtectedFromAccidentalDeletion $false -AppliesTo $Group.DistinguishedName
+                if (Get-HMADFineGrainedPasswordPolicy -Directory $Read -Name $Name) { Remove-HMADFineGrainedPasswordPolicy -Directory $Read -Name $Name -Confirm:$false }
+                $null = New-HMADOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-pso' -ProtectedFromAccidentalDeletion $false
+                $Group = New-HMADGroup -Directory $Read -Path $Unit -Name 'oaduc-test-pso-gg'
+                $User = New-HMADUser -Directory $Read -Path $Unit -Name 'HMAD Test PSO' -SamAccountName 'oaduc-test-psou'
+                $null = Add-HMADGroupMember -Directory $Read -Identity $Group.DistinguishedName -Members $User.DistinguishedName
+                $New = New-HMADFineGrainedPasswordPolicy -Directory $Read -Name $Name -Precedence 9999 -MinPasswordLength 21 -Description 'HMAD tests: deleted at once' -ProtectedFromAccidentalDeletion $false -AppliesTo $Group.DistinguishedName
                 $New.DistinguishedName | Should -Be $Pso
-                $Again = Get-PSGPOFineGrainedPasswordPolicy -Directory (Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER) -Name $Name
+                $Again = Get-HMADFineGrainedPasswordPolicy -Directory (Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER) -Name $Name
                 $Again.MinPasswordLength | Should -Be 21 -Because 'read again from the domain controller'
                 $Again.MaxPasswordAge | Should -Be ([TimeSpan]::FromDays(42))
                 $Again.AppliesTo | Should -Be @($Group.DistinguishedName)
-                $Resultant = Get-PSGPOResultantPasswordPolicy -Directory $Read -Identity $User.DistinguishedName
+                $Resultant = Get-HMADResultantPasswordPolicy -Directory $Read -Identity $User.DistinguishedName
                 $Resultant.AppliedPolicy | Should -Be $Name -Because 'the domain controller applies it through the group'
                 $Resultant.Source | Should -Be 'DomainController'
-                (New-PSGPOPassword -Directory $Read -Identity $User.DistinguishedName).Length | Should -BeGreaterOrEqual 21
-                (Set-PSGPOFineGrainedPasswordPolicy -Directory $Read -Name $Name -MinPasswordLength 22 -LockoutThreshold 5 -Confirm:$false).MinPasswordLength | Should -Be 22
-                $null = Remove-PSGPOFineGrainedPasswordPolicySubject -Directory $Read -Name $Name -Subject $Group.DistinguishedName -Confirm:$false
-                $null = Add-PSGPOFineGrainedPasswordPolicySubject -Directory $Read -Name $Name -Subject $User.DistinguishedName -Confirm:$false
-                $Again = Get-PSGPOFineGrainedPasswordPolicy -Directory (Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER) -Name $Name
+                (New-HMADPassword -Directory $Read -Identity $User.DistinguishedName).Length | Should -BeGreaterOrEqual 21
+                (Set-HMADFineGrainedPasswordPolicy -Directory $Read -Name $Name -MinPasswordLength 22 -LockoutThreshold 5 -Confirm:$false).MinPasswordLength | Should -Be 22
+                $null = Remove-HMADFineGrainedPasswordPolicySubject -Directory $Read -Name $Name -Subject $Group.DistinguishedName -Confirm:$false
+                $null = Add-HMADFineGrainedPasswordPolicySubject -Directory $Read -Name $Name -Subject $User.DistinguishedName -Confirm:$false
+                $Again = Get-HMADFineGrainedPasswordPolicy -Directory (Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER) -Name $Name
                 $Again.AppliesTo | Should -Be @($User.DistinguishedName)
                 $Again.MinPasswordLength | Should -Be 22
                 $Again.LockoutThreshold | Should -Be 5
-                Remove-PSGPOFineGrainedPasswordPolicy -Directory $Read -Name $Name -Confirm:$false
-                Get-PSGPOFineGrainedPasswordPolicy -Directory (Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER) -Name $Name | Should -BeNullOrEmpty
+                Remove-HMADFineGrainedPasswordPolicy -Directory $Read -Name $Name -Confirm:$false
+                Get-HMADFineGrainedPasswordPolicy -Directory (Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER) -Name $Name | Should -BeNullOrEmpty
             } finally {
                 $Connection = New-PSGPODirectoryConnection -Directory $Read
                 try {
@@ -891,7 +891,7 @@ InModuleScope -ModuleName HMAD {
             # A computer of its own below OU=OADUC Tests, its password written as a Windows LAPS
             # client writes it (generated, never shown), read and expired by HMAD, deleted at the
             # end. Skipped when the schema of the domain has no Windows LAPS.
-            $Read = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
+            $Read = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
             if ($Read.GetLapsSchema() -notcontains 'Windows') { Set-ItResult -Skipped -Because 'the schema of the domain has no Windows LAPS'; return }
             $Tests = "OU=OADUC Tests,$($Read.Domain.DistinguishedName)"
             $Connection = New-PSGPODirectoryConnection -Directory $Read
@@ -905,9 +905,9 @@ InModuleScope -ModuleName HMAD {
             $Unit = "OU=oaduc-test-laps,$Tests"
             $Dn = "CN=HMADTESTLAPS,$Unit"
             try {
-                $null = New-PSGPOOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-laps' -ProtectedFromAccidentalDeletion $false
-                $null = New-PSGPOComputer -Directory $Read -Path $Unit -Name 'HMADTESTLAPS'
-                $Password = New-PSGPOPassword -Length 20
+                $null = New-HMADOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-laps' -ProtectedFromAccidentalDeletion $false
+                $null = New-HMADComputer -Directory $Read -Path $Unit -Name 'HMADTESTLAPS'
+                $Password = New-HMADPassword -Length 20
                 $Updated = [datetime]::UtcNow.AddMinutes(-5)
                 $Expires = [datetime]::UtcNow.AddDays(30)
                 $Json = ConvertTo-Json -Compress -InputObject ([ordered]@{ n = 'Administrator'; t = $Updated.ToFileTimeUtc().ToString('x'); p = $Password })
@@ -917,17 +917,17 @@ InModuleScope -ModuleName HMAD {
                 } finally {
                     $Connection.Dispose()
                 }
-                $Computer = @(Get-PSGPOObject -Directory $Read -Container $Unit -Type Computer)[0]
+                $Computer = @(Get-HMADObject -Directory $Read -Container $Unit -Type Computer)[0]
                 $Computer.LapsKind | Should -Be 'Windows' -Because 'the expirations are read with the computers'
                 [Math]::Abs(($Computer.LapsExpirationTime - $Expires).TotalSeconds) | Should -BeLessThan 1
-                $Laps = Get-PSGPOLapsPassword -Directory $Read -Identity $Dn -AsPlainText
+                $Laps = Get-HMADLapsPassword -Directory $Read -Identity $Dn -AsPlainText
                 $Laps.Source | Should -Be 'WindowsLaps'
                 $Laps.Account | Should -Be 'Administrator'
                 $Laps.Password -ceq $Password | Should -BeTrue -Because 'the password the client wrote'
                 [Math]::Abs(($Laps.PasswordUpdateTime - $Updated).TotalSeconds) | Should -BeLessThan 1
                 $When = [datetime]::UtcNow.AddMinutes(-1)
-                Set-PSGPOLapsPasswordExpiration -Directory $Read -Identity $Dn -WhenEffective $When
-                $Again = Get-PSGPOLapsPassword -Directory (Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER) -Identity $Dn
+                Set-HMADLapsPasswordExpiration -Directory $Read -Identity $Dn -WhenEffective $When
+                $Again = Get-HMADLapsPassword -Directory (Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER) -Identity $Dn
                 [Math]::Abs(($Again.ExpirationTime - $When).TotalSeconds) | Should -BeLessThan 1 -Because 'read again from the domain controller'
                 # An encrypted password (a blob HMAD makes for a root key of its own): Samba serves no
                 # Group Key Distribution Service, so the domain controller gives no key to decrypt it.
@@ -935,20 +935,20 @@ InModuleScope -ModuleName HMAD {
                 $Sd = New-PSGPOGkdiSecurityDescriptor -Sid $Admins
                 $Root = [guid]::NewGuid()
                 $L2Key = Get-PSGPOGkdiSeedKey -RootKeyData ([byte[]](1..64)) -RootKeyId $Root -SecurityDescriptor $Sd -L0 361 -L1 9 -L2 20
-                $Encrypted = New-PSGPOLapsEncryptedBlob -Account 'Administrator' -Text (New-PSGPOPassword -Length 20) -Updated ([datetime]::UtcNow) `
+                $Encrypted = New-PSGPOLapsEncryptedBlob -Account 'Administrator' -Text (New-HMADPassword -Length 20) -Updated ([datetime]::UtcNow) `
                     -Protection @{ Sid = $Admins; L2Key = $L2Key; RootKeyId = $Root; L0 = 361; L1 = 9; L2 = 20; DomainName = $Read.DomainName }
                 $Connection = New-PSGPODirectoryConnection -Directory $Read
                 try { Invoke-PSGPOLdapModify -Connection $Connection -DistinguishedName $Dn -Replace ([ordered]@{ 'msLAPS-EncryptedPassword' = $Encrypted }) } finally { $Connection.Dispose() }
-                Get-PSGPOLapsPassword -Directory $Read -Identity $Dn -ErrorVariable Undecrypted -ErrorAction SilentlyContinue
+                Get-HMADLapsPassword -Directory $Read -Identity $Dn -ErrorVariable Undecrypted -ErrorAction SilentlyContinue
                 "$Undecrypted" | Should -BeLike "*The LAPS password of HMADTESTLAPS is encrypted and is not decrypted*"
                 if (-not $IsWindows) { "$Undecrypted" | Should -BeLike '*does not serve the Group Key Distribution Service*' -Because 'GetKey called with the Samba Python bindings' }
                 # Its properties: the LAPS page, never a password among the attributes (read with *).
-                $Sheet = Get-PSGPOObjectProperty -Directory $Read -DistinguishedName $Dn -Advanced
+                $Sheet = Get-HMADObjectProperty -Directory $Read -DistinguishedName $Dn -Advanced
                 foreach ($Name in $script:PSGPOLapsSecretAttribute) { $Sheet.Attributes.ContainsKey($Name) | Should -BeFalse -Because "$Name holds a password" }
                 $Sheet.Attributes.ContainsKey('msLAPS-PasswordExpirationTime') | Should -BeTrue
                 @($Sheet.GetPage('LAPS').Fields | Where-Object Label -EQ 'Type')[0].Value | Should -Be 'Windows LAPS'
                 # Its protection from accidental deletion, read from its DACL: its unit was made without.
-                @((Get-PSGPOObjectProperty -Directory $Read -DistinguishedName $Unit).GetPage('Object').Fields | Where-Object Label -EQ 'Protect object from accidental deletion')[0].Checked | Should -BeFalse
+                @((Get-HMADObjectProperty -Directory $Read -DistinguishedName $Unit).GetPage('Object').Fields | Where-Object Label -EQ 'Protect object from accidental deletion')[0].Checked | Should -BeFalse
             } finally {
                 $Connection = New-PSGPODirectoryConnection -Directory $Read
                 try {
@@ -974,22 +974,22 @@ InModuleScope -ModuleName HMAD {
             } finally {
                 $Connection.Dispose()
             }
-            $Read = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
+            $Read = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
             $Unit = "OU=oaduc-test-attributes,$Tests"
             try {
-                $null = New-PSGPOOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-attributes' -ProtectedFromAccidentalDeletion $false
-                $User = New-PSGPOUser -Directory $Read -Path $Unit -Name 'HMAD Test Attributes' -SamAccountName 'oaduc-test-attr'
-                $Boss = New-PSGPOUser -Directory $Read -Path $Unit -Name 'HMAD Test Boss' -SamAccountName 'oaduc-test-boss'
-                Set-PSGPOObject -Directory $Read -Identity $User.DistinguishedName -Replace @{ title = 'Tester'; department = 'Quality'; otherTelephone = '01 02', '03 04'; manager = $Boss.DistinguishedName }
-                Set-PSGPOObject -Directory $Read -Identity $User.DistinguishedName -Add @{ otherTelephone = '05 06' } -Remove @{ otherTelephone = '01 02' } -Clear department
-                $Again = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
+                $null = New-HMADOrganizationalUnit -Directory $Read -Path $Tests -Name 'oaduc-test-attributes' -ProtectedFromAccidentalDeletion $false
+                $User = New-HMADUser -Directory $Read -Path $Unit -Name 'HMAD Test Attributes' -SamAccountName 'oaduc-test-attr'
+                $Boss = New-HMADUser -Directory $Read -Path $Unit -Name 'HMAD Test Boss' -SamAccountName 'oaduc-test-boss'
+                Set-HMADObject -Directory $Read -Identity $User.DistinguishedName -Replace @{ title = 'Tester'; department = 'Quality'; otherTelephone = '01 02', '03 04'; manager = $Boss.DistinguishedName }
+                Set-HMADObject -Directory $Read -Identity $User.DistinguishedName -Add @{ otherTelephone = '05 06' } -Remove @{ otherTelephone = '01 02' } -Clear department
+                $Again = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER
                 $Attributes = $Again.ReadAttributes($User.DistinguishedName)
                 $Attributes['title'] | Should -Be @('Tester')
                 @($Attributes['otherTelephone'] | Sort-Object) | Should -Be @('03 04', '05 06')
                 $Attributes.ContainsKey('department') | Should -BeFalse
                 $Attributes['manager'] | Should -Be @($Boss.DistinguishedName)
                 # The pages as the window shows them: the fields read back, what the account may write, the names of the schema.
-                $Sheet = Get-PSGPOObjectProperty -Directory $Again -DistinguishedName $User.DistinguishedName
+                $Sheet = Get-HMADObjectProperty -Directory $Again -DistinguishedName $User.DistinguishedName
                 (@($Sheet.GetPage('Organization').Fields | Where-Object Label -EQ 'Manager')[0]).Value | Should -Be 'HMAD Test Boss'
                 @($Attributes['allowedAttributesEffective']) | Should -Contain 'title' -Because 'an administrator of the domain may write it'
                 @($Sheet.GetPage('Attributes').Fields.Label) | Should -Contain 'otherTelephone' -Because 'its name as the schema writes it, whatever the case the domain controller gives'
@@ -997,9 +997,9 @@ InModuleScope -ModuleName HMAD {
                 (Get-PSGPOAttributeSchema -Directory $Again -Name 'title').IsSingleValued | Should -BeTrue
                 # An option of the account (Password never expires), and a refusal of the domain controller in words.
                 $Control = [int]$Attributes['userAccountControl'][0]
-                Set-PSGPOObject -Directory $Read -Identity $User.DistinguishedName -Replace @{ userAccountControl = "$($Control -bor 0x10000)" }
+                Set-HMADObject -Directory $Read -Identity $User.DistinguishedName -Replace @{ userAccountControl = "$($Control -bor 0x10000)" }
                 ([int]$Read.ReadAttributes($User.DistinguishedName)['userAccountControl'][0] -band 0x10000) | Should -Be 0x10000
-                Set-PSGPOObject -Directory $Read -Identity $User.DistinguishedName -Replace @{ manager = 'CN=Nobody,DC=nowhere' } -ErrorVariable Refused -ErrorAction SilentlyContinue
+                Set-HMADObject -Directory $Read -Identity $User.DistinguishedName -Replace @{ manager = 'CN=Nobody,DC=nowhere' } -ErrorVariable Refused -ErrorAction SilentlyContinue
                 "$Refused" | Should -BeLike '*The change of HMAD Test Attributes (manager)*'
             } finally {
                 $Connection = New-PSGPODirectoryConnection -Directory $Read
@@ -1038,18 +1038,18 @@ InModuleScope -ModuleName HMAD {
                 $Account.DistinguishedName | Should -Be $Dn
                 $Account.IsDisabled | Should -BeTrue -Because 'a new account without a password is disabled'
                 $Policy = Get-PSGPOAccountPasswordPolicy -Directory $Directory -Account $Account
-                $Generated = Set-PSGPOAccountPassword -Directory $Directory -Identity $Dn -Generate -ChangePasswordAtLogon
+                $Generated = Set-HMADAccountPassword -Directory $Directory -Identity $Dn -Generate -ChangePasswordAtLogon
                 $Generated.Password.Length | Should -BeGreaterOrEqual $Policy.MinPasswordLength
                 $Directory.ReadAttributes($Dn)['pwdLastSet'] | Should -Be @('0') -Because 'to change at the next logon'
-                Enable-PSGPOAccount -Directory $Directory -Identity $Dn
+                Enable-HMADAccount -Directory $Directory -Identity $Dn
                 ([int]$Directory.ReadAttributes($Dn)['userAccountControl'][0] -band 0x2) | Should -Be 0
-                Disable-PSGPOAccount -Directory $Directory -Identity 'oaduc-test-acct'
+                Disable-HMADAccount -Directory $Directory -Identity 'oaduc-test-acct'
                 ([int]$Directory.ReadAttributes($Dn)['userAccountControl'][0] -band 0x2) | Should -Be 2
-                Unlock-PSGPOAccount -Directory $Directory -Identity $Dn
+                Unlock-HMADAccount -Directory $Directory -Identity $Dn
                 $Directory.ReadAttributes($Dn)['lockoutTime'] | Should -Be @('0')
                 $Short = [securestring]::new()
                 foreach ($Character in 'Kp7#'.ToCharArray()) { $Short.AppendChar($Character) }
-                Set-PSGPOAccountPassword -Directory $Directory -Identity $Dn -NewPassword $Short -ErrorVariable Refused -ErrorAction SilentlyContinue
+                Set-HMADAccountPassword -Directory $Directory -Identity $Dn -NewPassword $Short -ErrorVariable Refused -ErrorAction SilentlyContinue
                 "$Refused" | Should -BeLike '*The password of oaduc-test-account was refused: a value does not meet the rules of the domain*' -Because 'the domain controller checks the policy'
             } finally {
                 $Connection = New-PSGPODirectoryConnection -Directory $Directory
@@ -1069,75 +1069,75 @@ InModuleScope -ModuleName HMAD {
             $TestLink = 'oaduc-test-link'
             $TestBridge = 'oaduc-test-bridge'
             function Remove-TestTopology {
-                $Read = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER -WarningAction SilentlyContinue
+                $Read = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER -WarningAction SilentlyContinue
                 foreach ($Each in @(
-                        @{ Command = 'Remove-PSGPOReplicationSiteLinkBridge'; Name = $TestBridge }
-                        @{ Command = 'Remove-PSGPOReplicationSiteLink'; Name = $TestLink }
-                        @{ Command = 'Remove-PSGPOReplicationSubnet'; Name = $TestSubnet }
-                        @{ Command = 'Remove-PSGPOReplicationSite'; Name = "$TestSite-renamed" }
-                        @{ Command = 'Remove-PSGPOReplicationSite'; Name = $TestSite })) {
+                        @{ Command = 'Remove-HMADReplicationSiteLinkBridge'; Name = $TestBridge }
+                        @{ Command = 'Remove-HMADReplicationSiteLink'; Name = $TestLink }
+                        @{ Command = 'Remove-HMADReplicationSubnet'; Name = $TestSubnet }
+                        @{ Command = 'Remove-HMADReplicationSite'; Name = "$TestSite-renamed" }
+                        @{ Command = 'Remove-HMADReplicationSite'; Name = $TestSite })) {
                     try { & $Each.Command -Directory $Read -Identity $Each.Name -Confirm:$false -ErrorAction Stop } catch { Write-Verbose "$($Each.Name): $($_.Exception.Message)" }
                 }
             }
             # What a run stopped before its end left.
             Remove-TestTopology
-            $Directory = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER -WarningAction SilentlyContinue
+            $Directory = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER -WarningAction SilentlyContinue
             $Domain = $Directory.Domain.DistinguishedName
             $Tests = "OU=OADUC Tests,$Domain"
         }
         AfterAll { Remove-TestTopology }
 
         It 'Reads the topology of the forest: its sites, DEFAULTIPSITELINK, its domain controllers' {
-            $Sites = @(Get-PSGPOReplicationSite -Directory $Directory)
+            $Sites = @(Get-HMADReplicationSite -Directory $Directory)
             $Sites.Count | Should -BeGreaterThan 0
-            (Get-PSGPOReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK).Cost | Should -BeGreaterThan 0
-            @(Get-PSGPOReplicationServer -Directory $Directory | Where-Object IsDomainController).Count | Should -BeGreaterThan 0
-            @(Get-PSGPOReplicationTransport -Directory $Directory).Name | Should -Contain 'IP'
+            (Get-HMADReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK).Cost | Should -BeGreaterThan 0
+            @(Get-HMADReplicationServer -Directory $Directory | Where-Object IsDomainController).Count | Should -BeGreaterThan 0
+            @(Get-HMADReplicationTransport -Directory $Directory).Name | Should -Contain 'IP'
         }
 
         It 'Creates the test site, its subnet, a site link and a bridge; changes and renames them; deletes them' {
-            $Other = @((Get-PSGPOReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK).Sites)[0]
-            $null = New-PSGPOReplicationSite -Directory $Directory -Name $TestSite -Description 'HMAD tests' -Location 'Lab' -Confirm:$false
-            $null = New-PSGPOReplicationSubnet -Directory $Directory -Name $TestSubnet -Site $TestSite -Confirm:$false
-            $null = New-PSGPOReplicationSiteLink -Directory $Directory -Name $TestLink -Site $TestSite, $Other -Cost 250 -ReplicationInterval 60 -Schedule @{ hours = @(@{ days = 1..5; from = 8; to = 18; value = 0 }) } -Confirm:$false
-            $null = New-PSGPOReplicationSiteLinkBridge -Directory $Directory -Name $TestBridge -SiteLink $TestLink, DEFAULTIPSITELINK -Confirm:$false
+            $Other = @((Get-HMADReplicationSiteLink -Directory $Directory -Name DEFAULTIPSITELINK).Sites)[0]
+            $null = New-HMADReplicationSite -Directory $Directory -Name $TestSite -Description 'HMAD tests' -Location 'Lab' -Confirm:$false
+            $null = New-HMADReplicationSubnet -Directory $Directory -Name $TestSubnet -Site $TestSite -Confirm:$false
+            $null = New-HMADReplicationSiteLink -Directory $Directory -Name $TestLink -Site $TestSite, $Other -Cost 250 -ReplicationInterval 60 -Schedule @{ hours = @(@{ days = 1..5; from = 8; to = 18; value = 0 }) } -Confirm:$false
+            $null = New-HMADReplicationSiteLinkBridge -Directory $Directory -Name $TestBridge -SiteLink $TestLink, DEFAULTIPSITELINK -Confirm:$false
 
             # As the domain controller gives them again.
-            $Read = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER -WarningAction SilentlyContinue
-            $Site = Get-PSGPOReplicationSite -Directory $Read -Name $TestSite
+            $Read = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER -WarningAction SilentlyContinue
+            $Site = Get-HMADReplicationSite -Directory $Read -Name $TestSite
             @($Site.Subnets) | Should -Be @($TestSubnet)
             @($Site.SiteLinks) | Should -Contain $TestLink
             $Site.Location | Should -Be 'Lab'
-            $Link = Get-PSGPOReplicationSiteLink -Directory $Read -Name $TestLink
+            $Link = Get-HMADReplicationSiteLink -Directory $Read -Name $TestLink
             @($Link.Cost, $Link.ReplicationInterval) | Should -Be @(250, 60)
             $Link.Schedule.GetHour(1, 9) | Should -Be 0 -Because 'not available on Monday at 9:00 UTC'
             $Link.Schedule.GetHour(0, 9) | Should -Be 15
-            @((Get-PSGPOReplicationSiteLinkBridge -Directory $Read -Name $TestBridge).SiteLinks | Sort-Object) | Should -Be @('DEFAULTIPSITELINK', $TestLink)
-            (Get-PSGPOReplicationSiteLink -Directory $Read -Name DEFAULTIPSITELINK).Sites | Should -Not -Contain $TestSite -Because 'DEFAULTIPSITELINK is not changed'
+            @((Get-HMADReplicationSiteLinkBridge -Directory $Read -Name $TestBridge).SiteLinks | Sort-Object) | Should -Be @('DEFAULTIPSITELINK', $TestLink)
+            (Get-HMADReplicationSiteLink -Directory $Read -Name DEFAULTIPSITELINK).Sites | Should -Not -Contain $TestSite -Because 'DEFAULTIPSITELINK is not changed'
 
             # Changed, renamed: its subnet and its site link follow it.
-            Set-PSGPOReplicationSiteLink -Directory $Read -Identity $TestLink -Cost 300 -Confirm:$false
-            Set-PSGPOReplicationSite -Directory $Read -Identity $TestSite -NewName "$TestSite-renamed" -Confirm:$false
-            $Again = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER -WarningAction SilentlyContinue
-            (Get-PSGPOReplicationSiteLink -Directory $Again -Name $TestLink).Cost | Should -Be 300
-            (Get-PSGPOReplicationSubnet -Directory $Again -Name $TestSubnet).Site | Should -Be "$TestSite-renamed"
-            @((Get-PSGPOReplicationSiteLink -Directory $Again -Name $TestLink).Sites) | Should -Contain "$TestSite-renamed"
+            Set-HMADReplicationSiteLink -Directory $Read -Identity $TestLink -Cost 300 -Confirm:$false
+            Set-HMADReplicationSite -Directory $Read -Identity $TestSite -NewName "$TestSite-renamed" -Confirm:$false
+            $Again = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER -WarningAction SilentlyContinue
+            (Get-HMADReplicationSiteLink -Directory $Again -Name $TestLink).Cost | Should -Be 300
+            (Get-HMADReplicationSubnet -Directory $Again -Name $TestSubnet).Site | Should -Be "$TestSite-renamed"
+            @((Get-HMADReplicationSiteLink -Directory $Again -Name $TestLink).Sites) | Should -Contain "$TestSite-renamed"
 
             # Deleted, the bridge first.
-            Remove-PSGPOReplicationSiteLinkBridge -Directory $Again -Identity $TestBridge -Confirm:$false
-            Remove-PSGPOReplicationSiteLink -Directory $Again -Identity $TestLink -Confirm:$false
-            Remove-PSGPOReplicationSubnet -Directory $Again -Identity $TestSubnet -Confirm:$false
-            Remove-PSGPOReplicationSite -Directory $Again -Identity "$TestSite-renamed" -Confirm:$false
-            $Last = Get-PSGPODirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER -WarningAction SilentlyContinue
-            @(Get-PSGPOReplicationSite -Directory $Last).Name | Should -Not -Contain "$TestSite-renamed"
-            @(Get-PSGPOReplicationSubnet -Directory $Last).Name | Should -Not -Contain $TestSubnet
-            @(Get-PSGPOReplicationSiteLink -Directory $Last).Name | Should -Not -Contain $TestLink
+            Remove-HMADReplicationSiteLinkBridge -Directory $Again -Identity $TestBridge -Confirm:$false
+            Remove-HMADReplicationSiteLink -Directory $Again -Identity $TestLink -Confirm:$false
+            Remove-HMADReplicationSubnet -Directory $Again -Identity $TestSubnet -Confirm:$false
+            Remove-HMADReplicationSite -Directory $Again -Identity "$TestSite-renamed" -Confirm:$false
+            $Last = Get-HMADDirectory -SkipGpo -Server $env:PSGPOTOOLS_TEST_LDAP_SERVER -WarningAction SilentlyContinue
+            @(Get-HMADReplicationSite -Directory $Last).Name | Should -Not -Contain "$TestSite-renamed"
+            @(Get-HMADReplicationSubnet -Directory $Last).Name | Should -Not -Contain $TestSubnet
+            @(Get-HMADReplicationSiteLink -Directory $Last).Name | Should -Not -Contain $TestLink
         }
 
         It 'Reads every naming context; writes entries in OU=OADUC Tests, never the schema' {
             $Contexts = $Directory.GetNamingContexts()
-            @(Get-PSGPODirectoryEntry -Directory $Directory -SearchBase Configuration -Scope OneLevel).Name | Should -Contain 'Sites'
-            $Container = @(Get-PSGPODirectoryEntry -Directory $Directory -SearchBase Schema -Scope OneLevel -Filter '(lDAPDisplayName=container)' -Property lDAPDisplayName, schemaIDGUID)[0]
+            @(Get-HMADDirectoryEntry -Directory $Directory -SearchBase Configuration -Scope OneLevel).Name | Should -Contain 'Sites'
+            $Container = @(Get-HMADDirectoryEntry -Directory $Directory -SearchBase Schema -Scope OneLevel -Filter '(lDAPDisplayName=container)' -Property lDAPDisplayName, schemaIDGUID)[0]
             [guid]::new([byte[]]$Container.GetValue('schemaIDGUID')) | Should -Be ([guid]'bf967a8b-0de6-11d0-a285-00aa003049e2')
             (Get-PSGPODirectoryEntryMandatory -Directory $Directory -ObjectClass container).RdnAttribute | Should -Be 'cn'
             @(Get-PSGPODirectoryEntryChildClass -Directory $Directory -Parent $Tests) | Should -Contain 'container'
@@ -1151,13 +1151,13 @@ InModuleScope -ModuleName HMAD {
                 $null = New-PSGPODirectoryEditorEntry -Directory $Directory -Parent $Box -ObjectClass container -Name 'inside'
                 $Renamed = Rename-PSGPODirectoryEditorEntry -Directory $Directory -DistinguishedName $Box -NewName 'oaduc-editor-boxes'
                 $Renamed | Should -Be "CN=oaduc-editor-boxes,$Tests"
-                @(Get-PSGPODirectoryEntry -Directory $Directory -SearchBase $Renamed -Scope OneLevel).Name | Should -Be @('inside')
+                @(Get-HMADDirectoryEntry -Directory $Directory -SearchBase $Renamed -Scope OneLevel).Name | Should -Be @('inside')
                 Get-PSGPODirectoryEntryChildCount -Directory $Directory -DistinguishedName $Renamed | Should -Be 1
                 Remove-PSGPODirectoryEditorEntry -Directory $Directory -DistinguishedName $Renamed
-                @(Get-PSGPODirectoryEntry -Directory $Directory -SearchBase $Tests -Scope OneLevel -Filter '(name=oaduc-editor-box*)') | Should -BeNullOrEmpty
+                @(Get-HMADDirectoryEntry -Directory $Directory -SearchBase $Tests -Scope OneLevel -Filter '(name=oaduc-editor-box*)') | Should -BeNullOrEmpty
             } finally {
                 foreach ($Left in "CN=oaduc-editor-box,$Tests", "CN=oaduc-editor-boxes,$Tests") {
-                    if (@(Get-PSGPODirectoryEntry -Directory $Directory -SearchBase $Tests -Scope OneLevel -Filter "(distinguishedName=$Left)").Count) {
+                    if (@(Get-HMADDirectoryEntry -Directory $Directory -SearchBase $Tests -Scope OneLevel -Filter "(distinguishedName=$Left)").Count) {
                         $Directory.ChangeEntries('RemoveObject', $Left, 'container', 'cleanup', [hashtable[]]@(New-PSGPOEntryChange -Kind Delete -DistinguishedName $Left -Recursive $true), @{})
                     }
                 }

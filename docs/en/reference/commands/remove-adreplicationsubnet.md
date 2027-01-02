@@ -80,6 +80,6 @@ Deletes the subnets of a site without asking.
 
 ## Related
 
-- [Remove-PSGPOReplicationSubnet](remove-psgporeplicationsubnet.md)
+- [Remove-HMADReplicationSubnet](remove-hmadreplicationsubnet.md)
 - [Get-ADReplicationSubnet](get-adreplicationsubnet.md)
 - [All the commands](../commands.md)

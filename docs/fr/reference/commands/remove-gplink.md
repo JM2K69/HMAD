@@ -95,5 +95,5 @@ Says which links of an organizational unit would be deleted.
 
 ## Voir aussi
 
-- [Remove-PSGPOLink](remove-psgpolink.md)
+- [Remove-HMADLink](remove-hmadlink.md)
 - [Toutes les commandes](../commands.md)

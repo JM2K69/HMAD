@@ -61,7 +61,7 @@ function Get-ADReplicationConnection {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-adreplicationconnection/
 
     .LINK
-        Get-PSGPOReplicationConnection
+        Get-HMADReplicationConnection
 
     .LINK
         Set-ADReplicationConnection

@@ -1,6 +1,6 @@
 <#
     The ADMX files of Windows, neither shipped with the module nor kept in its repository: the
-    files of Microsoft are not ours to publish. Install-PSGPOAdmx downloads the package of
+    files of Microsoft are not ours to publish. Install-HMADAdmx downloads the package of
     Microsoft (Administrative Templates (.admx) for Windows 11, an .msi) and extracts its
     PolicyDefinitions folder. Resources/PolicyDefinitions.json pins that package (its address,
     size and SHA-256) and each set of files it holds (the .admx files, then each language folder
@@ -58,7 +58,7 @@ function Get-PSGPOAdmxPackage {
     (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Resources' 'PolicyDefinitions.json') -Raw | ConvertFrom-Json).Package
 }
 
-# The package of Microsoft (or of another publisher, Install-PSGPOProductAdmx) into $Path:
+# The package of Microsoft (or of another publisher, Install-HMADProductAdmx) into $Path:
 # downloaded, or copied from $Source (a copy downloaded on another computer). Throws when it is
 # not the package pinned (its size, its SHA-256).
 function Save-PSGPOAdmxPackage {
@@ -154,7 +154,7 @@ function Assert-PSGPOAdmxSet {
     }
 }
 
-# Where Install-PSGPOAdmx puts the files: next to the module, else the data folder of the user.
+# Where Install-HMADAdmx puts the files: next to the module, else the data folder of the user.
 # Get-PSGPOAdmxCandidate looks in both.
 function Get-PSGPOAdmxInstallFolder {
     [CmdletBinding()]
@@ -183,7 +183,7 @@ function Resolve-PSGPOAdmxInstallPath {
     foreach ($candidate in $candidates) {
         $parent = Split-Path -Parent $candidate
         try {
-            # Even under -WhatIf (Install-PSGPOAdmx -WhatIf names the folder): a probe, not a change.
+            # Even under -WhatIf (Install-HMADAdmx -WhatIf names the folder): a probe, not a change.
             if (-not (Test-Path -LiteralPath $parent -PathType Container)) { $null = New-Item -ItemType Directory -Path $parent -Force -ErrorAction Stop -WhatIf:$false }
             $probe = Join-Path $parent ".write-$([guid]::NewGuid())"
             [System.IO.File]::WriteAllText($probe, '')

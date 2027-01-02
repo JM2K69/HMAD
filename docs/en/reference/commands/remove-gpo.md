@@ -15,7 +15,7 @@ Remove-GPO [[-Name] <string>] [-Domain <string>] [-Server <string>] [-KeepLinks]
 
 Same name and parameters as Remove-GPO of the GroupPolicy module of Microsoft: the links of the GPO in its domain are deleted, then its container in the directory and its folder in SYSVOL. A link the account has no right to delete remains, with a warning, and the GPO is deleted all the same.
 
-As with Microsoft's command the GPO is not backed up first: Remove-PSGPO does it, and lets the GPO be created again.
+As with Microsoft's command the GPO is not backed up first: Remove-HMADGpo does it, and lets the GPO be created again.
 
 No confirmation is asked, as with Microsoft's command: use -WhatIf or -Confirm.
 
@@ -97,5 +97,5 @@ Says which GPOs would be deleted.
 
 ## Related
 
-- [Remove-PSGPO](remove-psgpo.md)
+- [Remove-HMADGpo](remove-hmadgpo.md)
 - [All the commands](../commands.md)

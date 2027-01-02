@@ -26,7 +26,7 @@ nor be the same.
 
 | Setting | Default | |
 |---|---|---|
-| `Backup.Path` | empty | the [central backups](../features/backup-history.md#central-backups-for-tier-0), the same for every console: a share of a file server (`\\server\gpo-backups`), not SYSVOL, prepared by `Initialize-PSGPOBackupShare`, for Tier 0 only; empty: the folder of the History tab of each account |
+| `Backup.Path` | empty | the [central backups](../features/backup-history.md#central-backups-for-tier-0), the same for every console: a share of a file server (`\\server\gpo-backups`), not SYSVOL, prepared by `Initialize-HMADBackupShare`, for Tier 0 only; empty: the folder of the History tab of each account |
 | `Backup.ApprovedLabel` | `Approved` | label of the approved versions: the newest backup with it is the reference of the drift |
 | `Backup.TemplateLabel` | `Template` | label of the templates of new GPOs |
 
@@ -37,13 +37,13 @@ A label has at most 64 characters, without comma, tab or line break; the two lab
 | Setting | Default | |
 |---|---|---|
 | `Audit.Enabled` | `$true` | the changes are written to the [audit log](../features/audit-log.md); `$false`: they are not (the changes are still made) |
-| `Audit.Path` | empty | the [central audit log](../features/audit-log.md#the-central-log-a-folder-per-tier), the same for every console: a share of a file server (`\\server\gpo-audit`), not SYSVOL, prepared by `Initialize-PSGPOAuditShare`; empty: the folder `Audit` of the backups of the account |
+| `Audit.Path` | empty | the [central audit log](../features/audit-log.md#the-central-log-a-folder-per-tier), the same for every console: a share of a file server (`\\server\gpo-audit`), not SYSVOL, prepared by `Initialize-HMADAuditShare`; empty: the folder `Audit` of the backups of the account |
 | `Audit.Tiers.Tier1` | empty | groups of Tier 1, separated by commas: they write in the folder `Tier1` of the central log and read the changes of their tier |
 | `Audit.Tiers.Tier2` | empty | groups of Tier 2: the folder `Tier2` |
 | `Audit.Readers` | empty | groups that read every tier without writing (auditors) |
 | `Audit.TierReaders.Tier1`, `Audit.TierReaders.Tier2` | empty | groups that read the folder of one tier only, without writing, never the one of Tier 0: an auditor of a tier, the account of a service that sends the changes outside Tier 0 |
-| `Audit.Purgers` | empty | groups that run the retention (`Invoke-PSGPOAuditRetention`): they read every tier, delete the files of the old months and write the archives, without being administrators of the domain (the group of a gMSA) |
-| `Audit.RetentionMonths` | `13` | months the central log keeps: `Invoke-PSGPOAuditRetention` archives the older ones in `Archive`, then deletes their files; `0` keeps everything |
+| `Audit.Purgers` | empty | groups that run the retention (`Invoke-HMADAuditRetention`): they read every tier, delete the files of the old months and write the archives, without being administrators of the domain (the group of a gMSA) |
+| `Audit.RetentionMonths` | `13` | months the central log keeps: `Invoke-HMADAuditRetention` archives the older ones in `Archive`, then deletes their files; `0` keeps everything |
 
 ## Log
 
@@ -103,7 +103,7 @@ the domain does not know stops the creation of GPOs, rather than give the wrong 
 
 ## Password
 
-The passwords HMAD generates: `New-PSGPOPassword`, and the reset of a password and the new accounts
+The passwords HMAD generates: `New-HMADPassword`, and the reset of a password and the new accounts
 of the console. Each one meets the complexity of a domain and has at least the minimum length of its
 password policy, whatever these settings say.
 
@@ -119,11 +119,11 @@ password policy, whatever these settings say.
 
 | Setting | Default | |
 |---|---|---|
-| `Delegation.Roles` | `@()` | the roles of the domain: a table for each one, its `Name`, its `Description`, its `Tasks` (the names of `Get-PSGPODelegationTask`) and its `Permissions` (as `Add-PSGPOObjectPermission` describes them, without `principal`: the account is the one the role is granted to) |
+| `Delegation.Roles` | `@()` | the roles of the domain: a table for each one, its `Name`, its `Description`, its `Tasks` (the names of `Get-HMADDelegationTask`) and its `Permissions` (as `Add-HMADObjectPermission` describes them, without `principal`: the account is the one the role is granted to) |
 
 The console [Delegation and Roles](../features/delegation-and-roles.md) and `New-`, `Set-` and
-`Remove-PSGPODelegationRole` write them (an administrator of the domain), the other settings as they
-are, with those [of OADUC](#oaduc) the first time; `Grant-PSGPODelegation -Role` grants them. A role has a name no other role has, a task or a
+`Remove-HMADDelegationRole` write them (an administrator of the domain), the other settings as they
+are, with those [of OADUC](#oaduc) the first time; `Grant-HMADDelegation -Role` grants them. A role has a name no other role has, a task or a
 permission at least.
 
 ```powershell
@@ -144,9 +144,9 @@ Delegation = @{
 
 The DHCP servers of Windows are not there: they are those authorized in the domain. The secrets never
 are: the console of the [DHCP](../features/dhcp.md) asks the password of the API of Kea and the secret
-of the key of OMAPI, `Get-PSGPODhcpServer` takes them (`-KeaCredential`, `-OmapiKey`), kept for the
-session only; a setting HMAD does not know is refused. `Register-PSGPODhcpServer` and
-`Unregister-PSGPODhcpServer` write them (an administrator of the domain), the other settings as they
+of the key of OMAPI, `Get-HMADDhcpServer` takes them (`-KeaCredential`, `-OmapiKey`), kept for the
+session only; a setting HMAD does not know is refused. `Register-HMADDhcpServer` and
+`Unregister-HMADDhcpServer` write them (an administrator of the domain), the other settings as they
 are.
 
 ```powershell
@@ -168,7 +168,7 @@ What [OADUC](../getting-started/from-oaduc.md), now part of HMAD, left in the do
 | `Oaduc.Read` | `$true` | the roles and the DHCP servers of `SYSVOL\<domain>\OADUC\Configuration.psd1` are used with those of HMAD, whose role or server wins when both have the same name. The first change of a role or of a server copies them all here and writes `$false` |
 | `Oaduc.AuditPath` | empty | the folder of the audit log of OADUC, when it is not the one of `Audit.Path`: its changes are shown with those of HMAD, its old months archived. Empty: the folder the configuration of OADUC names, else its own on the computer |
 
-HMAD never writes the configuration of OADUC. `(Get-PSGPOConfiguration).Oaduc` says what was found there,
+HMAD never writes the configuration of OADUC. `(Get-HMADConfiguration).Oaduc` says what was found there,
 or why it is not used.
 
 ## AddOns

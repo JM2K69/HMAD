@@ -1,5 +1,5 @@
 <#
-    The copy of a GPO in its domain, as Copy and Paste of GPMC (Copy-PSGPO, Copy... in the
+    The copy of a GPO in its domain, as Copy and Paste of GPMC (Copy-HMADGpo, Copy... in the
     console): a new GPO with the files of the folder of the source (its settings and its comment),
     its status, its client-side extensions and its WMI filter; not its links. Its permissions are
     those of a new GPO, or those of the source (-CopyAcl: Preserve the existing permissions of
@@ -51,7 +51,7 @@ function Copy-PSGPOContent {
     }
 }
 
-# A row of permissions not copied, as Copy-PSGPO and the console say it: the account, its level.
+# A row of permissions not copied, as Copy-HMADGpo and the console say it: the account, its level.
 function Get-PSGPOCopySkippedText {
     [CmdletBinding()]
     [OutputType([string])]

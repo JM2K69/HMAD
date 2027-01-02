@@ -106,7 +106,7 @@ function Set-ADFineGrainedPasswordPolicy {
         https://jm2k69.github.io/HMAD/en/reference/commands/set-adfinegrainedpasswordpolicy/
 
     .LINK
-        Set-PSGPOFineGrainedPasswordPolicy
+        Set-HMADFineGrainedPasswordPolicy
 
     .LINK
         Get-ADFineGrainedPasswordPolicy

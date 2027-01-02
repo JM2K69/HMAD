@@ -81,7 +81,7 @@ function Set-ADReplicationSiteLink {
         https://jm2k69.github.io/HMAD/en/reference/commands/set-adreplicationsitelink/
 
     .LINK
-        Set-PSGPOReplicationSiteLink
+        Set-HMADReplicationSiteLink
 
     .LINK
         Get-ADReplicationSiteLink

@@ -260,7 +260,7 @@ InModuleScope -ModuleName HMAD {
                     'B:32:A9D1CA15768811D1ADED00C04FD8D5CD:OU=People,DC=contoso,DC=com') } }
             }
             Mock Invoke-PSGPOLdapSearch { }
-            (Get-PSGPODirectory -Server 'dc1.contoso.com').GetUsersContainer() | Should -Be 'OU=People,DC=contoso,DC=com'
+            (Get-HMADDirectory -Server 'dc1.contoso.com').GetUsersContainer() | Should -Be 'OU=People,DC=contoso,DC=com'
         }
     }
 }

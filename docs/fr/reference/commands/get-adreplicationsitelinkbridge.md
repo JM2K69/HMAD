@@ -91,6 +91,6 @@ The bridges of a site link.
 
 ## Voir aussi
 
-- [Get-PSGPOReplicationSiteLinkBridge](get-psgporeplicationsitelinkbridge.md)
+- [Get-HMADReplicationSiteLinkBridge](get-hmadreplicationsitelinkbridge.md)
 - [Get-ADReplicationSiteLink](get-adreplicationsitelink.md)
 - [Toutes les commandes](../commands.md)

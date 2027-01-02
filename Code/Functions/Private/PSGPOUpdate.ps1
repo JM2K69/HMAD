@@ -1,6 +1,6 @@
 <#
     Versions of HMAD, as semantic versions (0.1.4-alpha): the one loaded, and those of the PowerShell
-    Gallery (Test-PSGPOUpdate). A prerelease comes before its release (0.1.4-alpha < 0.1.4), and the
+    Gallery (Test-HMADUpdate). A prerelease comes before its release (0.1.4-alpha < 0.1.4), and the
     prereleases sort by their label (alpha < beta < rc).
 #>
 
@@ -283,7 +283,7 @@ function Write-PSGPOImportBanner {
         if (-not @(Get-PSGPOPackageAddOn).Count -and -not (Test-PSGPOUpdateCheckSkipped)) {
             $latest = Get-PSGPOLatestGalleryVersion -Installed $installed.Version
             if ($latest -and $latest -gt $installed.Version) {
-                $message += "`nHMAD $latest is available on the PowerShell Gallery: $(Get-PSGPOUpdateCommand -InstalledPath $installed.Path -Latest $latest), then open a new PowerShell session. (Test-PSGPOUpdate for the details; PSGPOTOOLS_SKIP_UPDATE_CHECK=1 skips this check.)"
+                $message += "`nHMAD $latest is available on the PowerShell Gallery: $(Get-PSGPOUpdateCommand -InstalledPath $installed.Path -Latest $latest), then open a new PowerShell session. (Test-HMADUpdate for the details; PSGPOTOOLS_SKIP_UPDATE_CHECK=1 skips this check.)"
             }
         }
         Write-Information -MessageData $message -InformationAction Continue

@@ -4,7 +4,7 @@
     type of its values, whether it takes a list of them, its description, its default value
     (Windows) and the fields of a record (Kea). The code, the type and the vendor class of a
     definition stay; a standard option keeps its definition. OK writes it
-    (Add-PSGPODhcpOptionDefinition, Set-PSGPODhcpOptionDefinition: the add-ons, the audit log); the
+    (Add-HMADDhcpOptionDefinition, Set-HMADDhcpOptionDefinition: the add-ons, the audit log); the
     window stays open with the reason when it is refused.
 #>
 
@@ -72,7 +72,7 @@ $(Get-PSGPOWindowResourceXaml)
 "@
 }
 
-# The types of the values of an option, as Add-PSGPODhcpOptionDefinition takes them.
+# The types of the values of an option, as Add-HMADDhcpOptionDefinition takes them.
 $script:PSGPODhcpDefinitionType = @('IPv4Address', 'String', 'UInt8', 'UInt16', 'UInt32', 'UInt64', 'Int8', 'Int16', 'Int32', 'Boolean', 'Fqdn', 'Binary', 'Encapsulated', 'IPv6Address', 'Record')
 
 # The window of a definition, not shown: the console shows it owned by its window. $Definition:
@@ -167,7 +167,7 @@ function Invoke-PSGPODhcpDefinitionWindowOk {
     try {
         if (-not $name) { throw (Get-PSGPOText 'The name of the option is required.') }
         if ($State.Definition) {
-            $State.Saved = Set-PSGPODhcpOptionDefinition -Definition $State.Definition @common
+            $State.Saved = Set-HMADDhcpOptionDefinition -Definition $State.Definition @common
         } else {
             $type = "$($ui.definitionTypeComboBox.SelectedItem)"
             $vendor = $State.Vendors[[Math]::Max(0, $ui.definitionVendorComboBox.SelectedIndex)]
@@ -175,7 +175,7 @@ function Invoke-PSGPODhcpDefinitionWindowOk {
             if ($type -eq 'Record') { $common.RecordType = [string[]]@("$($ui.definitionRecordTextBox.Text)" -split '[\s,;]+' | Where-Object { $_ }) }
             if (-not @($common.DefaultValue).Count) { $common.Remove('DefaultValue') }
             $code = if ($null -ne $ui.definitionCodeUpDown.Value) { [int]$ui.definitionCodeUpDown.Value } else { 0 }
-            $State.Saved = Add-PSGPODhcpOptionDefinition -DhcpServer $State.DhcpServer -OptionId $code -Type $type -Multiple:([bool]$ui.definitionMultipleCheckBox.IsChecked) @common
+            $State.Saved = Add-HMADDhcpOptionDefinition -DhcpServer $State.DhcpServer -OptionId $code -Type $type -Multiple:([bool]$ui.definitionMultipleCheckBox.IsChecked) @common
         }
     } catch {
         $ui.definitionErrorTextBlock.Text = Get-PSGPOText 'Not saved: {0}' $_.Exception.GetBaseException().Message

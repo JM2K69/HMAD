@@ -42,7 +42,7 @@ function Remove-ADGroup {
         https://jm2k69.github.io/HMAD/en/reference/commands/remove-adgroup/
 
     .LINK
-        Remove-PSGPOObject
+        Remove-HMADObject
 
     .LINK
         Get-ADGroup
@@ -67,6 +67,6 @@ function Remove-ADGroup {
     process {
         Use-PSGPOActiveDirectoryCallerPreference -Cmdlet $PSCmdlet
         $target = Resolve-PSGPOActiveDirectoryTarget -Cmdlet $PSCmdlet -BoundParameters $PSBoundParameters -Identity $Identity -Type Group
-        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Remove')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Remove-PSGPOObject }
+        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Remove')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Remove-HMADObject }
     }
 }

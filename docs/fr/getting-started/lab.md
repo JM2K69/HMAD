@@ -96,7 +96,7 @@ de son tier.
   lecture et écriture de `gPLink` et `gPOptions` ;
 - **la création de GPO**, par le [workflow d'approbation](../workflows/approval.md) : une délégation
   fine, jamais Group Policy Creator Owners, dont les membres créent des GPO hors du workflow.
-  `Initialize-PSGPOWorkflow -Apply` leur donne le droit de créer des objets `groupPolicyContainer`
+  `Initialize-HMADWorkflow -Apply` leur donne le droit de créer des objets `groupPolicyContainer`
   dans `CN=Policies,CN=System` et leur dossier dans le dossier `Policies` de SYSVOL ; leurs GPO
   attendent l'approbation d'un administrateur du domaine.
 
@@ -106,7 +106,7 @@ administrateur du domaine, **Paramètres** : `Workflow.Enabled` = `True`, `Workf
 [Workflow d'approbation](../workflows/approval.md#1-configurer-le-workflow-tier-0-une-fois)). Sans cela,
 le script s'arrête avant de rien changer, et dit ce qu'il a lu.
 
-Le magasin central du domaine doit exister aussi (`Install-PSGPOAdmx -CentralStore`, ou une copie
+Le magasin central du domaine doit exister aussi (`Install-HMADAdmx -CentralStore`, ou une copie
 d'un dossier `PolicyDefinitions`) : sans lui, les créateurs n'ont aucun droit, car l'un d'eux
 pourrait le créer et en être propriétaire ([durcissement](../technical/hardening.md#posture)).
 
@@ -156,7 +156,7 @@ compte qui n'a encore rien modifié.
 !!! tip "Seulement **Lier un objet de stratégie de groupe existant...** dans le menu de son UO"
     Le technicien ne crée pas de GPO : les droits du workflow manquent (le script a été lancé
     avant que `Workflow.Creators` soit réglé, ou avec `-WhatIf`). En administrateur du domaine,
-    `Initialize-PSGPOWorkflow` dit ce qui manque (`Missing`), `Initialize-PSGPOWorkflow -Apply`
+    `Initialize-HMADWorkflow` dit ce qui manque (`Missing`), `Initialize-HMADWorkflow -Apply`
     l'ajoute ; le technicien rouvre sa console.
 
 === "hardenbox.labo (Samba AD)"

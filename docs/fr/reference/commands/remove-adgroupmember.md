@@ -116,6 +116,6 @@ Empties a group without asking.
 
 ## Voir aussi
 
-- [Remove-PSGPOGroupMember](remove-psgpogroupmember.md)
+- [Remove-HMADGroupMember](remove-hmadgroupmember.md)
 - [Add-ADGroupMember](add-adgroupmember.md)
 - [Toutes les commandes](../commands.md)

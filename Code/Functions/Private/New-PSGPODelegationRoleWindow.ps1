@@ -1,7 +1,7 @@
 <#
     The window of a role of the delegation of control, opened from the window Delegation of Control
     by an administrator of the domain (New role..., Edit role...): its name, its description, the
-    tasks it gives (Get-PSGPODelegationTask) and permissions of its own, each one made in the window
+    tasks it gives (Get-HMADDelegationTask) and permissions of its own, each one made in the window
     of an entry without its account (the account is the one the role is granted to). OK writes the
     roles of the domain to its configuration (Delegation.Roles); a refusal is said in the window,
     which stays open.

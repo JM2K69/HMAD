@@ -16,7 +16,7 @@ function Start-PSGPOPolicyAnalyzerWindow {
         # GPOs of the domain are asked for when not given.
         [AllowNull()] [GPOToolsDirectory]$Directory,
 
-        # Parameters of Get-PSGPODirectory (Server, Credential, UseSsl).
+        # Parameters of Get-HMADDirectory (Server, Credential, UseSsl).
         [hashtable]$DomainParameters = @{},
 
         # The folder of the .PolicyRules files shown at start, instead of the one of the last time.

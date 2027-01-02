@@ -3,8 +3,8 @@
     the Status tab of GPMC (Group Policy Infrastructure Status) and gpotool check them: each
     domain controller is read, its directory (the group policy containers) and its SYSVOL (the
     folders of Policies, the GPT.INI of each GPO), and compared to the baseline, the domain
-    controller the directory was read from (its PDC emulator, as GPMC reads it). Test-PSGPOHealth
-    and Get-PSGPOReplicationStatus return them, the Status tab of the domain shows them.
+    controller the directory was read from (its PDC emulator, as GPMC reads it). Test-HMADHealth
+    and Get-HMADReplicationStatus return them, the Status tab of the domain shows them.
 #>
 
 # A folder of a GPO in Policies: named after its GUID, with what a conflict of the replication
@@ -389,8 +389,8 @@ function Get-PSGPOSysvolPermissionProblem {
 #   Collected    when
 #   Controllers  one row per domain controller: Name, IsBaseline, IsPdcEmulator, ServerType,
 #                GpoCount, Differences (its rows of Replication not in sync), Problem
-#   Replication  PSGPOTools.ReplicationStatus rows (Get-PSGPOReplicationStatus)
-#   Findings     PSGPOTools.HealthFinding rows (Test-PSGPOHealth)
+#   Replication  PSGPOTools.ReplicationStatus rows (Get-HMADReplicationStatus)
+#   Findings     PSGPOTools.HealthFinding rows (Test-HMADHealth)
 # $Name: the GPOs by display name (wildcards); the folders and links without a GPO are then left out.
 function Get-PSGPOHealthData {
     [CmdletBinding()]

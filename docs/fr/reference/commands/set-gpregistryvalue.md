@@ -153,5 +153,5 @@ Copies the values of a key, set or deleted, to another GPO.
 
 ## Voir aussi
 
-- [Get-PSGPOPolicyRuleSet](get-psgpopolicyruleset.md)
+- [Get-HMADPolicyRuleSet](get-hmadpolicyruleset.md)
 - [Toutes les commandes](../commands.md)

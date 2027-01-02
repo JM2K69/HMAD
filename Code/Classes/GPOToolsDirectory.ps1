@@ -6,9 +6,9 @@
     GPOToolsAdDirectory, which GPOToolsDirectory adds the Group Policy to: one directory for every
     console.
 
-    GPOToolsDirectory keeps the directory in memory: read from JSON (Import-PSGPODirectory), its
+    GPOToolsDirectory keeps the directory in memory: read from JSON (Import-HMADDirectory), its
     changes stay in memory. GPOToolsLdapDirectory is read from a domain over LDAP
-    (Get-PSGPODirectory, Windows AD or Samba AD) and writes its changes to the domain through
+    (Get-HMADDirectory, Windows AD or Samba AD) and writes its changes to the domain through
     the hidden Save* methods, which run before the in-memory change.
 
     gPLink (MS-GPOL 2.2.2): [LDAP://<GPO DN>;<options>]... with options bit 0 = link disabled and
@@ -187,7 +187,7 @@ class GPOToolsSom {
 class GPOToolsDirectory : GPOToolsAdDirectory {
     [GPOToolsSom]$Domain
     [System.Collections.Generic.List[GPOToolsGpo]]$Gpos
-    # The Group Policy of the domain (GPOs, links, WMI filters) was not read: Get-PSGPODirectory
+    # The Group Policy of the domain (GPOs, links, WMI filters) was not read: Get-HMADDirectory
     # -SkipGpo, for the consoles and the commands of the objects of the domain
     [bool]$IsGpoSkipped
     # Container of the users and groups (wellKnownObjects of the domain); CN=Users when not read
@@ -1230,7 +1230,7 @@ class GPOToolsDirectory : GPOToolsAdDirectory {
     }
 }
 
-# Directory read from a domain over LDAP (Get-PSGPODirectory); its changes are written to the
+# Directory read from a domain over LDAP (Get-HMADDirectory); its changes are written to the
 # domain: GPOs created and deleted with RSAT (Windows) or samba-tool (Linux), links written over
 # LDAP.
 class GPOToolsLdapDirectory : GPOToolsDirectory {

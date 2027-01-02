@@ -108,6 +108,6 @@ Adds the users of a city to a group.
 
 ## Voir aussi
 
-- [Add-PSGPOGroupMember](add-psgpogroupmember.md)
+- [Add-HMADGroupMember](add-hmadgroupmember.md)
 - [Get-ADPrincipalGroupMembership](get-adprincipalgroupmembership.md)
 - [Toutes les commandes](../commands.md)

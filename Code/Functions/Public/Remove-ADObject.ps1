@@ -50,7 +50,7 @@ function Remove-ADObject {
         https://jm2k69.github.io/HMAD/en/reference/commands/remove-adobject/
 
     .LINK
-        Remove-PSGPOObject
+        Remove-HMADObject
 
     .LINK
         Get-ADObject
@@ -83,6 +83,6 @@ function Remove-ADObject {
             return
         }
         $target = Resolve-PSGPOActiveDirectoryTarget -Cmdlet $PSCmdlet -BoundParameters $PSBoundParameters -Identity $Identity -Type Object
-        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Remove')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Remove-PSGPOObject -Parameter @{ Recursive = [bool]$Recursive } }
+        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Remove')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Remove-HMADObject -Parameter @{ Recursive = [bool]$Recursive } }
     }
 }

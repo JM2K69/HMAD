@@ -1098,7 +1098,7 @@ function Set-PSGPOWindowsDhcpOption {
         return
     }
     $known = $DhcpServer.FindOptionDefinition($Option.OptionId, "$vendor")
-    if (-not $known) { throw "The DHCP server $($DhcpServer.Name) does not define the option $($Option.OptionId)$(if ($vendor) { " of the vendor class $vendor" }): define it first (Add-PSGPODhcpOptionDefinition)." }
+    if (-not $known) { throw "The DHCP server $($DhcpServer.Name) does not define the option $($Option.OptionId)$(if ($vendor) { " of the vendor class $vendor" }): define it first (Add-HMADDhcpOptionDefinition)." }
     $type = $script:PSGPODhcpOptionType[$known.Type].Windows
     $values = ConvertTo-PSGPODhcpOptionValue -Definition (ConvertTo-PSGPODhcpOptionCheck -Definition $known) -Value $Option.Value
     $null = Invoke-PSGPODhcpApi -DhcpServer $DhcpServer -Operation SetOptionValueOf -ArgumentList (@([uint32]$Option.OptionId) + $level + $names + @([int]$type, [string[]]@($values)))

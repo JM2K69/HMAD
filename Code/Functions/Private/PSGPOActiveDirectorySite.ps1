@@ -461,7 +461,7 @@ function Write-PSGPOReplicationChange {
     Invoke-PSGPOActiveDirectoryCommand -Cmdlet $Cmdlet -Target $Target -PassThru:$PassThru -Command {
         param($Target)
         Invoke-PSGPOReplicationPlan -Directory $Target.Directory -Plan $Target.Plan
-        if ($null -ne $Target.Protected) { Set-PSGPOObject -Identity $Target.DistinguishedName -Directory $Target.Directory -ProtectedFromAccidentalDeletion $Target.Protected -Confirm:$false -ErrorAction Stop }
+        if ($null -ne $Target.Protected) { Set-HMADObject -Identity $Target.DistinguishedName -Directory $Target.Directory -ProtectedFromAccidentalDeletion $Target.Protected -Confirm:$false -ErrorAction Stop }
     }
 }
 

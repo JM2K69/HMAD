@@ -231,7 +231,7 @@ function Set-ADUser {
         https://jm2k69.github.io/HMAD/en/reference/commands/set-aduser/
 
     .LINK
-        Set-PSGPOObject
+        Set-HMADObject
 
     .LINK
         Get-ADUser

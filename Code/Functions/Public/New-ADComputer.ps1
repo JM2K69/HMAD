@@ -148,7 +148,7 @@ function New-ADComputer {
         https://jm2k69.github.io/HMAD/en/reference/commands/new-adcomputer/
 
     .LINK
-        New-PSGPOComputer
+        New-HMADComputer
 
     .LINK
         Set-ADComputer

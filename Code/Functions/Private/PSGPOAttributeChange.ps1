@@ -9,7 +9,7 @@
 #>
 
 # The attributes never changed here: those the domain controller keeps (its identity, its name: a
-# rename; its groups: their members; when it changed), and the passwords (Set-PSGPOAccountPassword,
+# rename; its groups: their members; when it changed), and the passwords (Set-HMADAccountPassword,
 # the LAPS page).
 $script:PSGPOSystemAttribute = @(
     'objectGUID', 'objectSid', 'objectClass', 'objectCategory', 'distinguishedName', 'name', 'cn', 'ou', 'dc', 'instanceType', 'nTSecurityDescriptor',
@@ -25,9 +25,9 @@ function Test-PSGPOAttributeChangeable {
     [OutputType([string])]
     param([Parameter(Mandatory)] [string]$Name)
 
-    if ($Name -in 'unicodePwd', 'userPassword', 'dBCSPwd') { return "'$Name' is a password: Set-PSGPOAccountPassword (Reset Password) changes it." }
-    if ($Name -in 'name', 'cn', 'ou', 'distinguishedName') { return "'$Name' is the name of the object: Rename-PSGPOObject (Rename) changes it." }
-    if ($Name -eq 'memberOf') { return "'memberOf' is kept by the domain controller from the members of the groups: Add-PSGPOGroupMember changes it." }
+    if ($Name -in 'unicodePwd', 'userPassword', 'dBCSPwd') { return "'$Name' is a password: Set-HMADAccountPassword (Reset Password) changes it." }
+    if ($Name -in 'name', 'cn', 'ou', 'distinguishedName') { return "'$Name' is the name of the object: Rename-HMADObject (Rename) changes it." }
+    if ($Name -eq 'memberOf') { return "'memberOf' is kept by the domain controller from the members of the groups: Add-HMADGroupMember changes it." }
     if ($Name -in $script:PSGPOLapsSecretAttribute) { return "'$Name' holds a LAPS password: its client writes it." }
     if ($Name -in $script:PSGPOSystemAttribute) { return "'$Name' is kept by the domain controller." }
     $null

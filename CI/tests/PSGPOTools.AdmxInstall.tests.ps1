@@ -1,7 +1,7 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
 # The ADMX files of Windows installed from the package of Microsoft (PSGPOAdmxInstall.ps1,
-# Install-PSGPOAdmx): the catalog that pins the package and its files, the hash of a set of files,
+# Install-HMADAdmx): the catalog that pins the package and its files, the hash of a set of files,
 # the languages chosen, and the install from a package (the download and the extraction mocked),
 # into a folder or the central store. The real package is extracted by CI/Get-AdmxSource.ps1
 # before the tests; the copy into a real SYSVOL is tested in PSGPOTools.Ldap.tests.ps1.
@@ -103,7 +103,7 @@ InModuleScope -ModuleName HMAD {
         }
     }
 
-    Describe 'Install-PSGPOAdmx' {
+    Describe 'Install-HMADAdmx' {
         BeforeAll {
             Mock Get-PSGPOAdmxCatalog { $script:Catalog }
             # The package: bytes of a test, pinned by their size and SHA-256.
@@ -133,7 +133,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Installs the .admx files and the languages asked for, from the package of Microsoft' {
             $Path = Join-Path $TestDrive "folder-$([guid]::NewGuid().ToString('N'))"
-            $Result = Install-PSGPOAdmx -Path $Path -UICulture fr-FR -Confirm:$false
+            $Result = Install-HMADAdmx -Path $Path -UICulture fr-FR -Confirm:$false
             $Result.Path | Should -Be ([System.IO.Path]::GetFullPath($Path))
             $Result.Languages | Should -Be @('fr-FR')
             $Result.Files | Should -Be 4
@@ -146,7 +146,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Installs every language with -AllLanguages' {
             $Path = Join-Path $TestDrive "folder-$([guid]::NewGuid().ToString('N'))"
-            $Result = Install-PSGPOAdmx -Path $Path -AllLanguages -Confirm:$false
+            $Result = Install-HMADAdmx -Path $Path -AllLanguages -Confirm:$false
             $Result.Languages | Should -Be @('en-US', 'fr-FR')
             $Result.Files | Should -Be 6
         }
@@ -155,20 +155,20 @@ InModuleScope -ModuleName HMAD {
             $script:Download = Join-Path $TestDrive 'other.msi'
             [System.IO.File]::WriteAllBytes($script:Download, [byte[]](200..1))
             $Path = Join-Path $TestDrive "folder-$([guid]::NewGuid().ToString('N'))"
-            { Install-PSGPOAdmx -Path $Path -UICulture en-US -Confirm:$false } | Should -Throw '*download of https://download.microsoft.com/*is not the package HMAD pins*SHA-256*nothing is installed*'
+            { Install-HMADAdmx -Path $Path -UICulture en-US -Confirm:$false } | Should -Throw '*download of https://download.microsoft.com/*is not the package HMAD pins*SHA-256*nothing is installed*'
             Should -Invoke Expand-PSGPOAdmxMsi -Times 0 -Exactly
             Test-Path -LiteralPath $Path | Should -BeFalse
         }
 
         It 'Installs from -MsiPath without downloading, and refuses another file' {
             $Path = Join-Path $TestDrive "folder-$([guid]::NewGuid().ToString('N'))"
-            $Result = Install-PSGPOAdmx -Path $Path -UICulture en-US -MsiPath $script:PackageFile -Confirm:$false
+            $Result = Install-HMADAdmx -Path $Path -UICulture en-US -MsiPath $script:PackageFile -Confirm:$false
             $Result.Files | Should -Be 4
             Should -Invoke Invoke-WebRequest -Times 0 -Exactly
             $Other = Join-Path $TestDrive 'other-copy.msi'
             [System.IO.File]::WriteAllBytes($Other, [byte[]](1..199))
-            { Install-PSGPOAdmx -Path (Join-Path $TestDrive 'never') -MsiPath $Other -Confirm:$false } | Should -Throw "*other-copy.msi' is not the package HMAD pins*"
-            { Install-PSGPOAdmx -Path (Join-Path $TestDrive 'never') -MsiPath (Join-Path $TestDrive 'missing.msi') -Confirm:$false } | Should -Throw "*No file*missing.msi*Administrative Templates.msi*"
+            { Install-HMADAdmx -Path (Join-Path $TestDrive 'never') -MsiPath $Other -Confirm:$false } | Should -Throw "*other-copy.msi' is not the package HMAD pins*"
+            { Install-HMADAdmx -Path (Join-Path $TestDrive 'never') -MsiPath (Join-Path $TestDrive 'missing.msi') -Confirm:$false } | Should -Throw "*No file*missing.msi*Administrative Templates.msi*"
             Test-Path -LiteralPath (Join-Path $TestDrive 'never') | Should -BeFalse
         }
 
@@ -178,7 +178,7 @@ InModuleScope -ModuleName HMAD {
             [System.IO.File]::WriteAllText((Join-Path $Tampered 'Two.admx'), "<policyDefinitions>changed</policyDefinitions>`n")
             $script:Extracted = $Tampered
             $Path = Join-Path $TestDrive "folder-$([guid]::NewGuid().ToString('N'))"
-            { Install-PSGPOAdmx -Path $Path -UICulture en-US -Confirm:$false } | Should -Throw '*does not hold the ADMX files HMAD pins*.admx files differ*nothing is installed*'
+            { Install-HMADAdmx -Path $Path -UICulture en-US -Confirm:$false } | Should -Throw '*does not hold the ADMX files HMAD pins*.admx files differ*nothing is installed*'
             Test-Path -LiteralPath $Path | Should -BeFalse
         }
 
@@ -186,29 +186,29 @@ InModuleScope -ModuleName HMAD {
             $Partial = Join-Path $TestDrive 'partial'
             New-TestPolicyDefinitions -Path $Partial -Culture 'en-US'
             $script:Extracted = $Partial
-            { Install-PSGPOAdmx -Path (Join-Path $TestDrive 'never') -UICulture fr-FR -Confirm:$false } | Should -Throw '*none of the fr-FR .adml files*'
+            { Install-HMADAdmx -Path (Join-Path $TestDrive 'never') -UICulture fr-FR -Confirm:$false } | Should -Throw '*none of the fr-FR .adml files*'
         }
 
         It 'Keeps the ADMX files already there unless -Force, then keeps those of other products' {
             $Path = Join-Path $TestDrive "folder-$([guid]::NewGuid().ToString('N'))"
             $null = New-Item -ItemType Directory -Path $Path
             [System.IO.File]::WriteAllText((Join-Path $Path 'Vendor.admx'), '<policyDefinitions/>')
-            { Install-PSGPOAdmx -Path $Path -UICulture en-US -Confirm:$false } | Should -Throw '*already in*-Force*'
+            { Install-HMADAdmx -Path $Path -UICulture en-US -Confirm:$false } | Should -Throw '*already in*-Force*'
             Should -Invoke Invoke-WebRequest -Times 0 -Exactly
-            $null = Install-PSGPOAdmx -Path $Path -UICulture en-US -Force -Confirm:$false
+            $null = Install-HMADAdmx -Path $Path -UICulture en-US -Force -Confirm:$false
             @(Get-ChildItem -LiteralPath $Path -File -Filter '*.admx').Name | Sort-Object | Should -Be @('One.admx', 'Two.admx', 'Vendor.admx')
         }
 
         It 'Downloads nothing with -WhatIf' {
             $Path = Join-Path $TestDrive "folder-$([guid]::NewGuid().ToString('N'))"
-            Install-PSGPOAdmx -Path $Path -WhatIf | Should -BeNullOrEmpty
+            Install-HMADAdmx -Path $Path -WhatIf | Should -BeNullOrEmpty
             Should -Invoke Invoke-WebRequest -Times 0 -Exactly
             Test-Path -LiteralPath $Path | Should -BeFalse
         }
 
         It 'Says to give the package with -MsiPath when it cannot be downloaded' {
             Mock Invoke-WebRequest { throw 'No such host is known.' }
-            { Install-PSGPOAdmx -Path (Join-Path $TestDrive 'never') -Confirm:$false } | Should -Throw '*Cannot download https://download.microsoft.com/*No such host*details.aspx?id=1*-MsiPath*'
+            { Install-HMADAdmx -Path (Join-Path $TestDrive 'never') -Confirm:$false } | Should -Throw '*Cannot download https://download.microsoft.com/*No such host*details.aspx?id=1*-MsiPath*'
         }
 
         It 'Writes the central store of the domain controller, and the audit log' {
@@ -219,7 +219,7 @@ InModuleScope -ModuleName HMAD {
                 '\\dc.hardenbox.labo\SYSVOL\hardenbox.labo\Policies\PolicyDefinitions'
             }
             Mock Write-PSGPOAuditEntry { }
-            $Result = Install-PSGPOAdmx -CentralStore -Directory $Directory -UICulture en-US, fr-FR -Confirm:$false
+            $Result = Install-HMADAdmx -CentralStore -Directory $Directory -UICulture en-US, fr-FR -Confirm:$false
             $Result.Path | Should -Be '\\dc.hardenbox.labo\SYSVOL\hardenbox.labo\Policies\PolicyDefinitions'
             $script:Copied | Should -Be @('en-US/One.adml', 'en-US/Two.adml', 'fr-FR/One.adml', 'fr-FR/Two.adml', 'One.admx', 'Two.admx')
             Should -Invoke Write-PSGPOAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'InstallAdmx' -and $Details.Files -eq 6 -and $Details.Package -eq $script:Pin.Name -and $Details.Sha256 -eq $script:Pin.Sha256 }
@@ -288,19 +288,19 @@ InModuleScope -ModuleName HMAD {
             $Directory = [GPOToolsLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc.hardenbox.labo', 'Samba AD')
             Mock Test-PSGPOAdmxCentralStore { $true }
             Mock Copy-PSGPOAdmxCentralStore { }
-            { Install-PSGPOAdmx -CentralStore -Directory $Directory -Confirm:$false } | Should -Throw '*central store of hardenbox.labo has ADMX files*-Force*'
+            { Install-HMADAdmx -CentralStore -Directory $Directory -Confirm:$false } | Should -Throw '*central store of hardenbox.labo has ADMX files*-Force*'
             Should -Invoke Copy-PSGPOAdmxCentralStore -Times 0 -Exactly
             Should -Invoke Invoke-WebRequest -Times 0 -Exactly
         }
 
         It 'Refuses the central store of a domain that is not read from a domain controller' {
             $Directory = [GPOToolsDirectory]::new('hardenbox.labo')
-            { Install-PSGPOAdmx -CentralStore -Directory $Directory -Confirm:$false } | Should -Throw '*central store is in SYSVOL*'
+            { Install-HMADAdmx -CentralStore -Directory $Directory -Confirm:$false } | Should -Throw '*central store is in SYSVOL*'
         }
     }
 
     Describe 'ADMX folders found' {
-        It 'Finds the files of Install-PSGPOAdmx in the data folder of the user' {
+        It 'Finds the files of Install-HMADAdmx in the data folder of the user' {
             $Data = @(Get-PSGPOAdmxInstallFolder)[-1]
             Mock Get-PSGPOAdmxInstallFolder { (Join-Path $TestDrive 'module-admx'), (Join-Path $TestDrive 'data-admx') }
             Copy-Item -LiteralPath $script:Source -Destination (Join-Path $TestDrive 'data-admx') -Recurse

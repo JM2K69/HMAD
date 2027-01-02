@@ -350,6 +350,6 @@ Makes a computer in the container Computers and returns it.
 
 ## Voir aussi
 
-- [New-PSGPOComputer](new-psgpocomputer.md)
+- [New-HMADComputer](new-hmadcomputer.md)
 - [Set-ADComputer](set-adcomputer.md)
 - [Toutes les commandes](../commands.md)

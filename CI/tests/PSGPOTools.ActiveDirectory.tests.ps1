@@ -53,7 +53,7 @@ InModuleScope -ModuleName HMAD {
             $null
         }
         # No test reaches a domain, writes an audit log or reads a configuration.
-        Mock Get-PSGPODirectory { throw 'No directory was given to this test.' }
+        Mock Get-HMADDirectory { throw 'No directory was given to this test.' }
         Mock New-PSGPODirectoryConnection { throw 'No connection was given to this test.' }
         Mock Use-PSGPODomainConfiguration { }
         Mock Write-PSGPOLogEntry { }
@@ -155,8 +155,8 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Reading in memory' {
         BeforeAll {
-            $Sample = Import-PSGPODirectory -Path $SamplePath
-            Mock Get-PSGPODirectory { $Sample }
+            $Sample = Import-HMADDirectory -Path $SamplePath
+            Mock Get-HMADDirectory { $Sample }
             Clear-PSGPOActiveDirectoryCache
         }
         AfterAll { Clear-PSGPOActiveDirectoryCache }
@@ -251,8 +251,8 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Errors' {
         BeforeAll {
-            $Sample = Import-PSGPODirectory -Path $SamplePath
-            Mock Get-PSGPODirectory { $Sample }
+            $Sample = Import-HMADDirectory -Path $SamplePath
+            Mock Get-HMADDirectory { $Sample }
             Clear-PSGPOActiveDirectoryCache
         }
         AfterAll { Clear-PSGPOActiveDirectoryCache }
@@ -303,11 +303,11 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Says that the domain controller is not reached, and does not keep the directory' {
-            Mock Get-PSGPODirectory { throw 'LDAP connection to dc9 failed.' }
+            Mock Get-HMADDirectory { throw 'LDAP connection to dc9 failed.' }
             $Problem = Get-TestError { Get-ADUser -Filter * -Server dc9 }
             $Problem.FullyQualifiedErrorId | Should -Be 'ActiveDirectoryCmdlet:Microsoft.ActiveDirectory.Management.ADServerDownException,Get-ADUser'
             $Problem.CategoryInfo.Category | Should -Be 'ResourceUnavailable'
-            Mock Get-PSGPODirectory { $Sample }
+            Mock Get-HMADDirectory { $Sample }
             Get-ADUser -Identity amartin -Server dc9 | Should -Not -BeNullOrEmpty
         }
     }
@@ -315,20 +315,20 @@ InModuleScope -ModuleName HMAD {
     Describe 'The directory of a command' {
         BeforeEach {
             Clear-PSGPOActiveDirectoryCache
-            $Sample = Import-PSGPODirectory -Path $SamplePath
-            Mock Get-PSGPODirectory { $Sample }
+            $Sample = Import-HMADDirectory -Path $SamplePath
+            Mock Get-HMADDirectory { $Sample }
         }
         AfterAll { Clear-PSGPOActiveDirectoryCache }
 
         It 'Is read once for a server and an account, and again for others' {
             1..3 | ForEach-Object { $null = Get-ADUser -Identity amartin }
-            Should -Invoke Get-PSGPODirectory -Times 1 -Exactly
+            Should -Invoke Get-HMADDirectory -Times 1 -Exactly
             $null = Get-ADUser -Identity amartin -Server dc2.hardenbox.labo
-            Should -Invoke Get-PSGPODirectory -Times 1 -Exactly -ParameterFilter { $Server -eq 'dc2.hardenbox.labo' }
+            Should -Invoke Get-HMADDirectory -Times 1 -Exactly -ParameterFilter { $Server -eq 'dc2.hardenbox.labo' }
             $null = Get-ADUser -Identity amartin -Credential ([pscredential]::new('HARDENBOX\one', (ConvertTo-TestSecureString 'a')))
             $null = Get-ADUser -Identity amartin -Credential ([pscredential]::new('HARDENBOX\one', (ConvertTo-TestSecureString 'b')))
-            Should -Invoke Get-PSGPODirectory -Times 2 -Exactly -ParameterFilter { $Credential.UserName -eq 'HARDENBOX\one' } -Because 'another password is another account'
-            Should -Invoke Get-PSGPODirectory -Times 4 -Exactly
+            Should -Invoke Get-HMADDirectory -Times 2 -Exactly -ParameterFilter { $Credential.UserName -eq 'HARDENBOX\one' } -Because 'another password is another account'
+            Should -Invoke Get-HMADDirectory -Times 4 -Exactly
         }
 
         It 'Is read again for another Kerberos principal' -Skip:$IsWindows {
@@ -348,26 +348,26 @@ InModuleScope -ModuleName HMAD {
                 & $Write 'two'
                 $null = Get-ADUser -Identity amartin
             } finally { $env:KRB5CCNAME = $Before }
-            Should -Invoke Get-PSGPODirectory -Times 2 -Exactly
+            Should -Invoke Get-HMADDirectory -Times 2 -Exactly
         }
 
         It 'Is read again after a few minutes' {
             $null = Get-ADUser -Identity amartin
             foreach ($Known in $script:PSGPOActiveDirectoryCache.Values) { $Known.Read = [datetime]::UtcNow.AddMinutes(-($script:PSGPOActiveDirectoryCacheMinutes + 1)) }
             $null = Get-ADUser -Identity amartin
-            Should -Invoke Get-PSGPODirectory -Times 2 -Exactly
+            Should -Invoke Get-HMADDirectory -Times 2 -Exactly
         }
 
         It 'Takes a port and LDAPS from -Server, and a password over LDAPS only outside Windows' {
             $null = Get-ADUser -Identity amartin -Server 'dc1.hardenbox.labo:636'
-            Should -Invoke Get-PSGPODirectory -Times 1 -Exactly -ParameterFilter { $Server -eq 'dc1.hardenbox.labo' -and $Port -eq 636 -and $UseSsl }
+            Should -Invoke Get-HMADDirectory -Times 1 -Exactly -ParameterFilter { $Server -eq 'dc1.hardenbox.labo' -and $Port -eq 636 -and $UseSsl }
             $null = Get-ADUser -Identity amartin -Credential ([pscredential]::new('one', (ConvertTo-TestSecureString 'a')))
-            Should -Invoke Get-PSGPODirectory -Times 1 -Exactly -ParameterFilter { $Credential -and [bool]$UseSsl -eq (-not $IsWindows) }
+            Should -Invoke Get-HMADDirectory -Times 1 -Exactly -ParameterFilter { $Credential -and [bool]$UseSsl -eq (-not $IsWindows) }
         }
 
         It 'Gives what the directory has now, not what it had when it was read' {
             $null = Get-ADUser -Identity amartin
-            Set-PSGPOObject -Identity amartin -Replace @{ displayName = 'Changed by another' } -Directory $Sample -Confirm:$false
+            Set-HMADObject -Identity amartin -Replace @{ displayName = 'Changed by another' } -Directory $Sample -Confirm:$false
             (Get-ADUser -Identity amartin -Properties DisplayName).DisplayName | Should -Be 'Changed by another'
         }
     }
@@ -375,8 +375,8 @@ InModuleScope -ModuleName HMAD {
     Describe 'Changes in memory' {
         BeforeEach {
             Clear-PSGPOActiveDirectoryCache
-            $Sample = Import-PSGPODirectory -Path $SamplePath
-            Mock Get-PSGPODirectory { $Sample }
+            $Sample = Import-HMADDirectory -Path $SamplePath
+            Mock Get-HMADDirectory { $Sample }
             Mock Write-PSGPOAuditEntry { }
             $Paris = "OU=Users,OU=Paris,OU=Sites,$Domain"
         }
@@ -555,7 +555,7 @@ InModuleScope -ModuleName HMAD {
             $User.Description = 'Migration in progress'
             $User.Title = 'Moving'
             $User.Enabled = $false
-            Mock Disable-PSGPOAccount { throw 'Refused by an add-on.' }
+            Mock Disable-HMADAccount { throw 'Refused by an add-on.' }
             { Set-ADUser -Instance $User -ErrorAction Stop } | Should -Throw '*Refused by an add-on*'
             (Get-ADUser -Identity amartin -Properties Description).Description | Should -Be 'Migration in progress' -Because 'the description was written before'
             $User.Description = 'Office 12'
@@ -748,7 +748,7 @@ InModuleScope -ModuleName HMAD {
             Clear-PSGPOActiveDirectoryCache
             $Fake = New-TestLdapServer
             $Ldap = Get-TestLdapDirectory $Fake
-            Mock Get-PSGPODirectory { $Ldap }
+            Mock Get-HMADDirectory { $Ldap }
             Mock New-PSGPODirectoryConnection { New-TestLdapConnection $Fake }
             Mock Write-PSGPOAuditEntry { }
             $Paris = "OU=Paris,OU=Sites,$Domain"
@@ -941,7 +941,7 @@ InModuleScope -ModuleName HMAD {
             Clear-PSGPOActiveDirectoryCache
             $Fake = New-TestLdapServer
             $Ldap = Get-TestLdapDirectory $Fake
-            Mock Get-PSGPODirectory { $Ldap }
+            Mock Get-HMADDirectory { $Ldap }
             Mock New-PSGPODirectoryConnection { New-TestLdapConnection $Fake }
             Mock Resolve-PSGPOHostAddress { if ($Family -ne 'InterNetworkV6') { '192.0.2.1' } }
         }
@@ -1018,7 +1018,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Takes a group name of 256 characters, and a user name of 20' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Long = 'g' * 64
             $Directory.NewObject("CN=Users,$Domain", [GPOToolsGroup]@{ Name = $Long; ObjectClass = 'group'; SamAccountName = ('g' * 256) }, $null, $false).Name | Should -Be $Long
             { $Directory.NewObject("CN=Users,$Domain", [GPOToolsGroup]@{ Name = 'x'; ObjectClass = 'group'; SamAccountName = ('g' * 257) }, $null, $false) } | Should -Throw

@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# Audit log: each change a domain accepted is a line of the log, read by Get-PSGPOAuditLog.
+# Audit log: each change a domain accepted is a line of the log, read by Get-HMADAuditLog.
 BeforeDiscovery {
     $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
     Get-Module HMAD | Remove-Module -Force
@@ -25,7 +25,7 @@ InModuleScope -ModuleName HMAD {
             $Directory.SetBlockInheritance($Ou, $true)
             $null = $Directory.NewLink($Ou, $Gpo)
 
-            $Entries = @(Get-PSGPOAuditLog)
+            $Entries = @(Get-HMADAuditLog)
             $Entries.Count | Should -Be 2
             $Entries[0].Action | Should -Be 'NewLink' -Because 'the newest first'
             $Entries[0].GpoName | Should -Be 'C - Servers - Baseline'
@@ -43,7 +43,7 @@ InModuleScope -ModuleName HMAD {
         It 'Writes nothing when the domain refused the change' {
             Mock Set-PSGPODomainBlockInheritance { throw 'The account cannot block the inheritance of Servers.' }
             { $Directory.SetBlockInheritance($Ou, $true) } | Should -Throw
-            @(Get-PSGPOAuditLog).Count | Should -Be 0
+            @(Get-HMADAuditLog).Count | Should -Be 0
         }
 
         It 'Keeps the change when the log cannot be written, and says so' {
@@ -60,7 +60,7 @@ InModuleScope -ModuleName HMAD {
             $Warnings = @($Directory.SetBlockInheritance($Ou, $false) 3>&1)
             $Warnings | Should -BeNullOrEmpty
             @(Read-PSGPOAuditSpool) | Should -BeNullOrEmpty
-            @((Get-PSGPOAuditLog | Sort-Object Time).Details.Blocked) | Should -Be @($true, $false)
+            @((Get-HMADAuditLog | Sort-Object Time).Details.Blocked) | Should -Be @($true, $false)
         }
 
         It 'Writes a change to the log of the system first, even when the audit log cannot be written' {
@@ -78,15 +78,15 @@ InModuleScope -ModuleName HMAD {
             $Lines = [System.IO.File]::ReadAllLines($File)
             $Lines[0] | Should -BeLike '{"Seq":1,"PrevHash":"",*'
             $Lines[1] | Should -BeLike ('{"Seq":2,"PrevHash":"' + (Get-PSGPOAuditLineHash -Line $Lines[0]) + '",*')
-            @((Get-PSGPOAuditLog).Check | Sort-Object -Unique) | Should -Be @('Verified')
+            @((Get-HMADAuditLog).Check | Sort-Object -Unique) | Should -Be @('Verified')
 
             # The second line changed with another tool: the line after it says so.
             [System.IO.File]::WriteAllLines($File, [string[]]@($Lines[0], ($Lines[1] -replace '"Blocked":false', '"Blocked":true'), $Lines[2]))
-            $Read = @(Get-PSGPOAuditLog | Sort-Object Time)
+            $Read = @(Get-HMADAuditLog | Sort-Object Time)
             @($Read.Check) | Should -Be @('Verified', 'Verified', 'Altered')
             # A line removed: the same.
             [System.IO.File]::WriteAllLines($File, [string[]]@($Lines[0], $Lines[2]))
-            @((Get-PSGPOAuditLog | Sort-Object Time).Check) | Should -Be @('Verified', 'Altered')
+            @((Get-HMADAuditLog | Sort-Object Time).Check) | Should -Be @('Verified', 'Altered')
         }
 
         It 'Checks the tier of an entry with the folder of its file, and its account with the owner of its file' {
@@ -142,18 +142,18 @@ InModuleScope -ModuleName HMAD {
             $Directory.SetBlockInheritance($Ou, $true)
             Add-Content -LiteralPath (Get-ChildItem $script:Log -File)[0].FullName -Value '{ damaged'
 
-            @(Get-PSGPOAuditLog -Name 'C - Servers*' 3>$null).Action | Should -Be @('SetGpoStatus')
-            @(Get-PSGPOAuditLog -Action 'Set*' 3>$null).Count | Should -Be 2
-            @(Get-PSGPOAuditLog -Account 'CONTOSO\other' 3>$null).Count | Should -Be 0
-            @(Get-PSGPOAuditLog -After (Get-Date).AddMinutes(1) 3>$null).Count | Should -Be 0
-            @(Get-PSGPOAuditLog -Before (Get-Date).AddMinutes(1) 3>$null).Count | Should -Be 2
-            "$(@(Get-PSGPOAuditLog 3>&1 | Where-Object { $_ -is [System.Management.Automation.WarningRecord] }))" | Should -BeLike '*is not an entry of the audit log*'
+            @(Get-HMADAuditLog -Name 'C - Servers*' 3>$null).Action | Should -Be @('SetGpoStatus')
+            @(Get-HMADAuditLog -Action 'Set*' 3>$null).Count | Should -Be 2
+            @(Get-HMADAuditLog -Account 'CONTOSO\other' 3>$null).Count | Should -Be 0
+            @(Get-HMADAuditLog -After (Get-Date).AddMinutes(1) 3>$null).Count | Should -Be 0
+            @(Get-HMADAuditLog -Before (Get-Date).AddMinutes(1) 3>$null).Count | Should -Be 2
+            "$(@(Get-HMADAuditLog 3>&1 | Where-Object { $_ -is [System.Management.Automation.WarningRecord] }))" | Should -BeLike '*is not an entry of the audit log*'
         }
 
         It 'Logs a saved file with its hash and the new version' {
             Mock Save-PSGPODomainGpoFile { $Gpo.Version = 1 }
             $Directory.WritePolicyFile($Gpo, 'Machine', [byte[]](1, 2, 3))
-            $Entry = Get-PSGPOAuditLog | Select-Object -First 1
+            $Entry = Get-HMADAuditLog | Select-Object -First 1
             $Entry.Action | Should -Be 'SaveGpoFile'
             $Entry.Details.Path | Should -Be 'Machine\Registry.pol'
             $Entry.Details.Sha256 | Should -Be ([Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([byte[]](1, 2, 3))))
@@ -170,7 +170,7 @@ InModuleScope -ModuleName HMAD {
                 $script:PSGPOConfigurationState.Override = @{ Audit = @{ Enabled = $false } }
                 Mock Set-PSGPODomainBlockInheritance { $true }
                 $Directory.SetBlockInheritance($Ou, $true)
-                @(Get-PSGPOAuditLog).Count | Should -Be 0
+                @(Get-HMADAuditLog).Count | Should -Be 0
                 $Ou.BlockInheritance | Should -BeTrue -Because 'the change is made, only not logged'
                 (Get-PSGPOConfigurationSetting | Where-Object Key -EQ 'Audit.Enabled').Kind | Should -Be 'Bool' -Because 'the Settings window offers it'
             } finally {
@@ -181,7 +181,7 @@ InModuleScope -ModuleName HMAD {
         It 'Names the actions, shows the details and exports the changes to CSV' {
             Mock Save-PSGPODomainGpoFile { $Gpo.Version = 3 }
             $Directory.WritePolicyFile($Gpo, 'Machine', [byte[]](1, 2, 3))
-            $Entry = Get-PSGPOAuditLog | Select-Object -First 1
+            $Entry = Get-HMADAuditLog | Select-Object -First 1
             Get-PSGPOAuditActionText -Action 'SaveGpoFile' | Should -Be 'Settings of a GPO saved'
             Get-PSGPOAuditActionText -Action 'SomethingNew' | Should -Be 'SomethingNew'
             $Lines = (Format-PSGPOAuditDetail -Details $Entry.Details) -split [Environment]::NewLine
@@ -275,9 +275,9 @@ InModuleScope -ModuleName HMAD {
             $Computer = [Environment]::MachineName -replace '[^\w.-]', '_'
             @(Get-ChildItem -LiteralPath $script:Central -Recurse -File | ForEach-Object { $_.FullName.Substring($script:Central.Length + 1) -replace '\\', '/' } | Sort-Object) |
                 Should -Be @("Tier1/contoso.com-$Month-CONTOSO_tiers1-$Computer.jsonl", "Tier2/contoso.com-$Month-CONTOSO_tiers2-$Computer.jsonl")
-            $Entries = @(Get-PSGPOAuditLog)
+            $Entries = @(Get-HMADAuditLog)
             @($Entries.Tier | Sort-Object) | Should -Be @('Tier1', 'Tier2')
-            @(Get-PSGPOAuditLog -Domain 'contoso.com').Count | Should -Be 2
+            @(Get-HMADAuditLog -Domain 'contoso.com').Count | Should -Be 2
         }
 
         It 'Appends to a share on Linux with the Python bindings of Samba, to a file of a new name when its file is not the account''s' -Skip:$IsWindows {
@@ -328,9 +328,9 @@ InModuleScope -ModuleName HMAD {
             Mock New-PSGPODirectoryConnection { [pscustomobject]@{} | Add-Member -MemberType ScriptMethod -Name Dispose -Value { } -PassThru }
             Mock Get-PSGPOAuditAccountTier { switch ($Account) { 'CONTOSO\Administrator' { 'Tier0' } 'CONTOSO\tiers1' { 'Tier1' } default { 'Unassigned' } } }
 
-            $Result = @(Import-PSGPOAuditLog -Path $Old -Destination $Central -Directory $Directory -Confirm:$false)
+            $Result = @(Import-HMADAuditLog -Path $Old -Destination $Central -Directory $Directory -Confirm:$false)
             @($Result.File | Sort-Object) | Should -Be @('Tier0\contoso.com-2026-09-CONTOSO_Administrator-dc-imported.jsonl', 'Tier0\contoso.com-2026-10-CONTOSO_Administrator-dc-imported.jsonl', 'Tier1\contoso.com-2026-10-CONTOSO_tiers1-dc-imported.jsonl', 'Unassigned\contoso.com-2026-10-local-user-dc-imported.jsonl') -Because 'the files the importer owns, apart from those the accounts write'
-            $Entries = @(Get-PSGPOAuditLog -Path $Central)
+            $Entries = @(Get-HMADAuditLog -Path $Central)
             $Entries.Count | Should -Be 4
             ($Entries | Where-Object Account -EQ 'CONTOSO\tiers1').Tier | Should -Be 'Tier1'
             # In UTC, as written: ConvertFrom-Json gives a date of the local time zone.
@@ -341,8 +341,8 @@ InModuleScope -ModuleName HMAD {
             Test-Path -LiteralPath (Join-Path $Old 'contoso.com-2026-10.jsonl') | Should -BeTrue -Because 'kept without -Remove'
 
             # Again: nothing twice; -Remove deletes what was read.
-            @(Import-PSGPOAuditLog -Path $Old -Destination $Central -Directory $Directory -Remove -Confirm:$false) | Should -BeNullOrEmpty
-            @(Get-PSGPOAuditLog -Path $Central).Count | Should -Be 4
+            @(Import-HMADAuditLog -Path $Old -Destination $Central -Directory $Directory -Remove -Confirm:$false) | Should -BeNullOrEmpty
+            @(Get-HMADAuditLog -Path $Central).Count | Should -Be 4
             @(Get-ChildItem -LiteralPath $Old -File) | Should -BeNullOrEmpty
         }
     }
@@ -457,7 +457,7 @@ print(twice.as_sddl(domain))
                 Mock Find-PSGPODomainAccount { foreach ($Item in $Name) { [pscustomobject]@{ Name = $Item; Sid = "S-1-5-21-1-2-3-$($Item.Length)" } } }
                 Mock Set-PSGPOAuditShareAcl { $script:Prepared = @{ Path = $Path; Folder = $Folder } }
                 Mock Write-PSGPOAuditEntry { }
-                $Result = @(Initialize-PSGPOAuditShare -Directory $Directory -Confirm:$false)
+                $Result = @(Initialize-HMADAuditShare -Directory $Directory -Confirm:$false)
                 $script:Prepared.Path | Should -Be '\\files\gpo-audit'
                 ($script:Prepared.Folder | Where-Object Folder -EQ 'Tier1').Sddl | Should -BeLike '*(A;;0x1200ab;;;S-1-5-21-1-2-3-16)*' -Because 'GPO-Tier1-Admins'
                 $Result.Count | Should -Be 6

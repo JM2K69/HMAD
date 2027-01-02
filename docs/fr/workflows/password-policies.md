@@ -88,10 +88,10 @@ La même chose, avec les commandes du module :
 
 ```powershell
 $Server = 'dc.hardenbox.labo'
-New-PSGPOFineGrainedPasswordPolicy -Server $Server -Name 'PSO - Tier 2 Admins' -Precedence 20 `
+New-HMADFineGrainedPasswordPolicy -Server $Server -Name 'PSO - Tier 2 Admins' -Precedence 20 `
     -MinPasswordLength 14 -MaxPasswordAge 90.00:00:00 -LockoutThreshold 10 -LockoutDuration 0 `
     -AppliesTo 'GPO-Tier2-Admins' -Description 'Administrators of the workstations (Tier 2)'
-New-PSGPOFineGrainedPasswordPolicy -Server $Server -Name 'PSO - Domain Users' -Precedence 50 `
+New-HMADFineGrainedPasswordPolicy -Server $Server -Name 'PSO - Domain Users' -Precedence 50 `
     -MinPasswordLength 12 -PasswordHistoryCount 12 -AppliesTo 'Domain Users' `
     -Description 'Every user of the domain' -ProtectedFromAccidentalDeletion $false
 ```
@@ -125,7 +125,7 @@ Sélectionné, un groupe montre ce que ses membres reçoivent par lui :
 En ligne de commande :
 
 ```powershell
-Get-PSGPOResultantPasswordPolicy -Server dc.hardenbox.labo -Identity tiers1 |
+Get-HMADResultantPasswordPolicy -Server dc.hardenbox.labo -Identity tiers1 |
     Select-Object -ExpandProperty Candidates | Format-Table Order, Name, Precedence, AppliesThrough, Status, Reason
 ```
 
@@ -140,12 +140,12 @@ supprimer un PSO, **Supprimer** ; un PSO protégé contre la suppression acciden
 Décochez d'abord **Protéger contre la suppression accidentelle** dans ses propriétés, ou :
 
 ```powershell
-Set-PSGPOFineGrainedPasswordPolicy -Server dc.hardenbox.labo -Name 'PSO - Tier 1 Admins' -ProtectedFromAccidentalDeletion $false
-Remove-PSGPOFineGrainedPasswordPolicy -Server dc.hardenbox.labo -Name 'PSO - Tier 1 Admins'
+Set-HMADFineGrainedPasswordPolicy -Server dc.hardenbox.labo -Name 'PSO - Tier 1 Admins' -ProtectedFromAccidentalDeletion $false
+Remove-HMADFineGrainedPasswordPolicy -Server dc.hardenbox.labo -Name 'PSO - Tier 1 Admins'
 ```
 
 Chaque modification est dans le journal d'audit de HMAD :
 
 ```powershell
-Get-PSGPOAuditLog -Action '*PasswordPolicy' | Format-Table Time, Account, Action, Target
+Get-HMADAuditLog -Action '*PasswordPolicy' | Format-Table Time, Account, Action, Target
 ```

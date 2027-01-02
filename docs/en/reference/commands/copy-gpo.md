@@ -125,5 +125,5 @@ Copy-GPO -SourceName 'Workstations' -SourceDomain lab.contoso.com -TargetName 'W
 
 ## Related
 
-- [Copy-PSGPO](copy-psgpo.md)
+- [Copy-HMADGpo](copy-hmadgpo.md)
 - [All the commands](../commands.md)

@@ -82,7 +82,7 @@ function Set-ADDefaultDomainPasswordPolicy {
         https://jm2k69.github.io/HMAD/en/reference/commands/set-addefaultdomainpasswordpolicy/
 
     .LINK
-        Set-PSGPOObject
+        Set-HMADObject
 
     .LINK
         Get-ADDefaultDomainPasswordPolicy

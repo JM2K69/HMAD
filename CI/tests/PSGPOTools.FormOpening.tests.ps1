@@ -34,13 +34,13 @@ InModuleScope -ModuleName HMAD {
             PasswordSettings = { param($Directory) New-PSGPOPasswordPolicyEditorWindow -Store (New-PSGPOMemoryPasswordPolicyStore -Directory $Directory) }
             DnsRecord = { param($Directory) New-PSGPODnsRecordWindow -Directory $Directory -Zone @($Directory.GetDnsZones() | Where-Object Kind -EQ 'Forward')[0] }
             DnsZone = { param($Directory) New-PSGPODnsZoneWindow -Directory $Directory }
-            DhcpScope = { param($Directory) New-PSGPODhcpScopeWindow -DhcpServer @(Get-PSGPODhcpServer -Directory $Directory)[0] }
-            DhcpReservation = { param($Directory) New-PSGPODhcpReservationWindow -Scope @(@(Get-PSGPODhcpServer -Directory $Directory)[0].GetScopes())[0] }
+            DhcpScope = { param($Directory) New-PSGPODhcpScopeWindow -DhcpServer @(Get-HMADDhcpServer -Directory $Directory)[0] }
+            DhcpReservation = { param($Directory) New-PSGPODhcpReservationWindow -Scope @(@(Get-HMADDhcpServer -Directory $Directory)[0].GetScopes())[0] }
             DhcpExclusion = { param($Directory) New-PSGPODhcpFieldWindow -Title 'T' -Message 'M' -Field @{ Label = 'First:'; Value = '' }, @{ Label = 'Second:'; Value = '' } -OnAccept {} -FormName 'DhcpExclusion' -Directory $Directory }
-            DhcpOption = { param($Directory) New-PSGPODhcpOptionWindow -DhcpServer @(Get-PSGPODhcpServer -Directory $Directory)[0] }
-            DhcpPolicy = { param($Directory) $Server = @(Get-PSGPODhcpServer -Directory $Directory)[0]; New-PSGPODhcpPolicyWindow -DhcpServer $Server -Scope @($Server.GetScopes())[0] }
-            DhcpClass = { param($Directory) New-PSGPODhcpClassWindow -DhcpServer @(Get-PSGPODhcpServer -Directory $Directory)[0] }
-            DhcpDefinition = { param($Directory) New-PSGPODhcpDefinitionWindow -DhcpServer @(Get-PSGPODhcpServer -Directory $Directory)[0] }
+            DhcpOption = { param($Directory) New-PSGPODhcpOptionWindow -DhcpServer @(Get-HMADDhcpServer -Directory $Directory)[0] }
+            DhcpPolicy = { param($Directory) $Server = @(Get-HMADDhcpServer -Directory $Directory)[0]; New-PSGPODhcpPolicyWindow -DhcpServer $Server -Scope @($Server.GetScopes())[0] }
+            DhcpClass = { param($Directory) New-PSGPODhcpClassWindow -DhcpServer @(Get-HMADDhcpServer -Directory $Directory)[0] }
+            DhcpDefinition = { param($Directory) New-PSGPODhcpDefinitionWindow -DhcpServer @(Get-HMADDhcpServer -Directory $Directory)[0] }
             Site = { param($Directory) New-PSGPOSiteObjectWindow -Directory $Directory -Kind Site }
             Subnet = { param($Directory) New-PSGPOSiteObjectWindow -Directory $Directory -Kind Subnet }
             SiteLink = { param($Directory) New-PSGPOSiteObjectWindow -Directory $Directory -Kind SiteLink -Context 'IP' }
@@ -168,7 +168,7 @@ InModuleScope -ModuleName HMAD {
             $Directory = New-TestDirectory -Form 'DhcpReservation' -Fields '
                 { "field": "name", "default": { "command": "''PC-'' + $Request.macAddress" } }, { "field": "address", "default": "10.9.8.7", "list": [ "10.9.8.7", "10.9.8.8" ] },
                 { "field": "macAddress", "default": "00-00-00-00-00-00" }, { "field": "description", "default": "Made from a lease" }'
-            $Scope = @(@(Get-PSGPODhcpServer -Directory $Directory)[0].GetScopes())[0]
+            $Scope = @(@(Get-HMADDhcpServer -Directory $Directory)[0].GetScopes())[0]
             $Lease = [GPOToolsDhcpLease]@{ IPAddress = '192.168.250.42'; HostName = 'pc42.hardenbox.labo'; ClientId = '00-15-5d-01-02-03' }
             $Window = New-PSGPODhcpReservationWindow -Scope $Scope -Lease $Lease
             $script:Shown.Add($Window)
@@ -299,7 +299,7 @@ InModuleScope -ModuleName HMAD {
                 $Field.Link.Message.IsVisible | Should -BeFalse
             }
             # A command reads it whole too: a DHCP server whose options have no vendor class.
-            $script:TestDefinition = @(@(Get-PSGPODhcpServer -Directory (New-TestDirectory))[0].ReadOptionDefinitions() | Where-Object { -not $_.VendorClass })
+            $script:TestDefinition = @(@(Get-HMADDhcpServer -Directory (New-TestDirectory))[0].ReadOptionDefinitions() | Where-Object { -not $_.VendorClass })
             Mock Get-PSGPOMemoryDhcpOptionDefinition { $script:TestDefinition }
             $Window = New-TestWindow -Directory (New-TestDirectory) -Form 'DhcpOption' -Field @{ field = 'option'; default = @{ command = 'if ($Request.vendorClass -eq ''DHCP Standard Options'') { ''015 DNS Domain Name'' } else { ''006 DNS Servers'' }' } }
             @($Window.Tag.Ui.optionVendorComboBox.Items).Count | Should -Be 1
@@ -371,7 +371,7 @@ InModuleScope -ModuleName HMAD {
             $Directory = New-TestDirectory -Form 'DhcpOption' -Fields '
                 { "field": "option", "default": { "command": "if ($Request.vendorClass -eq ''Phones'') { ''002 Phone B'' } else { ''006 DNS Servers'' }" } },
                 { "field": "value", "readOnly": { "command": "$Request.option -like ''006*''" } }'
-            $Server = @(Get-PSGPODhcpServer -Directory $Directory)[0]
+            $Server = @(Get-HMADDhcpServer -Directory $Directory)[0]
             $script:TestDefinition = @($Server.ReadOptionDefinitions()) + @(
                 [GPOToolsDhcpOptionDefinition]@{ OptionId = 1; Name = 'Phone A'; Type = 'String'; VendorClass = 'Phones' }
                 [GPOToolsDhcpOptionDefinition]@{ OptionId = 2; Name = 'Phone B'; Type = 'String'; VendorClass = 'Phones' })
@@ -394,7 +394,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Keeps the option the window chooses in another class, the first one not set, when a command gives none' {
             $Directory = New-TestDirectory -Form 'DhcpOption' -Fields '{ "field": "option", "default": { "command": "if ($Request.vendorClass -ne ''Phones'') { ''006 DNS Servers'' }" } }'
-            $Server = @(Get-PSGPODhcpServer -Directory $Directory)[0]
+            $Server = @(Get-HMADDhcpServer -Directory $Directory)[0]
             $script:TestDefinition = @($Server.ReadOptionDefinitions()) + @(
                 [GPOToolsDhcpOptionDefinition]@{ OptionId = 1; Name = 'Phone A'; Type = 'String'; VendorClass = 'Phones' }
                 [GPOToolsDhcpOptionDefinition]@{ OptionId = 2; Name = 'Phone B'; Type = 'String'; VendorClass = 'Phones' })
@@ -420,7 +420,7 @@ InModuleScope -ModuleName HMAD {
         It 'Leaves no error under an option the command chose, once its class has it' {
             $Directory = New-TestDirectory -Form 'DhcpOption' -Fields '
                 { "field": "option", "default": { "command": "''002 Phone B''" }, "readOnly": true }'
-            $Server = @(Get-PSGPODhcpServer -Directory $Directory)[0]
+            $Server = @(Get-HMADDhcpServer -Directory $Directory)[0]
             $script:TestDefinition = @($Server.ReadOptionDefinitions()) + @(
                 [GPOToolsDhcpOptionDefinition]@{ OptionId = 1; Name = 'Phone A'; Type = 'String'; VendorClass = 'Phones' }
                 [GPOToolsDhcpOptionDefinition]@{ OptionId = 2; Name = 'Phone B'; Type = 'String'; VendorClass = 'Phones' })
@@ -446,7 +446,7 @@ InModuleScope -ModuleName HMAD {
             @{ Key = 'readOnly'; Value = 'true' }
         ) {
             $Directory = New-TestDirectory -Form 'DhcpOption' -Fields "{ `"field`": `"value`", `"$Key`": $Value, `"default`": `"10.0.0.53`" }"
-            $Server = @(Get-PSGPODhcpServer -Directory $Directory)[0]
+            $Server = @(Get-HMADDhcpServer -Directory $Directory)[0]
             $Window = New-PSGPODhcpOptionWindow -DhcpServer $Server -Current @(
                 [GPOToolsDhcpOption]@{ OptionId = 6; Name = 'DNS Servers'; Type = 'IPv4Address'; Value = @('10.0.0.10') }
                 [GPOToolsDhcpOption]@{ OptionId = 3; Name = 'Router'; Type = 'IPv4Address'; Value = @('10.0.0.1') })
@@ -508,14 +508,14 @@ InModuleScope -ModuleName HMAD {
             $env:PSGPOTOOLS_SETTINGS_PATH = Join-Path $TestDrive "settings-$([guid]::NewGuid()).json"
             $script:Backups = Join-Path $TestDrive "backups-$([guid]::NewGuid())"
             Set-PSGPOUserSetting -Values @{ BackupPath = $script:Backups }
-            $Directory = Import-PSGPODirectory -Path (Join-Path $script:GpoSample 'Directory.sample.json')
+            $Directory = Import-HMADDirectory -Path (Join-Path $script:GpoSample 'Directory.sample.json')
         }
         AfterEach { $env:PSGPOTOOLS_SETTINGS_PATH = $script:SettingsBefore }
 
         It 'Gives a new GPO its defaults, keeps the Starter GPO it is made from, and makes no group for a creator' {
             Set-TestForm $Directory '"NewGpo": { "fields": [ { "field": "name", "label": "GPO", "default": "C - Forms" }, { "field": "status", "default": "UserOnly" }, { "field": "template", "default": "Empty GPO" }, { "field": "createGroups", "default": true } ] },
                 "CopyGpo": { "fields": [ { "field": "permissions", "default": "Preserve" } ] }'
-            $null = New-PSGPOStarterGpo -Directory $Directory -Name 'Baseline' -Confirm:$false
+            $null = New-HMADStarterGpo -Directory $Directory -Name 'Baseline' -Confirm:$false
             Start-PSGPOManagerWindow -Directory $Directory -OnShown {
                 param($Ui)
                 $Ui.domainTreeView.SelectedItem = Get-DomainNode $Ui 'Starter GPOs*'
@@ -623,7 +623,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Imports the WMI filter of the file shown, under the name the form gives' {
-            $Directory2 = Import-PSGPODirectory -Path (Join-Path $script:GpoSample 'Directory.sample.json')
+            $Directory2 = Import-HMADDirectory -Path (Join-Path $script:GpoSample 'Directory.sample.json')
             $Files = foreach ($Name in 'Laptops', 'Servers') {
                 $Filter = $Directory2.NewWmiFilter($Name, '', @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = "SELECT * FROM Win32_$Name" }))
                 $File = Join-Path $TestDrive "$Name.mof"

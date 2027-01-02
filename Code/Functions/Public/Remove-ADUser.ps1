@@ -42,7 +42,7 @@ function Remove-ADUser {
         https://jm2k69.github.io/HMAD/en/reference/commands/remove-aduser/
 
     .LINK
-        Remove-PSGPOObject
+        Remove-HMADObject
 
     .LINK
         Disable-ADAccount
@@ -67,6 +67,6 @@ function Remove-ADUser {
     process {
         Use-PSGPOActiveDirectoryCallerPreference -Cmdlet $PSCmdlet
         $target = Resolve-PSGPOActiveDirectoryTarget -Cmdlet $PSCmdlet -BoundParameters $PSBoundParameters -Identity $Identity -Type User
-        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Remove')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Remove-PSGPOObject }
+        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Remove')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Remove-HMADObject }
     }
 }

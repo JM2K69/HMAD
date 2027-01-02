@@ -87,7 +87,7 @@ jobs:
 
       - name: Get the ADMX files of Windows
         # Not in the repository (the files of Microsoft): installed from the package it pins,
-        # checked, as Install-PSGPOAdmx does for a user.
+        # checked, as Install-HMADAdmx does for a user.
         shell: pwsh
         run: ./CI/Get-AdmxSource.ps1
 
@@ -171,7 +171,7 @@ jobs:
 
       - name: Get the ADMX files of Windows
         # Not in the repository (the files of Microsoft): installed from the package it pins,
-        # checked, as Install-PSGPOAdmx does for a user.
+        # checked, as Install-HMADAdmx does for a user.
         shell: pwsh
         run: ./CI/Get-AdmxSource.ps1
 
@@ -246,7 +246,7 @@ jobs:
 
       - name: Get the ADMX files of Windows
         # Not in the repository (the files of Microsoft): installed from the package it pins,
-        # checked, as Install-PSGPOAdmx does for a user.
+        # checked, as Install-HMADAdmx does for a user.
         shell: pwsh
         run: ./CI/Get-AdmxSource.ps1
 
@@ -318,7 +318,7 @@ jobs:
           Import-Module ./HMAD/HMAD.psd1
           & (Get-Module HMAD) { Get-PSGPOPlatform | Format-List | Out-String | Write-Host }
           try {
-              $directory = Get-PSGPODirectory -Server dc.ci.test -Verbose
+              $directory = Get-HMADDirectory -Server dc.ci.test -Verbose
               "Read $($directory.DomainName) from $($directory.Server) as $($directory.Account): $($directory.Gpos.Count) GPOs."
           } catch {
               $_ | Format-List * -Force | Out-String | Write-Host
@@ -329,7 +329,7 @@ jobs:
       - name: Test against the domain
         # -Command, not -File: -File passes the list of test files as separate arguments.
         # What this job is for must run: a variable misnamed would skip it, green.
-        run: pwsh -NoProfile -Command "./CI/Invoke-Tests.ps1 -NoBuild -Path ./CI/tests/PSGPOTools.Ldap.tests.ps1, ./CI/tests/PSGPOTools.LdapObject.tests.ps1, ./CI/tests/PSGPOTools.RegistryPol.tests.ps1, ./CI/tests/PSGPOTools.GroupPolicyLdap.tests.ps1 -OutputPath TestResults-samba.xml -RequireRun 'The commands of GroupPolicy against a domain controller', 'The commands of ActiveDirectory against a domain controller', 'Get-PSGPODirectory against a domain controller', 'Objects of the domain against a domain controller', 'Scripts of the lab', 'Approval written to a domain controller', 'Changes written to a domain controller', 'Fine-grained password policies written to a domain controller'"
+        run: pwsh -NoProfile -Command "./CI/Invoke-Tests.ps1 -NoBuild -Path ./CI/tests/PSGPOTools.Ldap.tests.ps1, ./CI/tests/PSGPOTools.LdapObject.tests.ps1, ./CI/tests/PSGPOTools.RegistryPol.tests.ps1, ./CI/tests/PSGPOTools.GroupPolicyLdap.tests.ps1 -OutputPath TestResults-samba.xml -RequireRun 'The commands of GroupPolicy against a domain controller', 'The commands of ActiveDirectory against a domain controller', 'Get-HMADDirectory against a domain controller', 'Objects of the domain against a domain controller', 'Scripts of the lab', 'Approval written to a domain controller', 'Changes written to a domain controller', 'Fine-grained password policies written to a domain controller'"
 
       - name: Upload test results
         if: always()
@@ -375,7 +375,7 @@ jobs:
 
       - name: Get the ADMX files of Windows
         # Not in the repository (the files of Microsoft): installed from the package it pins,
-        # checked, as Install-PSGPOAdmx does for a user.
+        # checked, as Install-HMADAdmx does for a user.
         shell: pwsh
         run: ./CI/Get-AdmxSource.ps1
 
@@ -431,7 +431,7 @@ jobs:
 
       - name: Get the ADMX files of Windows
         # Not in the repository (the files of Microsoft): installed from the package it pins,
-        # checked, as Install-PSGPOAdmx does for a user.
+        # checked, as Install-HMADAdmx does for a user.
         shell: pwsh
         run: ./CI/Get-AdmxSource.ps1
 
@@ -499,7 +499,7 @@ jobs:
 
       - name: Get the ADMX files of Windows
         # Not in the repository (the files of Microsoft): installed from the package it pins,
-        # checked, as Install-PSGPOAdmx does for a user.
+        # checked, as Install-HMADAdmx does for a user.
         shell: pwsh
         run: ./CI/Get-AdmxSource.ps1
 

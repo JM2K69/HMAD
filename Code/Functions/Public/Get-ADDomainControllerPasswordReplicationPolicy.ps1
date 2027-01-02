@@ -47,7 +47,7 @@ function Get-ADDomainControllerPasswordReplicationPolicy {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-addomaincontrollerpasswordreplicationpolicy/
 
     .LINK
-        Get-PSGPOObject
+        Get-HMADObject
 
     .LINK
         Get-ADDomainController

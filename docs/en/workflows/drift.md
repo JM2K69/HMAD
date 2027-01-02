@@ -8,7 +8,7 @@ Once a GPO is reviewed, label its backup as approved: **History** tab > select t
 check **Approved version** > **Save notes**; or at the backup:
 
 ```powershell
-Backup-PSGPO -Path /srv/gpo-backups -Name 'C - Servers - Security Baseline' -Comment 'Reviewed with the security team' -Approve
+Backup-HMADGpo -Path /srv/gpo-backups -Name 'C - Servers - Security Baseline' -Comment 'Reviewed with the security team' -Approve
 ```
 
 The approved node is green on the timeline.
@@ -24,7 +24,7 @@ Over the timeline of the GPO, the console compares it to its approved version:
 ## 3. Check every GPO on a schedule
 
 ```powershell
-$Drift = Get-PSGPODrift -Server dc.hardenbox.labo -Path /srv/gpo-backups | Where-Object State -EQ 'Drifted'
+$Drift = Get-HMADDrift -Server dc.hardenbox.labo -Path /srv/gpo-backups | Where-Object State -EQ 'Drifted'
 foreach ($Gpo in $Drift) {
     "$($Gpo.DisplayName): changed since its approval of $($Gpo.Approved) by $($Gpo.ApprovedBy)"
     $Gpo.Changes | Format-Table Change, Path, Name, Before, After | Out-String
@@ -41,7 +41,7 @@ HMAD 0.1.26). `-IncludePermissions` compares them too: an account added, removed
 level since the approval, another owner.
 
 ```powershell
-(Get-PSGPODrift -Path /srv/gpo-backups -IncludePermissions).Changes | Where-Object Path -EQ 'Permissions' |
+(Get-HMADDrift -Path /srv/gpo-backups -IncludePermissions).Changes | Where-Object Path -EQ 'Permissions' |
     Format-Table Change, Name, Before, After
 ```
 

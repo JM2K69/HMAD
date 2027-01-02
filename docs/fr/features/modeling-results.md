@@ -7,7 +7,7 @@ GPO aux ordinateurs tout de suite. HMAD les a en commandes, sous Windows et Linu
 
 ## Modélisation de stratégie de groupe { #modelisation-de-strategie-de-groupe }
 
-`Get-PSGPOModeling` donne les GPO qu'un ordinateur et un utilisateur appliqueraient, à partir de
+`Get-HMADModeling` donne les GPO qu'un ordinateur et un utilisateur appliqueraient, à partir de
 l'annuaire seul : rien ne s'exécute sur l'ordinateur.
 
 - **L'ordre des liens**, comme Windows les applique : le site de l'ordinateur (`-Site`), le
@@ -17,7 +17,7 @@ l'annuaire seul : rien ne s'exécute sur l'ordinateur.
 - **Le jeton** : le SID du compte et ses groupes, imbriqués compris (`tokenGroups`), Tout le monde
   et Utilisateurs authentifiés. À la place d'un compte, le domaine ou une OU (un conteneur, comme
   GPMC le permet) : le groupe de tous les ordinateurs ou utilisateurs du domaine, et les groupes
-  donnés avec `-ComputerGroup` et `-UserGroup`. Un annuaire en mémoire (`Import-PSGPODirectory`)
+  donnés avec `-ComputerGroup` et `-UserGroup`. Un annuaire en mémoire (`Import-HMADDirectory`)
   n'a pas de comptes : des conteneurs seulement.
 - **Le traitement par bouclage** d'après les GPO de l'ordinateur appliquées (*Configurer le mode de
   traitement par bouclage de la stratégie de groupe utilisateur*), ou donné avec `-Loopback` :
@@ -42,17 +42,17 @@ raison :
 | Not found | le lien nomme une GPO absente du domaine (un autre domaine de la forêt) |
 
 ```powershell
-$Modeling = Get-PSGPOModeling -Computer 'PC-LYON-042' -User 'CONTOSO\jdoe' -Site 'Lyon-Site'
+$Modeling = Get-HMADModeling -Computer 'PC-LYON-042' -User 'CONTOSO\jdoe' -Site 'Lyon-Site'
 $Modeling.ComputerGpos | Format-Table Precedence, Name, Link, Enforced, Reason
 $Modeling.UserGpos | Where-Object Applied
 
 # Une OU à la place d'un ordinateur, avec les groupes dont il serait membre.
-Get-PSGPOModeling -Computer 'OU=Kiosks,OU=Workstations,DC=contoso,DC=com' -ComputerGroup 'APPLY_C - Kiosks'
+Get-HMADModeling -Computer 'OU=Kiosks,OU=Workstations,DC=contoso,DC=com' -ComputerGroup 'APPLY_C - Kiosks'
 ```
 
 ## Résultats de stratégie de groupe { #resultats-de-strategie-de-groupe }
 
-`Get-PSGPOResult` lit ce qu'un ordinateur et un utilisateur ont appliqué la dernière fois, tel que
+`Get-HMADResult` lit ce qu'un ordinateur et un utilisateur ont appliqué la dernière fois, tel que
 l'ordinateur l'a consigné : les GPO de chaque partie, appliquées avec leur priorité ou refusées
 avec leur raison, où elles sont liées ; avec gpresult, les groupes de sécurité de l'ordinateur et
 de l'utilisateur, leur SOM et leur site, l'état de chaque extension côté client.
@@ -68,17 +68,17 @@ de l'utilisateur, leur SOM et leur site, l'état de chaque extension côté clie
   utilisateur (root a le compte machine, pas ce ticket) :
 
 ```powershell
-Get-PSGPOResult | Select-Object -ExpandProperty ComputerGpos | Format-Table Precedence, Name, Link, Reason
-Get-PSGPOResult -ComputerName PC-LYON-042 -User 'CONTOSO\jdoe'
+Get-HMADResult | Select-Object -ExpandProperty ComputerGpos | Format-Table Precedence, Name, Link, Reason
+Get-HMADResult -ComputerName PC-LYON-042 -User 'CONTOSO\jdoe'
 
 # Linux : le résultat en root, lu en utilisateur.
 #   sudo samba-gpupdate --rsop --target=Computer > /tmp/rsop-computer.txt
-Get-PSGPOResult -Path /tmp/rsop-computer.txt -Scope Computer
+Get-HMADResult -Path /tmp/rsop-computer.txt -Scope Computer
 ```
 
 ## Mise à jour de stratégie de groupe { #mise-a-jour-de-strategie-de-groupe }
 
-`Invoke-PSGPOUpdate` fait appliquer leurs GPO aux ordinateurs tout de suite ; `-Force` réapplique
+`Invoke-HMADUpdate` fait appliquer leurs GPO aux ordinateurs tout de suite ; `-Force` réapplique
 chaque paramètre.
 
 - **Windows** : `gpupdate` sur cet ordinateur ; sur d'autres ordinateurs (`-ComputerName`),
@@ -89,8 +89,8 @@ chaque paramètre.
   (`-User`). `-WhatIf` ne demande pas root.
 
 ```powershell
-Invoke-PSGPOUpdate -Target Computer -Force
-Invoke-PSGPOUpdate -ComputerName PC-LYON-041, PC-LYON-042
+Invoke-HMADUpdate -Target Computer -Force
+Invoke-HMADUpdate -ComputerName PC-LYON-041, PC-LYON-042
 ```
 
 ## Vérifié sur les deux labos

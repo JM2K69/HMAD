@@ -55,15 +55,15 @@ Les [utilisateurs et ordinateurs](users-and-computers.md), depuis la console ou 
 
 | Action | Affichée comme | Écrite par |
 |---|---|---|
-| `EnableAccount`, `DisableAccount` | Compte activé, Compte désactivé | Activer le compte, Désactiver le compte ; `Enable-PSGPOAccount`, `Disable-PSGPOAccount` |
-| `UnlockAccount` | Compte déverrouillé | Réinitialiser le mot de passe, le compte déverrouillé ; `Unlock-PSGPOAccount` |
-| `ResetPassword` | Mot de passe réinitialisé | Réinitialiser le mot de passe ; `Set-PSGPOAccountPassword` ; jamais le mot de passe |
-| `NewUser`, `NewGroup`, `NewComputer`, `NewContact`, `NewOrganizationalUnit` | Utilisateur créé, Groupe créé, Ordinateur créé, Contact créé, Unité d'organisation créée | Nouveau ; `New-PSGPOUser`, `New-PSGPOGroup`... |
-| `RenameObject`, `MoveObject`, `RemoveObject` | Objet renommé, Objet déplacé, Objet supprimé | Renommer, Déplacer, Supprimer ; `Rename-PSGPOObject`, `Move-PSGPOObject`, `Remove-PSGPOObject` |
-| `SetDeletionProtection` | Protection contre la suppression accidentelle modifiée | Supprimer un objet protégé ; `Set-PSGPOObject` |
-| `AddGroupMember`, `RemoveGroupMember` | Membres ajoutés à un groupe, Membres retirés d'un groupe | Ajouter à un groupe, Membres, Membre de ; `Add-PSGPOGroupMember`, `Remove-PSGPOGroupMember` |
-| `ReadLapsPassword`, `SetLapsPasswordExpiration` | Mot de passe LAPS lu, Expiration du mot de passe LAPS modifiée | `Get-PSGPOLapsPassword` (une lecture qui donne un mot de passe, jamais le mot de passe), `Set-PSGPOLapsPasswordExpiration` |
-| `AddPermission`, `RemovePermission`, `SetOwner`, `SetInheritance` | Autorisation ajoutée, Autorisation supprimée, Propriétaire modifié, Héritage des autorisations modifié | `Add-PSGPOObjectPermission`, `Remove-PSGPOObjectPermission` (le compte et l'entrée en SDDL), `Set-PSGPOObjectOwner` (le propriétaire avant et après), `Disable-PSGPOObjectInheritance`, `Enable-PSGPOObjectInheritance` |
+| `EnableAccount`, `DisableAccount` | Compte activé, Compte désactivé | Activer le compte, Désactiver le compte ; `Enable-HMADAccount`, `Disable-HMADAccount` |
+| `UnlockAccount` | Compte déverrouillé | Réinitialiser le mot de passe, le compte déverrouillé ; `Unlock-HMADAccount` |
+| `ResetPassword` | Mot de passe réinitialisé | Réinitialiser le mot de passe ; `Set-HMADAccountPassword` ; jamais le mot de passe |
+| `NewUser`, `NewGroup`, `NewComputer`, `NewContact`, `NewOrganizationalUnit` | Utilisateur créé, Groupe créé, Ordinateur créé, Contact créé, Unité d'organisation créée | Nouveau ; `New-HMADUser`, `New-HMADGroup`... |
+| `RenameObject`, `MoveObject`, `RemoveObject` | Objet renommé, Objet déplacé, Objet supprimé | Renommer, Déplacer, Supprimer ; `Rename-HMADObject`, `Move-HMADObject`, `Remove-HMADObject` |
+| `SetDeletionProtection` | Protection contre la suppression accidentelle modifiée | Supprimer un objet protégé ; `Set-HMADObject` |
+| `AddGroupMember`, `RemoveGroupMember` | Membres ajoutés à un groupe, Membres retirés d'un groupe | Ajouter à un groupe, Membres, Membre de ; `Add-HMADGroupMember`, `Remove-HMADGroupMember` |
+| `ReadLapsPassword`, `SetLapsPasswordExpiration` | Mot de passe LAPS lu, Expiration du mot de passe LAPS modifiée | `Get-HMADLapsPassword` (une lecture qui donne un mot de passe, jamais le mot de passe), `Set-HMADLapsPasswordExpiration` |
+| `AddPermission`, `RemovePermission`, `SetOwner`, `SetInheritance` | Autorisation ajoutée, Autorisation supprimée, Propriétaire modifié, Héritage des autorisations modifié | `Add-HMADObjectPermission`, `Remove-HMADObjectPermission` (le compte et l'entrée en SDDL), `Set-HMADObjectOwner` (le propriétaire avant et après), `Disable-HMADObjectInheritance`, `Enable-HMADObjectInheritance` |
 
 Le [DNS](dns.md) (`AddDnsRecord`, `NewDnsZone`...), le [DHCP](dhcp.md) (`NewDhcpScope`,
 `SetDhcpOption`...), les [sites](sites-and-services.md) (`NewReplicationSite`...) et
@@ -87,13 +87,13 @@ d'audit. Ses modifications sont affichées avec celles de HMAD, marquées *OADUC
   celui qu'il écrivait sur cet ordinateur sans journal central. Elles sont lues avec le dossier de la
   configuration de HMAD, pas avec un autre dossier choisi (`-Path`, **Parcourir...**).
 
-`Get-PSGPOAuditLog` les donne aussi, avec le `Module` de chacune, et le fichier CSV a une colonne
+`Get-HMADAuditLog` les donne aussi, avec le `Module` de chacune, et le fichier CSV a une colonne
 `Module`. Un dossier d'OADUC injoignable est signalé, les modifications de HMAD affichées quand même.
 
 ![Les modifications d'OADUC avec celles de HMAD](../assets/screenshots/164-audit-log-oaduc.fr.png)
 
 ```powershell
-Get-PSGPOAuditLog | Where-Object Module -EQ 'OADUC'
+Get-HMADAuditLog | Where-Object Module -EQ 'OADUC'
 ```
 
 ## Où est le journal
@@ -109,7 +109,7 @@ pour ce que contient chaque ligne.
 
 ```powershell
 # Les mêmes modifications dans un script
-Get-PSGPOAuditLog -After (Get-Date).AddDays(-7) -Action SaveGpoFile, ApproveGpo |
+Get-HMADAuditLog -After (Get-Date).AddDays(-7) -Action SaveGpoFile, ApproveGpo |
     Export-Csv .\audit.csv -NoTypeInformation
 ```
 
@@ -196,16 +196,16 @@ Audit = @{
 
 ### 3. Les dossiers et leurs droits
 
-`Initialize-PSGPOAuditShare` crée les dossiers des tiers et ajoute leurs droits, à partir des
+`Initialize-HMADAuditShare` crée les dossiers des tiers et ajoute leurs droits, à partir des
 rôles, à ceux déjà en place (une même entrée n'est pas doublée). À relancer chaque fois que les
 groupes des tiers changent : les fichiers sont gardés, les nouveaux groupes ajoutés ; les droits
 d'un groupe retiré de la configuration restent, à retirer à la main. Le partage peut aussi être celui du
 journal d'audit d'[OADUC](#les-modifications-doaduc) : ses fichiers et ses droits restent.
 
 ```powershell
-Initialize-PSGPOAuditShare -WhatIf
-Initialize-PSGPOAuditShare                                   # Audit.Path de la configuration
-Initialize-PSGPOAuditShare -Path //fichiers.contoso.com/gpo-audit -Server dc.contoso.com    # Linux
+Initialize-HMADAuditShare -WhatIf
+Initialize-HMADAuditShare                                   # Audit.Path de la configuration
+Initialize-HMADAuditShare -Path //fichiers.contoso.com/gpo-audit -Server dc.contoso.com    # Linux
 ```
 
 ### 4. Les journaux des consoles, déplacés dedans
@@ -214,8 +214,8 @@ Les modifications que les consoles écrivaient avant, dans le dossier `Audit` de
 compte :
 
 ```powershell
-Import-PSGPOAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -WhatIf
-Import-PSGPOAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -Remove
+Import-HMADAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -WhatIf
+Import-HMADAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -Remove
 ```
 
 Chaque modification va dans le fichier de son compte, de son ordinateur et de son mois, dans le
@@ -249,7 +249,7 @@ autre.
 - **Un fichier de son nom créé par quelqu'un d'autre** (un technicien du même tier peut créer un
   fichier dans son dossier) : la modification part dans un fichier d'un nouveau nom à côté, et un
   avertissement le dit.
-- `Initialize-PSGPOAuditShare` passe aussi en ajout seul les fichiers déjà sur le partage (Samba ne
+- `Initialize-HMADAuditShare` passe aussi en ajout seul les fichiers déjà sur le partage (Samba ne
   transmet pas les droits d'un dossier à ses fichiers ; Windows si).
 
 La chaîne montre une ligne modifiée, pas un fichier entier réécrit avec une nouvelle chaîne : la
@@ -260,7 +260,7 @@ une copie de chaque modification hors de portée des techniciens. Le
 ## Rétention et archives
 
 Le journal central garde `Audit.RetentionMonths` mois (13 par défaut ; `0` garde tout) : ce mois-ci
-et ceux d'avant. `Invoke-PSGPOAuditRetention` met les fichiers d'un mois plus ancien,
+et ceux d'avant. `Invoke-HMADAuditRetention` met les fichiers d'un mois plus ancien,
 de tous les tiers, dans `Archive\audit-<aaaa-MM>.zip` (avec leur dossier), vérifie que l'archive les
 contient, puis les supprime ; un mois déjà archivé reçoit les fichiers écrits depuis. Le dossier `Archive` a
 les droits du partage : le Tier 0 et les lecteurs le lisent. La rétention est écrite dans le
@@ -274,7 +274,7 @@ erreur, le journal de HMAD archivé quand même.
 
 Seuls les administrateurs du domaine et les purgeurs suppriment des fichiers du partage.
 Planifiez-la avec un purgeur, pas avec un administrateur : mettez un compte dédié dans un groupe de
-`Audit.Purgers`, puis relancez `Initialize-PSGPOAuditShare`. Les purgeurs lisent tous les tiers,
+`Audit.Purgers`, puis relancez `Initialize-HMADAuditShare`. Les purgeurs lisent tous les tiers,
 suppriment les fichiers des anciens mois et écrivent les archives, sans aucun autre droit dans le
 domaine.
 
@@ -288,9 +288,9 @@ domaine.
     Add-ADGroupMember -Identity 'GPO-Audit-Purgers' -Members 'hmad-purge$'   # Audit.Purgers = 'GPO-Audit-Purgers'
     Install-ADServiceAccount hmad-purge                                       # sur ADMIN-SERVER
 
-    Invoke-PSGPOAuditRetention -WhatIf
+    Invoke-HMADAuditRetention -WhatIf
     # Chaque mois, en tant que gMSA : -LogonType Password sans mot de passe, Windows le récupère
-    $action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -Command "Import-Module HMAD; Invoke-PSGPOAuditRetention"'
+    $action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -Command "Import-Module HMAD; Invoke-HMADAuditRetention"'
     $principal = New-ScheduledTaskPrincipal -UserId 'CONTOSO\hmad-purge$' -LogonType Password
     Register-ScheduledTask -TaskName 'HMAD audit retention' -Action $action -Principal $principal -Trigger (New-ScheduledTaskTrigger -Weekly -WeeksInterval 4 -DaysOfWeek Sunday -At 3am)
     ```
@@ -309,7 +309,7 @@ domaine.
     sudo install -o hmad -g hmad -m 600 hmad-purge.keytab /etc/hmad/hmad-purge.keytab
 
     # Chaque mois
-    echo '0 3 1 * * hmad kinit -k -t /etc/hmad/hmad-purge.keytab hmad-purge && pwsh -NoProfile -Command "Import-Module HMAD; Invoke-PSGPOAuditRetention -Server dc.contoso.com"' | sudo tee /etc/cron.d/hmad-audit-retention
+    echo '0 3 1 * * hmad kinit -k -t /etc/hmad/hmad-purge.keytab hmad-purge && pwsh -NoProfile -Command "Import-Module HMAD; Invoke-HMADAuditRetention -Server dc.contoso.com"' | sudo tee /etc/cron.d/hmad-audit-retention
     ```
 
 ## Le journal du système, pour un SIEM
@@ -325,8 +325,8 @@ du journal technique partent aussi dans le journal du système, où un SIEM les 
 | Où | le journal d'événements **Application**, source **HMAD** | syslog / journald, étiquette **hmad** (`logger`) |
 | Une modification | Information, l'ID d'événement de son action | `user.notice`, `[<ID d'événement>]` |
 | Un avertissement, une erreur | Warning 2000, Error 3000 | `user.warning`, `user.err` |
-| La [posture](../technical/hardening.md#posture) (`Test-PSGPOSecurityPosture -SystemLog`) | 4000 un résumé (Information ; Warning avec un constat *High*), Warning 4001 chaque constat *High* | `[4000]`, `[4001]` |
-| Une fois par ordinateur | `Register-PSGPOEventSource`, en administrateur | rien |
+| La [posture](../technical/hardening.md#posture) (`Test-HMADSecurityPosture -SystemLog`) | 4000 un résumé (Information ; Warning avec un constat *High*), Warning 4001 chaque constat *High* | `[4000]`, `[4001]` |
+| Une fois par ordinateur | `Register-HMADEventSource`, en administrateur | rien |
 
 ![Les événements de HMAD dans l'Observateur d'événements](../assets/screenshots/67-event-viewer.png)
 
@@ -397,7 +397,7 @@ HMAD audit: ApproveGpo by HARDENBOX\Administrator from dc on hardenbox.labo: T1 
 | 4000 | la posture : un résumé | 4001 | la posture : un constat *High* |
 
 ```powershell
-Register-PSGPOEventSource                                                # Windows, une fois, en administrateur
+Register-HMADEventSource                                                # Windows, une fois, en administrateur
 Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'HMAD' } -MaxEvents 20
 ```
 
@@ -407,7 +407,7 @@ journalctl -t hmad --since today                                         # Linux
 
 Jusqu'à la 0.5.2, le module s'appelait HGPM : ses événements avaient la source `HGPM` et le tag
 `hgpm`. Un ordinateur Windows où seule la source `HGPM` est enregistrée continue d'écrire avec elle,
-pour que rien ne soit perdu, jusqu'à ce que `Register-PSGPOEventSource` y enregistre `HMAD` ; une
+pour que rien ne soit perdu, jusqu'à ce que `Register-HMADEventSource` y enregistre `HMAD` ; une
 règle de SIEM qui filtre sur la source ou le tag prend les deux d'ici là.
 
 ## Le journal technique

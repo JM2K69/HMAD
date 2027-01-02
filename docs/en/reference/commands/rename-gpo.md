@@ -91,5 +91,5 @@ Get-GPO -Name 'Test' | Rename-GPO -TargetName 'Workstations - Test'
 
 ## Related
 
-- [Set-PSGPO](set-psgpo.md)
+- [Set-HMADGpo](set-hmadgpo.md)
 - [All the commands](../commands.md)

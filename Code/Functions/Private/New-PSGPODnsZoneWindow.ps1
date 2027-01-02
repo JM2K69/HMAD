@@ -265,7 +265,7 @@ function Update-PSGPODnsZoneWindowState {
     $ui.zoneRefreshIntervalUpDown.IsEnabled = [bool]$ui.zoneAgingCheckBox.IsChecked
 }
 
-# What changed in the window of a zone: its settings (Set-PSGPODnsZone).
+# What changed in the window of a zone: its settings (Set-HMADDnsZone).
 function Get-PSGPODnsZoneWindowChange {
     [CmdletBinding()]
     [OutputType([hashtable])]

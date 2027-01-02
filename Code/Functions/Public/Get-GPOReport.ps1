@@ -10,7 +10,7 @@ Function Get-GPOReport {
         GPO.Computer.Enabled, GPO.Computer.ExtensionData, GPO.SecurityDescriptor, GPO.FilterName... With
         -All, the GPOs are the elements GPO of the root element report. The Administrative Templates are
         named by the ADMX files the console loads, once in the session (the central store of the domain
-        first; Initialize-PSGPOAdmx loads others); without them, they are registry values.
+        first; Initialize-HMADAdmx loads others); without them, they are registry values.
 
         What differs: the extensions of the report are the Administrative Templates, the security
         settings, the advanced audit policy, the scripts and the preferences. The other ones are not
@@ -44,7 +44,7 @@ Function Get-GPOReport {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/get-gporeport/
     .LINK
-        Get-PSGPOReport
+        Get-HMADReport
     #>
     [CmdletBinding(DefaultParameterSetName = 'ByGUID')]
     [OutputType([string])]

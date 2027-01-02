@@ -432,7 +432,7 @@ function New-PSGPOActiveDirectoryPlan {
         foreach ($each in $raw) {
             $known = @($schema | Where-Object { $_.Name -eq $each })[0]
             if (-not $known) { throw [System.ArgumentException]::new("One or more properties are invalid: $each.", 'Properties') }
-            if ($each -in $script:PSGPOLapsSecretAttribute) { Write-Warning "$each holds a LAPS password: it is not returned here. Get-PSGPOLapsPassword reads it, and writes who read it in the audit log." }
+            if ($each -in $script:PSGPOLapsSecretAttribute) { Write-Warning "$each holds a LAPS password: it is not returned here. Get-HMADLapsPassword reads it, and writes who read it in the audit log." }
             if (-not $definitions.ContainsKey($each)) { $definitions[$known.Name] = @{ Name = $known.Name; Kind = 'Raw'; Attribute = $known.Name; Schema = $known } }
         }
     }

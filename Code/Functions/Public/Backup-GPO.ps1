@@ -9,7 +9,7 @@ Function Backup-GPO {
         of Microsoft read it, as do those of HMAD. The links of the GPO are in its report only, as in
         the backups of GPMC.
 
-        Backup-PSGPO writes the backups of HMAD instead, which keep the history of each GPO.
+        Backup-HMADGpo writes the backups of HMAD instead, which keep the history of each GPO.
 
         What differs: the packages of the software installation are in the directory for a part, which is
         not backed up (a warning says so).
@@ -34,7 +34,7 @@ Function Backup-GPO {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/backup-gpo/
     .LINK
-        Backup-PSGPO
+        Backup-HMADGpo
     #>
     [CmdletBinding(DefaultParameterSetName = 'BackupOne(GUID)', SupportsShouldProcess)]
     [OutputType('PSGPOGpoBackup')]

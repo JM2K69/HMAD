@@ -46,12 +46,12 @@ tous les autres.
 | `PSGPOTools.WindowCode.tests.ps1` | le code de la console GPO lu comme arbre syntaxique : chaque variable lue est affectée ou un contrôle de son XAML |
 | `PSGPOTools.Health.tests.ps1` | la santé des GPO et leur réplication entre contrôleurs de domaine (trois simulés) |
 | `PSGPOTools.Posture.tests.ps1` | la posture de sécurité : les droits trop larges dans l'annuaire et dans SYSVOL, le Tier 0 et ses groupes, les constats dans le journal du système |
-| `PSGPOTools.Inheritance.tests.ps1` | les liens d'un domaine ou d'une OU par ordre de lien, et les GPO qui s'y appliquent par priorité (`Get-PSGPOInheritance`) |
+| `PSGPOTools.Inheritance.tests.ps1` | les liens d'un domaine ou d'une OU par ordre de lien, et les GPO qui s'y appliquent par priorité (`Get-HMADInheritance`) |
 | `PSGPOTools.AvaloniaInstall.tests.ps1` | le runtime Avalonia : ses paquets et fichiers épinglés, d'où ils viennent, les vérifications avant son chargement |
 | `PSGPOTools.WellKnownSid.tests.ps1` | les comptes bien connus : leur table, les noms saisis en anglais ou en français, les suggestions pendant la frappe et la complétion des commandes |
 | `PSGPOTools.Release.tests.ps1` | la construction reproductible, le paquet d'une release (SHA256SUMS, signature, catalogue), les règles des workflows |
 | `PSGPOTools.Public.tests.ps1` | les commandes exportées |
-| `PSGPOTools.Update.tests.ps1` | les versions de HMAD et `Test-PSGPOUpdate` (la Gallery simulée) |
+| `PSGPOTools.Update.tests.ps1` | les versions de HMAD et `Test-HMADUpdate` (la Gallery simulée) |
 
 ## Face à un contrôleur de domaine
 
@@ -145,8 +145,8 @@ les pages sont celles de l'aide.
 
 Le dépôt ne garde aucun fichier de Microsoft. Les tests lisent les fichiers ADMX de Windows dans
 `sources/PolicyDefinitions`, qui n'est pas dans Git : `CI/Get-AdmxSource.ps1` les y installe avec
-`Install-PSGPOAdmx -AllLanguages`, depuis le paquet de Microsoft qu'épingle le module, gardé dans
-`sources/package` (la CI le met en cache). `Install-PSGPOAdmx` n'installe que le paquet qu'épingle
+`Install-HMADAdmx -AllLanguages`, depuis le paquet de Microsoft qu'épingle le module, gardé dans
+`sources/package` (la CI le met en cache). `Install-HMADAdmx` n'installe que le paquet qu'épingle
 `HMAD/Resources/PolicyDefinitions.json` (son adresse, sa taille et son SHA-256), et de lui que les
 fichiers épinglés (chaque ensemble, les `.admx` et chaque langue : son nombre de fichiers et un
 SHA-256, la casse des noms mise à part). Pour un nouveau paquet de Microsoft,

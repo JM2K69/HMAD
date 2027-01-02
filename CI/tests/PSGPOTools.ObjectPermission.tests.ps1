@@ -1,7 +1,7 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# The permissions of an object (GPOToolsPermission.ps1, Get-PSGPOObjectSecurity,
-# Get-PSGPOObjectPermission): the entries of its DACL in the words of Active Directory Users and
+# The permissions of an object (GPOToolsPermission.ps1, Get-HMADObjectSecurity,
+# Get-HMADObjectPermission): the entries of its DACL in the words of Active Directory Users and
 # Computers, the names of the schema and of the accounts, where an inherited entry comes from; the
 # permissions of a directory in memory computed as a domain controller does; over LDAP mocked
 # (PSGPOTools.Ldap.tests.ps1 reads those of the lab).
@@ -75,7 +75,7 @@ InModuleScope -ModuleName HMAD {
             Get-PSGPOPermissionAccessText -Ace (New-TestAce 5 0 0x1 -Object $UserClass) -Names $Names | Should -Be "Cr$([char]0xE9)er des objets Utilisateur"
             Get-PSGPOPermissionScopeText -Ace (New-TestAce 5 0x0A 0x100 -Object $ResetPassword -Inherited $UserClass) -Names $Names | Should -Be 'Objets Utilisateur descendants'
             Get-PSGPOPermissionAccessText -Ace (New-TestAce 0 0 0xF01FF) -Names $Names | Should -Be "Contr$([char]0xF4)le total"
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Find-PSGPOSchemaGuid -Directory $Directory -Name "R$([char]0xE9)initialiser le mot de passe" -Kind ExtendedRight | Should -Be $ResetPassword -Because 'an extended right by its name in the language of the interface too'
             Find-PSGPOSchemaGuid -Directory $Directory -Name 'Reset Password' -Kind ExtendedRight | Should -Be $ResetPassword
         }
@@ -91,7 +91,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Finds a GUID by its name and its kind, or takes a GUID as it is; says why a name is unknown' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Find-PSGPOSchemaGuid -Directory $Directory -Name 'USER' -Kind Class | Should -Be $UserClass
             Find-PSGPOSchemaGuid -Directory $Directory -Name 'reset password' -Kind ExtendedRight | Should -Be $ResetPassword
             Find-PSGPOSchemaGuid -Directory $Directory -Name "$Member" -Kind Class | Should -Be $Member
@@ -99,7 +99,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Names the accounts as an ACL shows them: well-known, of the domain, of its objects; another SID as it is' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Found = $Directory.ResolveAccountNames(@('S-1-5-18', 'S-1-5-32-544', 'S-1-1-0', "$DomainSid-512", "$DomainSid-1313", "$DomainSid-526", 'S-1-5-21-1-2-3-500'))
             $Found['S-1-5-18'] | Should -Be 'NT AUTHORITY\SYSTEM'
             $Found['S-1-5-32-544'] | Should -Be 'BUILTIN\Administrators' -Because 'not the account of the builtin domain of the sample'
@@ -117,7 +117,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Entries described' {
         It 'Turns a described permission into its entry: its account, its rights, what it is for and applies to' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Ace = ConvertTo-PSGPOAce -Directory $Directory -Permission @{ principal = 'GG-Paris-Helpdesk'; rights = @('ControlAccess'); objectType = 'Reset Password'; appliesTo = 'Descendants'; inheritedObjectType = 'user' }
             $Ace.Type | Should -Be ([GPOToolsAce]::AccessAllowedObject)
             $Ace.Flags | Should -Be 0x0A
@@ -135,7 +135,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Says why a described permission is wrong' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             { ConvertTo-PSGPOAce -Directory $Directory -Permission @{ rights = 'GenericAll' } } | Should -Throw 'A permission names no account (principal).'
             { ConvertTo-PSGPOAce -Directory $Directory -Permission @{ principal = 'SYSTEM'; type = 'Maybe'; rights = 'GenericAll' } } | Should -Throw '*Allow or Deny*'
             { ConvertTo-PSGPOAce -Directory $Directory -Permission @{ principal = 'SYSTEM'; rights = 'Everything' } } | Should -Throw "'Everything' is not a right*"
@@ -147,8 +147,8 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Permissions of a directory in memory' {
         It 'Gives the domain its own entries and its owner' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            $Security = Get-PSGPOObjectSecurity -Directory $Directory -Identity $Domain
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            $Security = Get-HMADObjectSecurity -Directory $Directory -Identity $Domain
             $Security.Owner | Should -Be 'HARDENBOX\Domain Admins'
             $Security.OwnerSid | Should -Be "$DomainSid-512"
             $Security.InheritanceEnabled | Should -BeTrue
@@ -158,8 +158,8 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Passes the entries of the containers on to their descendants, as a domain controller does, and says where they come from' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            $Alice = (Get-PSGPOObjectSecurity -Directory $Directory -Identity "CN=Alice Martin,$ParisUsers").Permissions
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            $Alice = (Get-HMADObjectSecurity -Directory $Directory -Identity "CN=Alice Martin,$ParisUsers").Permissions
             $Reset = @($Alice | Where-Object Access -EQ 'Reset Password')[0]
             $Reset.Principal | Should -Be 'HARDENBOX\GG-Paris-Helpdesk'
             $Reset.IsInherited | Should -BeTrue
@@ -169,39 +169,39 @@ InModuleScope -ModuleName HMAD {
             @($Alice | Where-Object { $_.Principal -eq 'HARDENBOX\Domain Admins' }).Count | Should -Be 0 -Because 'the entry of the domain applies to it only'
             $Group = @($Alice | Where-Object { $_.Access -eq 'Read' -and $_.AppliesTo -eq 'Descendant Group objects' })[0]
             $Group.Ace.Flags -band [GPOToolsAce]::InheritOnly | Should -Be ([GPOToolsAce]::InheritOnly) -Because 'it passes through a user to the groups below'
-            $Laptops = Get-PSGPOObjectPermission -Directory $Directory -Identity "OU=Laptops,OU=Workstations,OU=Paris,OU=Sites,$Domain" -Principal 'GG-Paris-Helpdesk'
+            $Laptops = Get-HMADObjectPermission -Directory $Directory -Identity "OU=Laptops,OU=Workstations,OU=Paris,OU=Sites,$Domain" -Principal 'GG-Paris-Helpdesk'
             $Laptops.Access | Should -Be 'Create Computer objects, Delete Computer objects'
             $Laptops.InheritedFrom | Should -Be "OU=Workstations,OU=Paris,OU=Sites,$Domain"
         }
 
         It 'Keeps the entries of the domain out of a unit whose inheritance is disabled' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            $Tier0 = Get-PSGPOObjectSecurity -Directory $Directory -Identity "OU=Tier 0,$Domain"
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            $Tier0 = Get-HMADObjectSecurity -Directory $Directory -Identity "OU=Tier 0,$Domain"
             $Tier0.InheritanceEnabled | Should -BeFalse
             @($Tier0.Permissions | Where-Object IsInherited).Count | Should -Be 0
-            $Admins = (Get-PSGPOObjectSecurity -Directory $Directory -Identity "OU=Admin Accounts,OU=Tier 0,$Domain").Permissions
+            $Admins = (Get-HMADObjectSecurity -Directory $Directory -Identity "OU=Admin Accounts,OU=Tier 0,$Domain").Permissions
             @($Admins.Principal) | Should -Not -Contain 'BUILTIN\Pre-Windows 2000 Compatible Access'
             @($Admins | Where-Object Principal -EQ 'HARDENBOX\Domain Admins')[0].InheritedFrom | Should -Be "OU=Tier 0,$Domain"
         }
 
         It 'Shows the protection from accidental deletion as Active Directory Users and Computers writes it' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.SetDeletionProtection($Directory.FindObject($ParisUsers), $true)
-            $Users = (Get-PSGPOObjectSecurity -Directory $Directory -Identity $ParisUsers).Permissions
+            $Users = (Get-HMADObjectSecurity -Directory $Directory -Identity $ParisUsers).Permissions
             $Users[0].Type | Should -Be 'Deny' -Because 'the denied entries first'
             $Users[0].Principal | Should -Be 'Everyone'
             $Users[0].Access | Should -Be 'Delete subtree, Delete'
-            $Paris = (Get-PSGPOObjectSecurity -Directory $Directory -Identity "OU=Paris,OU=Sites,$Domain").Permissions
+            $Paris = (Get-HMADObjectSecurity -Directory $Directory -Identity "OU=Paris,OU=Sites,$Domain").Permissions
             @($Paris | Where-Object Type -EQ 'Deny').Access | Should -Be 'Delete all child objects' -Because 'on the container of the one protected'
         }
 
         It 'Gives the permissions of the objects piped, those of an account, those set on the object; says why an object is not read' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            @(Get-PSGPOObject -Directory $Directory -Container $ParisUsers -Type User | Get-PSGPOObjectSecurity -Directory $Directory).Count | Should -BeGreaterThan 1
-            @(Get-PSGPOObjectPermission -Directory $Directory -Identity "CN=Alice Martin,$ParisUsers" -Explicit).Count | Should -Be 0
-            @(Get-PSGPOObjectPermission -Directory $Directory -Identity "CN=Alice Martin,$ParisUsers" -Principal 'HARDENBOX\GG-Paris-*').Count | Should -Be 3
-            @(Get-PSGPOObjectPermission -Directory $Directory -Identity "CN=Alice Martin,$ParisUsers" -Principal "$DomainSid-1313").Count | Should -Be 3
-            Get-PSGPOObjectSecurity -Directory $Directory -Identity 'Nobody' -ErrorVariable Problem -ErrorAction SilentlyContinue
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            @(Get-HMADObject -Directory $Directory -Container $ParisUsers -Type User | Get-HMADObjectSecurity -Directory $Directory).Count | Should -BeGreaterThan 1
+            @(Get-HMADObjectPermission -Directory $Directory -Identity "CN=Alice Martin,$ParisUsers" -Explicit).Count | Should -Be 0
+            @(Get-HMADObjectPermission -Directory $Directory -Identity "CN=Alice Martin,$ParisUsers" -Principal 'HARDENBOX\GG-Paris-*').Count | Should -Be 3
+            @(Get-HMADObjectPermission -Directory $Directory -Identity "CN=Alice Martin,$ParisUsers" -Principal "$DomainSid-1313").Count | Should -Be 3
+            Get-HMADObjectSecurity -Directory $Directory -Identity 'Nobody' -ErrorVariable Problem -ErrorAction SilentlyContinue
             "$Problem" | Should -BeLike "*No object 'Nobody'*"
         }
     }
@@ -280,94 +280,94 @@ InModuleScope -ModuleName HMAD {
             $Lyon = "OU=Users,OU=Lyon,OU=Sites,$Domain"
             $LyonSite = "OU=Lyon,OU=Sites,$Domain"
             $LyonWorkstations = "OU=Workstations,OU=Lyon,OU=Sites,$Domain"
-            $Own = { param($Directory, [string]$Dn) @((Get-PSGPOObjectSecurity -Directory $Directory -Identity $Dn).Permissions | Where-Object { -not $_.IsInherited }) }
+            $Own = { param($Directory, [string]$Dn) @((Get-HMADObjectSecurity -Directory $Directory -Identity $Dn).Permissions | Where-Object { -not $_.IsInherited }) }
         }
 
         It 'Adds an entry set on the object, the denied ones first, once; its descendants inherit it' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            $Added = Add-PSGPOObjectPermission -Directory $Directory -Identity $LyonSite -Principal 'GG-Paris-Helpdesk' -Rights ControlAccess -ObjectType 'Reset Password' -AppliesTo Descendants -InheritedObjectType user -PassThru
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            $Added = Add-HMADObjectPermission -Directory $Directory -Identity $LyonSite -Principal 'GG-Paris-Helpdesk' -Rights ControlAccess -ObjectType 'Reset Password' -AppliesTo Descendants -InheritedObjectType user -PassThru
             $Added.Access | Should -Be 'Reset Password'
             $Added.AppliesTo | Should -Be 'Descendant User objects'
             $Added.DistinguishedName | Should -Be $LyonSite
-            Add-PSGPOObjectPermission -Directory $Directory -Identity $LyonSite -Principal 'GG-Paris-Helpdesk' -Rights ControlAccess -ObjectType 'Reset Password' -AppliesTo Descendants -InheritedObjectType user
-            Add-PSGPOObjectPermission -Directory $Directory -Identity $LyonSite -Principal 'Everyone' -Type Deny -Rights WriteProperty -ObjectType description
+            Add-HMADObjectPermission -Directory $Directory -Identity $LyonSite -Principal 'GG-Paris-Helpdesk' -Rights ControlAccess -ObjectType 'Reset Password' -AppliesTo Descendants -InheritedObjectType user
+            Add-HMADObjectPermission -Directory $Directory -Identity $LyonSite -Principal 'Everyone' -Type Deny -Rights WriteProperty -ObjectType description
             $Entries = & $Own $Directory $LyonSite
             $Entries.Count | Should -Be 2 -Because 'an entry it already has is left'
             $Entries[0].Type | Should -Be 'Deny' -Because 'the denied entries first'
-            $Inherited = @((Get-PSGPOObjectSecurity -Directory $Directory -Identity $Lyon).Permissions | Where-Object Access -EQ 'Reset Password')
+            $Inherited = @((Get-HMADObjectSecurity -Directory $Directory -Identity $Lyon).Permissions | Where-Object Access -EQ 'Reset Password')
             $Inherited.Count | Should -Be 1
             $Inherited[0].InheritedFrom | Should -Be $LyonSite
             $Inherited[0].Ace.Flags -band [GPOToolsAce]::InheritOnly | Should -Be ([GPOToolsAce]::InheritOnly) -Because 'it passes through a unit to the users below'
         }
 
         It 'Removes the entries piped, or those of an account that match; never an inherited one' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Users = $ParisUsers
-            Get-PSGPOObjectPermission -Directory $Directory -Identity $Users -Principal 'GG-Paris-Helpdesk' -Explicit | Where-Object Access -EQ 'Reset Password' | Remove-PSGPOObjectPermission -Directory $Directory
+            Get-HMADObjectPermission -Directory $Directory -Identity $Users -Principal 'GG-Paris-Helpdesk' -Explicit | Where-Object Access -EQ 'Reset Password' | Remove-HMADObjectPermission -Directory $Directory
             @(& $Own $Directory $Users).Access | Should -Be @('Read and write pwdLastSet', 'Read and write lockoutTime')
-            Remove-PSGPOObjectPermission -Directory $Directory -Identity $Users -Principal 'GG-Paris-Helpdesk' -ObjectType lockoutTime
+            Remove-HMADObjectPermission -Directory $Directory -Identity $Users -Principal 'GG-Paris-Helpdesk' -ObjectType lockoutTime
             @(& $Own $Directory $Users).Access | Should -Be @('Read and write pwdLastSet')
-            Remove-PSGPOObjectPermission -Directory $Directory -Identity $Users -Principal 'GG-Paris-Helpdesk' -Type Deny 3>$null
+            Remove-HMADObjectPermission -Directory $Directory -Identity $Users -Principal 'GG-Paris-Helpdesk' -Type Deny 3>$null
             @(& $Own $Directory $Users).Count | Should -Be 1 -Because 'none of its entries is denied'
-            Remove-PSGPOObjectPermission -Directory $Directory -Identity $Users -Principal 'GG-Paris-Helpdesk' -WarningVariable Nothing -WarningAction SilentlyContinue -Rights GenericAll
+            Remove-HMADObjectPermission -Directory $Directory -Identity $Users -Principal 'GG-Paris-Helpdesk' -WarningVariable Nothing -WarningAction SilentlyContinue -Rights GenericAll
             "$Nothing" | Should -BeLike '*has no permission of GG-Paris-Helpdesk set on it that matches*'
-            Remove-PSGPOObjectPermission -Directory $Directory -Identity $Users -Principal 'GG-Paris-Helpdesk'
+            Remove-HMADObjectPermission -Directory $Directory -Identity $Users -Principal 'GG-Paris-Helpdesk'
             @(& $Own $Directory $Users).Count | Should -Be 0
-            $Inherited = @(Get-PSGPOObjectPermission -Directory $Directory -Identity "CN=Alice Martin,$Users" -Principal 'Enterprise Admins')[0]
-            $Inherited | Remove-PSGPOObjectPermission -Directory $Directory -ErrorVariable Refused -ErrorAction SilentlyContinue
+            $Inherited = @(Get-HMADObjectPermission -Directory $Directory -Identity "CN=Alice Martin,$Users" -Principal 'Enterprise Admins')[0]
+            $Inherited | Remove-HMADObjectPermission -Directory $Directory -ErrorVariable Refused -ErrorAction SilentlyContinue
             "$Refused" | Should -BeLike "*is inherited from $($Domain): remove it there, or disable the inheritance."
         }
 
         It 'Keeps the protection from accidental deletion as an entry of Everyone: added, it protects; removed, no longer' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            Add-PSGPOObjectPermission -Directory $Directory -Identity $Lyon -Principal 'Everyone' -Type Deny -Rights Delete, DeleteTree
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            Add-HMADObjectPermission -Directory $Directory -Identity $Lyon -Principal 'Everyone' -Type Deny -Rights Delete, DeleteTree
             $Directory.TestDeletionProtection($Directory.FindObject($Lyon)) | Should -BeTrue
-            Remove-PSGPOObjectPermission -Directory $Directory -Identity $Lyon -Principal 'Everyone'
+            Remove-HMADObjectPermission -Directory $Directory -Identity $Lyon -Principal 'Everyone'
             $Directory.TestDeletionProtection($Directory.FindObject($Lyon)) | Should -BeFalse
         }
 
         It 'Gives an object another owner' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            (Set-PSGPOObjectOwner -Directory $Directory -Identity $Lyon -Owner 'HARDENBOX\GG-Paris-Helpdesk' -PassThru).Owner | Should -Be 'HARDENBOX\GG-Paris-Helpdesk'
-            (Get-PSGPOObjectSecurity -Directory $Directory -Identity $Lyon).OwnerSid | Should -Be "$DomainSid-1313"
-            Set-PSGPOObjectOwner -Directory $Directory -Identity $Lyon -Owner 'Nobody' -ErrorVariable Problem -ErrorAction SilentlyContinue
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            (Set-HMADObjectOwner -Directory $Directory -Identity $Lyon -Owner 'HARDENBOX\GG-Paris-Helpdesk' -PassThru).Owner | Should -Be 'HARDENBOX\GG-Paris-Helpdesk'
+            (Get-HMADObjectSecurity -Directory $Directory -Identity $Lyon).OwnerSid | Should -Be "$DomainSid-1313"
+            Set-HMADObjectOwner -Directory $Directory -Identity $Lyon -Owner 'Nobody' -ErrorVariable Problem -ErrorAction SilentlyContinue
             "$Problem" | Should -BeLike "*No object 'Nobody'*"
         }
 
         It 'Disables the inheritance, the inherited entries kept as its own or removed, and enables it again' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            $Inherited = @((Get-PSGPOObjectSecurity -Directory $Directory -Identity $LyonWorkstations).Permissions | Where-Object IsInherited).Count
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            $Inherited = @((Get-HMADObjectSecurity -Directory $Directory -Identity $LyonWorkstations).Permissions | Where-Object IsInherited).Count
             $Inherited | Should -BeGreaterThan 0
-            Disable-PSGPOObjectInheritance -Directory $Directory -Identity $LyonWorkstations -KeepInherited
-            $Kept = Get-PSGPOObjectSecurity -Directory $Directory -Identity $LyonWorkstations
+            Disable-HMADObjectInheritance -Directory $Directory -Identity $LyonWorkstations -KeepInherited
+            $Kept = Get-HMADObjectSecurity -Directory $Directory -Identity $LyonWorkstations
             $Kept.InheritanceEnabled | Should -BeFalse
             @($Kept.Permissions | Where-Object IsInherited).Count | Should -Be 0
             @($Kept.Permissions).Count | Should -Be $Inherited -Because 'they became its own'
-            $Below = (Get-PSGPOObjectSecurity -Directory $Directory -Identity "OU=Laptops,$LyonWorkstations").Permissions
+            $Below = (Get-HMADObjectSecurity -Directory $Directory -Identity "OU=Laptops,$LyonWorkstations").Permissions
             @($Below | Where-Object { $_.Principal -eq 'HARDENBOX\Enterprise Admins' })[0].InheritedFrom | Should -Be $LyonWorkstations -Because 'its descendants inherit them from it now'
-            Enable-PSGPOObjectInheritance -Directory $Directory -Identity $LyonWorkstations
-            $Again = Get-PSGPOObjectSecurity -Directory $Directory -Identity $LyonWorkstations
+            Enable-HMADObjectInheritance -Directory $Directory -Identity $LyonWorkstations
+            $Again = Get-HMADObjectSecurity -Directory $Directory -Identity $LyonWorkstations
             $Again.InheritanceEnabled | Should -BeTrue
             @($Again.Permissions | Where-Object IsInherited).Count | Should -Be $Inherited
             @($Again.Permissions | Where-Object { -not $_.IsInherited }).Count | Should -Be $Inherited -Because 'the entries kept stay its own'
 
-            $Removed = Import-PSGPODirectory -Path $SamplePath
-            Disable-PSGPOObjectInheritance -Directory $Removed -Identity $Lyon
-            @((Get-PSGPOObjectSecurity -Directory $Removed -Identity $Lyon).Permissions).Count | Should -Be 0 -Because 'its inherited entries removed, it had none of its own'
+            $Removed = Import-HMADDirectory -Path $SamplePath
+            Disable-HMADObjectInheritance -Directory $Removed -Identity $Lyon
+            @((Get-HMADObjectSecurity -Directory $Removed -Identity $Lyon).Permissions).Count | Should -Be 0 -Because 'its inherited entries removed, it had none of its own'
             { $Removed.SetInheritance($Removed.GetRootContainer(), $false, $false) } | Should -Throw 'The domain inherits no permissions.'
         }
 
         It 'Changes nothing with -WhatIf, nor in a directory read only' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            Add-PSGPOObjectPermission -Directory $Directory -Identity $Lyon -Principal 'SYSTEM' -Rights GenericAll -WhatIf
-            Set-PSGPOObjectOwner -Directory $Directory -Identity $Lyon -Owner 'SYSTEM' -WhatIf
-            Disable-PSGPOObjectInheritance -Directory $Directory -Identity $Lyon -WhatIf
-            $Security = Get-PSGPOObjectSecurity -Directory $Directory -Identity $Lyon
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            Add-HMADObjectPermission -Directory $Directory -Identity $Lyon -Principal 'SYSTEM' -Rights GenericAll -WhatIf
+            Set-HMADObjectOwner -Directory $Directory -Identity $Lyon -Owner 'SYSTEM' -WhatIf
+            Disable-HMADObjectInheritance -Directory $Directory -Identity $Lyon -WhatIf
+            $Security = Get-HMADObjectSecurity -Directory $Directory -Identity $Lyon
             @($Security.Permissions | Where-Object { -not $_.IsInherited }).Count | Should -Be 0
             $Security.Owner | Should -Be 'HARDENBOX\Domain Admins'
             $Security.InheritanceEnabled | Should -BeTrue
             $Directory.IsReadOnly = $true
-            Add-PSGPOObjectPermission -Directory $Directory -Identity $Lyon -Principal 'SYSTEM' -Rights GenericAll -ErrorVariable Refused -ErrorAction SilentlyContinue
+            Add-HMADObjectPermission -Directory $Directory -Identity $Lyon -Principal 'SYSTEM' -Rights GenericAll -ErrorVariable Refused -ErrorAction SilentlyContinue
             "$Refused" | Should -BeLike '*is read-only*'
         }
 
@@ -437,66 +437,66 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Lists the tasks of the Delegation of Control Wizard, and those of LAPS' {
-            $Tasks = @(Get-PSGPODelegationTask)
+            $Tasks = @(Get-HMADDelegationTask)
             @($Tasks.Name) | Should -Contain 'ResetUserPasswords'
             @($Tasks.Name) | Should -Contain 'ModifyGroupMembership'
             ($Tasks | Where-Object Name -EQ 'ResetUserPasswords').Text | Should -Be 'Reset user passwords and force password change at next logon'
             @($Tasks | Where-Object IsLaps).Name | Should -Be @('ReadLapsPasswords', 'ExpireLapsPasswords', 'LapsComputerSelf')
             @($Tasks | Where-Object ForSelf).Name | Should -Be @('LapsComputerSelf')
             @($Tasks | Where-Object Target -NE 'Directory' | ForEach-Object { "$($_.Name) $($_.Target)" }) | Should -Be @('ManageDnsRecords DnsZone', 'ManageDnsZone DnsZone', 'ManageDnsZones DnsServer') -Because 'the tasks of the DNS'
-            @(Get-PSGPODelegationTask -Target DnsZone).Name | Should -Be @('ManageDnsRecords', 'ManageDnsZone')
+            @(Get-HMADDelegationTask -Target DnsZone).Name | Should -Be @('ManageDnsRecords', 'ManageDnsZone')
         }
 
         It 'Finds the tasks a container delegates, granted or partial' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            $Found = @(Get-PSGPODelegation -Directory $Directory -Identity $ParisUsers)
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            $Found = @(Get-HMADDelegation -Directory $Directory -Identity $ParisUsers)
             @($Found.Task) | Should -Be @('ResetUserPasswords', 'UnlockUsers')
             @($Found.State | Select-Object -Unique) | Should -Be @('Granted')
             $Found[0].Principal | Should -Be 'HARDENBOX\GG-Paris-Helpdesk'
-            $Partial = @(Get-PSGPODelegation -Directory $Directory -Identity "OU=Workstations,OU=Paris,OU=Sites,$Domain")
+            $Partial = @(Get-HMADDelegation -Directory $Directory -Identity "OU=Workstations,OU=Paris,OU=Sites,$Domain")
             $Partial.Task | Should -Be 'ManageComputers'
             $Partial.State | Should -Be 'Partial'
             $Partial.Missing | Should -Be 1 -Because 'the full control of the computers below is not there'
-            @(Get-PSGPODelegation -Directory $Directory -Identity $ParisUsers -Principal 'Nobody').Count | Should -Be 0
+            @(Get-HMADDelegation -Directory $Directory -Identity $ParisUsers -Principal 'Nobody').Count | Should -Be 0
         }
 
         It 'Sets the entries of the wizard of Windows for each task, and takes them back' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            $Granted = @(Grant-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Task ResetUserPasswords, ModifyGroupMembership -PassThru)
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            $Granted = @(Grant-HMADDelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Task ResetUserPasswords, ModifyGroupMembership -PassThru)
             @($Granted.Task) | Should -Be @('ResetUserPasswords', 'ModifyGroupMembership')
-            $Entries = @(Get-PSGPOObjectPermission -Directory $Directory -Identity $LyonUsers -Explicit)
+            $Entries = @(Get-HMADObjectPermission -Directory $Directory -Identity $LyonUsers -Explicit)
             @($Entries.Access) | Should -Be @('Reset Password', 'Read and write pwdLastSet', 'Read and write member')
             @($Entries.AppliesTo) | Should -Be @('Descendant User objects', 'Descendant User objects', 'Descendant Group objects')
-            Grant-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Task ResetUserPasswords
-            @(Get-PSGPOObjectPermission -Directory $Directory -Identity $LyonUsers -Explicit).Count | Should -Be 3 -Because 'the entries it has already are left'
-            Revoke-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Task ResetUserPasswords
-            @(Get-PSGPODelegation -Directory $Directory -Identity $LyonUsers).Task | Should -Be @('ModifyGroupMembership')
-            Grant-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Task ManageUsers -WhatIf
-            @(Get-PSGPODelegation -Directory $Directory -Identity $LyonUsers).Task | Should -Not -Contain 'ManageUsers'
+            Grant-HMADDelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Task ResetUserPasswords
+            @(Get-HMADObjectPermission -Directory $Directory -Identity $LyonUsers -Explicit).Count | Should -Be 3 -Because 'the entries it has already are left'
+            Revoke-HMADDelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Task ResetUserPasswords
+            @(Get-HMADDelegation -Directory $Directory -Identity $LyonUsers).Task | Should -Be @('ModifyGroupMembership')
+            Grant-HMADDelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Task ManageUsers -WhatIf
+            @(Get-HMADDelegation -Directory $Directory -Identity $LyonUsers).Task | Should -Not -Contain 'ManageUsers'
         }
 
         It 'Delegates the tasks of LAPS for the attributes of the schema, the one of the computers themselves to SELF' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            Grant-PSGPODelegation -Directory $Directory -Identity $LyonWorkstations -Principal 'GG-Paris-Helpdesk' -Task ReadLapsPasswords, ExpireLapsPasswords
-            Grant-PSGPODelegation -Directory $Directory -Identity $LyonWorkstations -Task LapsComputerSelf
-            $Found = @(Get-PSGPODelegation -Directory $Directory -Identity $LyonWorkstations)
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            Grant-HMADDelegation -Directory $Directory -Identity $LyonWorkstations -Principal 'GG-Paris-Helpdesk' -Task ReadLapsPasswords, ExpireLapsPasswords
+            Grant-HMADDelegation -Directory $Directory -Identity $LyonWorkstations -Task LapsComputerSelf
+            $Found = @(Get-HMADDelegation -Directory $Directory -Identity $LyonWorkstations)
             @($Found | ForEach-Object { "$($_.Principal) $($_.Task) $($_.State)" }) | Should -Be @('HARDENBOX\GG-Paris-Helpdesk ReadLapsPasswords Granted', 'HARDENBOX\GG-Paris-Helpdesk ExpireLapsPasswords Granted', 'NT AUTHORITY\SELF LapsComputerSelf Granted')
-            $Read = @(Get-PSGPOObjectPermission -Directory $Directory -Identity $LyonWorkstations -Principal 'GG-Paris-Helpdesk' -Explicit)
+            $Read = @(Get-HMADObjectPermission -Directory $Directory -Identity $LyonWorkstations -Principal 'GG-Paris-Helpdesk' -Explicit)
             @($Read.Access) | Should -Contain 'Read msLAPS-Password, Control access to msLAPS-Password' -Because 'a confidential attribute is read with the control access to it'
             @($Read.ObjectType) | Should -Contain 'msLAPS-Password'
             @($Read.ObjectType) | Should -Contain 'ms-Mcs-AdmPwd'
             $Directory.LapsSchema = [string[]]@()
             $Directory.SchemaGuids = $null
-            Grant-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Task ReadLapsPasswords -ErrorVariable Refused -ErrorAction SilentlyContinue
+            Grant-HMADDelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Task ReadLapsPasswords -ErrorVariable Refused -ErrorAction SilentlyContinue
             "$Refused" | Should -BeLike '*has no LAPS*'
-            Revoke-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Task ReadLapsPasswords, UnlockUsers -ErrorVariable Nothing -ErrorAction SilentlyContinue
+            Revoke-HMADDelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Task ReadLapsPasswords, UnlockUsers -ErrorVariable Nothing -ErrorAction SilentlyContinue
             $Nothing.Count | Should -Be 0 -Because 'a forest without LAPS has nothing of LAPS to take back'
         }
 
         It 'Sets for the tasks of LAPS the entries the cmdlets of Windows Server 2025 set, and their equivalents for legacy LAPS' {
             # As Set-LapsADReadPasswordPermission, Set-LapsADResetPasswordPermission and
             # Set-LapsADComputerSelfPermission set them on a Windows domain (the lab, 2026-11-27).
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Names = $Directory.GetSchemaGuids()
             $Entries = {
                 param([string]$Task)
@@ -511,12 +511,12 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Says why the control is not delegated' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            Grant-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Task ReadUsers -ErrorVariable NoAccount -ErrorAction SilentlyContinue
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            Grant-HMADDelegation -Directory $Directory -Identity $LyonUsers -Task ReadUsers -ErrorVariable NoAccount -ErrorAction SilentlyContinue
             "$NoAccount" | Should -BeLike '*give -Principal*'
-            Grant-PSGPODelegation -Directory $Directory -Identity "CN=Alice Martin,$ParisUsers" -Principal 'GG-Paris-Helpdesk' -Task ReadUsers -ErrorVariable NotContainer -ErrorAction SilentlyContinue
+            Grant-HMADDelegation -Directory $Directory -Identity "CN=Alice Martin,$ParisUsers" -Principal 'GG-Paris-Helpdesk' -Task ReadUsers -ErrorVariable NotContainer -ErrorAction SilentlyContinue
             "$NotContainer" | Should -BeLike '*only that of an organizational unit, a container or the domain*'
-            Grant-PSGPODelegation -Directory $Directory -Identity "CN=Builtin,$Domain" -Principal 'GG-Paris-Helpdesk' -Task ReadUsers -ErrorVariable Builtin -ErrorAction SilentlyContinue
+            Grant-HMADDelegation -Directory $Directory -Identity "CN=Builtin,$Domain" -Principal 'GG-Paris-Helpdesk' -Task ReadUsers -ErrorVariable Builtin -ErrorAction SilentlyContinue
             "$Builtin" | Should -BeLike '*cannot be delegated*'
         }
     }
@@ -528,55 +528,55 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Keeps the roles in the configuration of the domain: defined, changed, renamed, deleted' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            @(Get-PSGPODelegationRole -Directory $Directory).Count | Should -Be 0
-            $Role = New-PSGPODelegationRole -Directory $Directory -Name 'Helpdesk' -Description 'Passwords' -Task ResetUserPasswords, UnlockUsers -PassThru
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            @(Get-HMADDelegationRole -Directory $Directory).Count | Should -Be 0
+            $Role = New-HMADDelegationRole -Directory $Directory -Name 'Helpdesk' -Description 'Passwords' -Task ResetUserPasswords, UnlockUsers -PassThru
             $Role.Name | Should -Be 'Helpdesk'
             $Role.Tasks | Should -Be @('ResetUserPasswords', 'UnlockUsers')
-            New-PSGPODelegationRole -Directory $Directory -Name 'Phone book' -Permission $PhoneBook
-            @(Get-PSGPODelegationRole -Directory $Directory).Name | Should -Be @('Helpdesk', 'Phone book')
-            @(Get-PSGPODelegationRole -Directory $Directory -Name 'Phone*').Name | Should -Be @('Phone book')
+            New-HMADDelegationRole -Directory $Directory -Name 'Phone book' -Permission $PhoneBook
+            @(Get-HMADDelegationRole -Directory $Directory).Name | Should -Be @('Helpdesk', 'Phone book')
+            @(Get-HMADDelegationRole -Directory $Directory -Name 'Phone*').Name | Should -Be @('Phone book')
             $Saved = ConvertFrom-PSGPOConfigurationByte -Bytes $Directory.ReadConfigurationFile()
             @($Saved.Delegation.Roles).Count | Should -Be 2 -Because 'written to the configuration of the domain'
             $Saved.Delegation.Roles[1].Permissions[0].objectType | Should -Be 'mail'
 
-            Set-PSGPODelegationRole -Directory $Directory -Name 'helpdesk' -NewName 'Service desk' -Task ReadUsers
-            $Changed = Get-PSGPODelegationRole -Directory $Directory -Name 'Service desk'
+            Set-HMADDelegationRole -Directory $Directory -Name 'helpdesk' -NewName 'Service desk' -Task ReadUsers
+            $Changed = Get-HMADDelegationRole -Directory $Directory -Name 'Service desk'
             $Changed.Tasks | Should -Be @('ReadUsers')
             $Changed.Description | Should -Be 'Passwords' -Because 'what is not given stays'
-            Remove-PSGPODelegationRole -Directory $Directory -Name 'Phone book' -WhatIf
-            @(Get-PSGPODelegationRole -Directory $Directory).Count | Should -Be 2
-            Remove-PSGPODelegationRole -Directory $Directory -Name 'Phone book'
-            @(Get-PSGPODelegationRole -Directory $Directory).Name | Should -Be @('Service desk')
+            Remove-HMADDelegationRole -Directory $Directory -Name 'Phone book' -WhatIf
+            @(Get-HMADDelegationRole -Directory $Directory).Count | Should -Be 2
+            Remove-HMADDelegationRole -Directory $Directory -Name 'Phone book'
+            @(Get-HMADDelegationRole -Directory $Directory).Name | Should -Be @('Service desk')
         }
 
         It 'Changes the roles of its own domain when they come from another one' {
-            $Source = Import-PSGPODirectory -Path $SamplePath
-            $Target = Import-PSGPODirectory -Path $SamplePath
-            foreach ($Name in 'Helpdesk', 'Readers', 'Only in the source') { New-PSGPODelegationRole -Directory $Source -Name $Name -Task UnlockUsers }
-            foreach ($Name in 'Helpdesk', 'Readers', 'Only in the target') { New-PSGPODelegationRole -Directory $Target -Name $Name -Task ReadUsers }
+            $Source = Import-HMADDirectory -Path $SamplePath
+            $Target = Import-HMADDirectory -Path $SamplePath
+            foreach ($Name in 'Helpdesk', 'Readers', 'Only in the source') { New-HMADDelegationRole -Directory $Source -Name $Name -Task UnlockUsers }
+            foreach ($Name in 'Helpdesk', 'Readers', 'Only in the target') { New-HMADDelegationRole -Directory $Target -Name $Name -Task ReadUsers }
 
-            Get-PSGPODelegationRole -Directory $Source -Name 'Readers' | Set-PSGPODelegationRole -Directory $Target -Description 'Changed'
-            @(Get-PSGPODelegationRole -Directory $Target).Name | Should -Be @('Helpdesk', 'Readers', 'Only in the target')
-            (Get-PSGPODelegationRole -Directory $Target -Name 'Readers').Tasks | Should -Be @('ReadUsers') -Because 'the role changed is the one of the target'
+            Get-HMADDelegationRole -Directory $Source -Name 'Readers' | Set-HMADDelegationRole -Directory $Target -Description 'Changed'
+            @(Get-HMADDelegationRole -Directory $Target).Name | Should -Be @('Helpdesk', 'Readers', 'Only in the target')
+            (Get-HMADDelegationRole -Directory $Target -Name 'Readers').Tasks | Should -Be @('ReadUsers') -Because 'the role changed is the one of the target'
 
-            Get-PSGPODelegationRole -Directory $Source -Name 'Helpdesk', 'Readers' | Remove-PSGPODelegationRole -Directory $Target
-            @(Get-PSGPODelegationRole -Directory $Target).Name | Should -Be @('Only in the target')
-            @(Get-PSGPODelegationRole -Directory $Source).Name | Should -Be @('Helpdesk', 'Readers', 'Only in the source')
+            Get-HMADDelegationRole -Directory $Source -Name 'Helpdesk', 'Readers' | Remove-HMADDelegationRole -Directory $Target
+            @(Get-HMADDelegationRole -Directory $Target).Name | Should -Be @('Only in the target')
+            @(Get-HMADDelegationRole -Directory $Source).Name | Should -Be @('Helpdesk', 'Readers', 'Only in the source')
         }
 
         It 'Says why a role is refused' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            New-PSGPODelegationRole -Directory $Directory -Name 'Helpdesk' -Task UnlockUsers
-            { New-PSGPODelegationRole -Directory $Directory -Name 'HELPDESK' -Task ReadUsers } | Should -Throw '*already defined*'
-            { New-PSGPODelegationRole -Directory $Directory -Name 'Empty' } | Should -Throw '*no task nor permission*'
-            { New-PSGPODelegationRole -Directory $Directory -Name 'Named' -Permission @{ principal = 'GG-Paris-Helpdesk'; rights = 'ReadProperty' } } | Should -Throw '*names an account*'
-            { New-PSGPODelegationRole -Directory $Directory -Name 'Flying' -Permission @{ rights = 'Fly' } } | Should -Throw "*the right 'Fly'*"
-            { New-PSGPODelegationRole -Directory $Directory -Name 'Where' -Permission @{ rights = 'ReadProperty'; appliesTo = 'Everywhere' } } | Should -Throw "*applies to 'Everywhere'*"
-            New-PSGPODelegationRole -Directory $Directory -Name 'Readers' -Task ReadUsers
-            Set-PSGPODelegationRole -Directory $Directory -Name 'Readers' -NewName 'helpdesk' -ErrorVariable Taken -ErrorAction SilentlyContinue
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            New-HMADDelegationRole -Directory $Directory -Name 'Helpdesk' -Task UnlockUsers
+            { New-HMADDelegationRole -Directory $Directory -Name 'HELPDESK' -Task ReadUsers } | Should -Throw '*already defined*'
+            { New-HMADDelegationRole -Directory $Directory -Name 'Empty' } | Should -Throw '*no task nor permission*'
+            { New-HMADDelegationRole -Directory $Directory -Name 'Named' -Permission @{ principal = 'GG-Paris-Helpdesk'; rights = 'ReadProperty' } } | Should -Throw '*names an account*'
+            { New-HMADDelegationRole -Directory $Directory -Name 'Flying' -Permission @{ rights = 'Fly' } } | Should -Throw "*the right 'Fly'*"
+            { New-HMADDelegationRole -Directory $Directory -Name 'Where' -Permission @{ rights = 'ReadProperty'; appliesTo = 'Everywhere' } } | Should -Throw "*applies to 'Everywhere'*"
+            New-HMADDelegationRole -Directory $Directory -Name 'Readers' -Task ReadUsers
+            Set-HMADDelegationRole -Directory $Directory -Name 'Readers' -NewName 'helpdesk' -ErrorVariable Taken -ErrorAction SilentlyContinue
             "$Taken" | Should -BeLike '*already defined*'
-            Set-PSGPODelegationRole -Directory $Directory -Name 'Nobody' -Task ReadUsers -ErrorVariable Unknown -ErrorAction SilentlyContinue
+            Set-HMADDelegationRole -Directory $Directory -Name 'Nobody' -Task ReadUsers -ErrorVariable Unknown -ErrorAction SilentlyContinue
             $Unknown[0].Exception.Message | Should -Be "No role 'Nobody' in the configuration of the domain: Helpdesk, Readers."
             @(Test-PSGPODelegationRoleData -Role @('text', @{ Tasks = 'ReadUsers' }, @{ Name = 'A'; Tasks = 'ReadUsers' }, @{ Name = 'a'; Tasks = 'Dance' })) | Should -Be @(
                 'Delegation.Roles holds a table for each role (@{ Name = ...; Tasks = @(...) }).'
@@ -590,53 +590,53 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Grants a role to an account on a container, finds it granted or partial, and takes it back' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            New-PSGPODelegationRole -Directory $Directory -Name 'Helpdesk' -Task ResetUserPasswords, UnlockUsers
-            New-PSGPODelegationRole -Directory $Directory -Name 'Phone book' -Permission $PhoneBook
-            $Granted = @(Grant-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Role 'Helpdesk', 'phone book' -PassThru)
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            New-HMADDelegationRole -Directory $Directory -Name 'Helpdesk' -Task ResetUserPasswords, UnlockUsers
+            New-HMADDelegationRole -Directory $Directory -Name 'Phone book' -Permission $PhoneBook
+            $Granted = @(Grant-HMADDelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Role 'Helpdesk', 'phone book' -PassThru)
             @($Granted | Where-Object { $_ -is [GPOToolsRoleAssignment] } | ForEach-Object { "$($_.Role) $($_.State)" }) | Should -Be @('Helpdesk Granted', 'Phone book Granted')
-            @(Get-PSGPOObjectPermission -Directory $Directory -Identity $LyonUsers -Explicit).Access | Should -Contain 'Read and write mail'
+            @(Get-HMADObjectPermission -Directory $Directory -Identity $LyonUsers -Explicit).Access | Should -Contain 'Read and write mail'
 
             # The sample delegates the tasks of Helpdesk on the users of Paris: the role is found there too.
-            $All = @(Get-PSGPORoleAssignment -Directory $Directory)
+            $All = @(Get-HMADRoleAssignment -Directory $Directory)
             @($All | ForEach-Object { "$($_.Role) $($_.State) $($_.DistinguishedName)" }) | Should -Be @(
                 "Helpdesk Granted $LyonUsers"
                 "Phone book Granted $LyonUsers"
                 "Helpdesk Granted OU=Users,OU=Paris,OU=Sites,$Domain"
             )
             $All[0].Principal | Should -Be 'HARDENBOX\GG-Paris-Helpdesk'
-            @(Get-PSGPORoleAssignment -Directory $Directory -Role 'Phone*').Count | Should -Be 1
-            @(Get-PSGPORoleAssignment -Directory $Directory -SearchBase "OU=Lyon,OU=Sites,$Domain").Count | Should -Be 2
-            @(Get-PSGPORoleAssignment -Directory $Directory -Principal 'Nobody').Count | Should -Be 0
+            @(Get-HMADRoleAssignment -Directory $Directory -Role 'Phone*').Count | Should -Be 1
+            @(Get-HMADRoleAssignment -Directory $Directory -SearchBase "OU=Lyon,OU=Sites,$Domain").Count | Should -Be 2
+            @(Get-HMADRoleAssignment -Directory $Directory -Principal 'Nobody').Count | Should -Be 0
 
             # The role changed: where it was granted, its new entries are missing (the drift).
-            Set-PSGPODelegationRole -Directory $Directory -Name 'Helpdesk' -Task ResetUserPasswords, UnlockUsers, ReadUsers
-            $Drift = @(Get-PSGPORoleAssignment -Directory $Directory -Role 'Helpdesk')
+            Set-HMADDelegationRole -Directory $Directory -Name 'Helpdesk' -Task ResetUserPasswords, UnlockUsers, ReadUsers
+            $Drift = @(Get-HMADRoleAssignment -Directory $Directory -Role 'Helpdesk')
             @($Drift.State | Select-Object -Unique) | Should -Be @('Partial')
             @($Drift.Missing | Select-Object -Unique) | Should -Be @(1)
-            Grant-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Role 'Helpdesk'
-            (Get-PSGPORoleAssignment -Directory $Directory -Role 'Helpdesk' -SearchBase $LyonUsers).State | Should -Be 'Granted' -Because 'granted again, the missing entries are added'
+            Grant-HMADDelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Role 'Helpdesk'
+            (Get-HMADRoleAssignment -Directory $Directory -Role 'Helpdesk' -SearchBase $LyonUsers).State | Should -Be 'Granted' -Because 'granted again, the missing entries are added'
 
-            Revoke-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Role 'Phone book'
-            @(Get-PSGPORoleAssignment -Directory $Directory -Role 'Phone book').Count | Should -Be 0
-            @(Get-PSGPOObjectPermission -Directory $Directory -Identity $LyonUsers -Explicit).Access | Should -Not -Contain 'Read and write mail'
+            Revoke-HMADDelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Role 'Phone book'
+            @(Get-HMADRoleAssignment -Directory $Directory -Role 'Phone book').Count | Should -Be 0
+            @(Get-HMADObjectPermission -Directory $Directory -Identity $LyonUsers -Explicit).Access | Should -Not -Contain 'Read and write mail'
         }
 
         It 'Says why a role is not granted' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            New-PSGPODelegationRole -Directory $Directory -Name 'Helpdesk' -Task UnlockUsers
-            Grant-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Role 'Helpdesk' -ErrorVariable NoAccount -ErrorAction SilentlyContinue
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            New-HMADDelegationRole -Directory $Directory -Name 'Helpdesk' -Task UnlockUsers
+            Grant-HMADDelegation -Directory $Directory -Identity $LyonUsers -Role 'Helpdesk' -ErrorVariable NoAccount -ErrorAction SilentlyContinue
             "$NoAccount" | Should -BeLike '*give -Principal*'
-            Grant-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -ErrorVariable Nothing -ErrorAction SilentlyContinue
+            Grant-HMADDelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -ErrorVariable Nothing -ErrorAction SilentlyContinue
             $Nothing[0].Exception.Message | Should -Be 'Give the tasks (-Task) or the roles (-Role) to delegate.'
-            Grant-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Role 'Nobody' -ErrorVariable Unknown -ErrorAction SilentlyContinue
+            Grant-HMADDelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Role 'Nobody' -ErrorVariable Unknown -ErrorAction SilentlyContinue
             "$Unknown" | Should -BeLike "No role 'Nobody'*"
-            Grant-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Role 'Helpdesk' -WhatIf
-            @(Get-PSGPORoleAssignment -Directory $Directory -SearchBase $LyonUsers).Count | Should -Be 0
+            Grant-HMADDelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Role 'Helpdesk' -WhatIf
+            @(Get-HMADRoleAssignment -Directory $Directory -SearchBase $LyonUsers).Count | Should -Be 0
         }
 
         It 'Turns an entry of the window of an entry into a permission of a role, for any account' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Ace = ConvertTo-PSGPOAce -Directory $Directory -Permission @{ principal = 'S-1-1-0'; type = 'Deny'; rights = 'ReadProperty', 'WriteProperty'; objectType = 'mail'; appliesTo = 'Descendants'; inheritedObjectType = 'user' }
             $Permission = ConvertFrom-PSGPOAce -Directory $Directory -Ace $Ace
             $Permission.type | Should -Be 'Deny'
@@ -650,31 +650,31 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Adds the predefined roles the domain has not yet, in the language of the interface' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            New-PSGPODelegationRole -Directory $Directory -Name 'Helpdesk' -Task UnlockUsers
-            New-PSGPODelegationRole -Directory $Directory -Predefined -WhatIf
-            @(Get-PSGPODelegationRole -Directory $Directory).Count | Should -Be 1
-            $Added = @(New-PSGPODelegationRole -Directory $Directory -Predefined -PassThru)
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            New-HMADDelegationRole -Directory $Directory -Name 'Helpdesk' -Task UnlockUsers
+            New-HMADDelegationRole -Directory $Directory -Predefined -WhatIf
+            @(Get-HMADDelegationRole -Directory $Directory).Count | Should -Be 1
+            $Added = @(New-HMADDelegationRole -Directory $Directory -Predefined -PassThru)
             @($Added.Name) | Should -Be @('Account managers', 'Group managers', 'Group members', 'Workstation technicians', 'LAPS readers', 'Readers', 'Group Policy links', 'Phone book',
                 'User accounts', 'Groups', 'Computers', 'Contact managers', 'Domain join', 'BitLocker recovery', 'LAPS expiration') -Because 'Helpdesk is there already'
-            (Get-PSGPODelegationRole -Directory $Directory -Name 'Computers').Tasks | Should -Be @('ManageComputers')
-            @((Get-PSGPODelegationRole -Directory $Directory -Name 'Domain join').Permissions.objectType) | Should -Be @('Reset Password')
-            (Get-PSGPODelegationRole -Directory $Directory -Name 'BitLocker recovery').Permissions.inheritedObjectType | Should -Be 'msFVE-RecoveryInformation'
-            (Get-PSGPODelegationRole -Directory $Directory -Name 'Helpdesk').Tasks | Should -Be @('UnlockUsers') -Because 'a role of the domain is kept as it is'
-            (Get-PSGPODelegationRole -Directory $Directory -Name 'Workstation technicians').Description | Should -Be 'Creates and manages the computers, reads and expires their LAPS passwords'
-            @((Get-PSGPODelegationRole -Directory $Directory -Name 'Phone book').Permissions.objectType) | Should -Be @('telephoneNumber', 'mobile', 'physicalDeliveryOfficeName')
-            @(New-PSGPODelegationRole -Directory $Directory -Predefined -PassThru).Count | Should -Be 0 -Because 'the domain has them all'
+            (Get-HMADDelegationRole -Directory $Directory -Name 'Computers').Tasks | Should -Be @('ManageComputers')
+            @((Get-HMADDelegationRole -Directory $Directory -Name 'Domain join').Permissions.objectType) | Should -Be @('Reset Password')
+            (Get-HMADDelegationRole -Directory $Directory -Name 'BitLocker recovery').Permissions.inheritedObjectType | Should -Be 'msFVE-RecoveryInformation'
+            (Get-HMADDelegationRole -Directory $Directory -Name 'Helpdesk').Tasks | Should -Be @('UnlockUsers') -Because 'a role of the domain is kept as it is'
+            (Get-HMADDelegationRole -Directory $Directory -Name 'Workstation technicians').Description | Should -Be 'Creates and manages the computers, reads and expires their LAPS passwords'
+            @((Get-HMADDelegationRole -Directory $Directory -Name 'Phone book').Permissions.objectType) | Should -Be @('telephoneNumber', 'mobile', 'physicalDeliveryOfficeName')
+            @(New-HMADDelegationRole -Directory $Directory -Predefined -PassThru).Count | Should -Be 0 -Because 'the domain has them all'
             # Each one gives its entries in the sample: its tasks and the attributes of its permissions are known.
             foreach ($Role in @(Get-PSGPODelegationRoleList)) { @(Get-PSGPODelegationRoleAce -Directory $Directory -Role $Role -Sid "$DomainSid-1500").Count | Should -BeGreaterThan 0 -Because $Role.Name }
             try {
                 $null = Set-PSGPOLanguage -Language 'fr-FR'
-                $French = Import-PSGPODirectory -Path $SamplePath
-                $Names = @(New-PSGPODelegationRole -Directory $French -Predefined -PassThru).Name
+                $French = Import-HMADDirectory -Path $SamplePath
+                $Names = @(New-HMADDelegationRole -Directory $French -Predefined -PassThru).Name
                 $Names[0] | Should -Be 'Support'
                 $Names | Should -Contain 'Techniciens postes'
                 $Names | Should -Contain 'Jonction au domaine'
-                (Get-PSGPODelegationRole -Directory $French -Name "R$([char]0xE9)cup$([char]0xE9)ration BitLocker").Description | Should -Be "Lit et g$([char]0xE8)re les informations de r$([char]0xE9)cup$([char]0xE9)ration BitLocker des ordinateurs"
-                (Get-PSGPODelegationRole -Directory $French -Name 'Annuaire').Description | Should -Be "Modifie les num$([char]0xE9)ros de t$([char]0xE9)l$([char]0xE9)phone et le bureau des utilisateurs"
+                (Get-HMADDelegationRole -Directory $French -Name "R$([char]0xE9)cup$([char]0xE9)ration BitLocker").Description | Should -Be "Lit et g$([char]0xE8)re les informations de r$([char]0xE9)cup$([char]0xE9)ration BitLocker des ordinateurs"
+                (Get-HMADDelegationRole -Directory $French -Name 'Annuaire').Description | Should -Be "Modifie les num$([char]0xE9)ros de t$([char]0xE9)l$([char]0xE9)phone et le bureau des utilisateurs"
             } finally {
                 $null = Set-PSGPOLanguage -Language 'en-US'
             }
@@ -686,7 +686,7 @@ InModuleScope -ModuleName HMAD {
             # each role finds all its entries there; Domain join leaves out the control access the
             # script also writes for two validated writes and a property set (they give nothing,
             # Write all properties gives what they name).
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Class = @{ user = $UserClass; group = [guid]'bf967a9c-0de6-11d0-a285-00aa003049e2'; computer = [guid]'bf967a86-0de6-11d0-a285-00aa003049e2'; contact = [guid]'5cb41ed0-0e4c-11d0-a286-00aa003049e2' }
             $Recovery = [guid]'ea715d30-8f53-40d0-bd1e-6109186d782c'
             $Lines = @(
@@ -720,24 +720,24 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Finds the role that explains the entries best: a role within a wider one granted is that one; of partial roles, the closest' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            New-PSGPODelegationRole -Directory $Directory -Predefined
-            Grant-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Role 'Account managers'
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            New-HMADDelegationRole -Directory $Directory -Predefined
+            Grant-HMADDelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Role 'Account managers'
             # The sample delegates two tasks of the helpdesk on the users of Paris (the wizard), and the
             # management of the computers on its workstations, an entry removed.
-            @(Get-PSGPORoleAssignment -Directory $Directory | ForEach-Object { "$($_.Role) $($_.State) $($_.Missing) $($_.DistinguishedName)" }) | Should -Be @(
+            @(Get-HMADRoleAssignment -Directory $Directory | ForEach-Object { "$($_.Role) $($_.State) $($_.Missing) $($_.DistinguishedName)" }) | Should -Be @(
                 "Account managers Granted 0 $LyonUsers"
                 "Helpdesk Partial 1 $ParisUsers"
                 "Computers Partial 1 OU=Workstations,OU=Paris,OU=Sites,$Domain"
             ) -Because 'the helpdesk is within the account managers in Lyon; in Paris it is closer than the account managers, Computers closer than the workstation technicians'
-            @(Get-PSGPORoleAssignment -Directory $Directory -Role 'Helpdesk').DistinguishedName | Should -Be $ParisUsers
+            @(Get-HMADRoleAssignment -Directory $Directory -Role 'Helpdesk').DistinguishedName | Should -Be $ParisUsers
             Use-PSGPODomainConfiguration -Directory $Directory
             $Report = @(Read-PSGPODelegationReport -Directory $Directory | Where-Object { $_.DistinguishedName -in $LyonUsers, $ParisUsers })
             @($Report | ForEach-Object { "$($_.Kind) $($_.Name) $($_.State)" }) | Should -Be @('Role Account managers Granted', 'Role Helpdesk Partial', 'Task ResetUserPasswords Granted', 'Task UnlockUsers Granted') -Because 'the tasks of a role granted are said by the role, those of a role partial too'
 
             # Two roles granted with the same entries are both there.
-            New-PSGPODelegationRole -Directory $Directory -Name 'Service desk' -Task ManageUsers, ResetUserPasswords, UnlockUsers
-            @(Get-PSGPORoleAssignment -Directory $Directory -SearchBase $LyonUsers).Role | Should -Be @('Account managers', 'Service desk')
+            New-HMADDelegationRole -Directory $Directory -Name 'Service desk' -Task ManageUsers, ResetUserPasswords, UnlockUsers
+            @(Get-HMADRoleAssignment -Directory $Directory -SearchBase $LyonUsers).Role | Should -Be @('Account managers', 'Service desk')
         }
     }
 
@@ -750,7 +750,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Marks the containers that delegate: the tasks and roles granted or partial, to whom in words' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             # Its roles, not those of the directory of another test.
             Use-PSGPODomainConfiguration -Directory $Directory
             $Markers = Get-PSGPODelegationMarker -Directory $Directory
@@ -760,8 +760,8 @@ InModuleScope -ModuleName HMAD {
             $Markers[$ParisWorkstations].State | Should -Be 'Partial'
             $Markers[$ParisWorkstations].Text | Should -BeLike '*Create, delete, and manage computer accounts (partial: 1 missing)'
             # A role: said as the role where its tasks are all granted.
-            New-PSGPODelegationRole -Directory $Directory -Name 'Helpdesk' -Task ResetUserPasswords, UnlockUsers
-            Grant-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Role 'Helpdesk'
+            New-HMADDelegationRole -Directory $Directory -Name 'Helpdesk' -Task ResetUserPasswords, UnlockUsers
+            Grant-HMADDelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Role 'Helpdesk'
             $Markers = Get-PSGPODelegationMarker -Directory $Directory
             @($Markers.Keys | Sort-Object) | Should -Be @($LyonUsers, $ParisUsers, $ParisWorkstations)
             @($Markers[$LyonUsers].Entries.Kind) | Should -Be @('Role')
@@ -771,24 +771,24 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Says the tasks granted in full where a role is partial only by them, the console of the delegation its drift' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             # Its roles, not those of the directory of another test.
             Use-PSGPODomainConfiguration -Directory $Directory
-            New-PSGPODelegationRole -Directory $Directory -Predefined
+            New-HMADDelegationRole -Directory $Directory -Predefined
             $Markers = Get-PSGPODelegationMarker -Directory $Directory
             $Markers[$ParisUsers].State | Should -Be 'Granted' -Because 'the wizard delegated two tasks of the helpdesk there, in full'
             @($Markers[$ParisUsers].Entries | ForEach-Object { "$($_.Kind) $($_.Name) $($_.State)" }) | Should -Be @('Task ResetUserPasswords Granted', 'Task UnlockUsers Granted')
             $Markers[$ParisWorkstations].State | Should -Be 'Partial' -Because 'a task an entry of which was removed'
             @(Read-PSGPODelegationReport -Directory $Directory | Where-Object DistinguishedName -EQ $ParisUsers | ForEach-Object { "$($_.Kind) $($_.Name) $($_.State)" }) | Should -Contain 'Role Helpdesk Partial'
             # A tier 1 delegated Manage Group Policy links by the wizard, the role Group Policy links defined.
-            Grant-PSGPODelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Task ManageGroupPolicyLinks
+            Grant-HMADDelegation -Directory $Directory -Identity $LyonUsers -Principal 'GG-Paris-Helpdesk' -Task ManageGroupPolicyLinks
             $Markers = Get-PSGPODelegationMarker -Directory $Directory
             $Markers[$LyonUsers].State | Should -Be 'Granted'
             @($Markers[$LyonUsers].Entries | ForEach-Object { "$($_.Kind) $($_.Name)" }) | Should -Be @('Task ManageGroupPolicyLinks')
         }
 
         It 'Marks the other permissions of an account of the domain, not those of a group of the domain nor of a well-known account' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             # Its roles, not those of the directory of another test.
             Use-PSGPODomainConfiguration -Directory $Directory
             $Unit = $Directory.FindContainer($Lyon)
@@ -812,7 +812,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Shows a shield on the containers that delegate in the tree and the list, and only them and the path to them with -DelegatedOnly' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             # Its roles, not those of the directory of another test.
             Use-PSGPODomainConfiguration -Directory $Directory
             $Markers = Get-PSGPODelegationMarker -Directory $Directory
@@ -891,7 +891,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Gives an account of a directory in memory its SIDs: its own, its groups and theirs, its primary group' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $null = $Directory.AddGroupMember($Directory.FindObject('GG-Paris-Helpdesk'), @($Directory.FindObject('bdurand')))
             $Sids = Get-PSGPOMemoryManagerSid -Directory $Directory -Principal 'bdurand'
             $Sids[0] | Should -Be $Directory.FindObject('bdurand').ObjectSid
@@ -900,7 +900,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Says what a delegated account manages in the sample: its users and workstations, the containers that hold them' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.ManagerSids = Get-PSGPOMemoryManagerSid -Directory $Directory -Principal 'GG-Paris-Helpdesk'
             $Directory.ReadManagedState(@($Directory.GetContainers()))
             $Directory.FindObject($ParisUsers).IsManaged | Should -BeTrue -Because 'the users below it are delegated'
@@ -928,7 +928,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Manages everything for an administrator of the domain, and in memory unless shown as an account' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.ReadManagedState(@($Directory.GetContainers()))
             @($Directory.GetContainers() | Where-Object { -not $_.IsManaged }).Count | Should -Be 0
             @($Directory.FindObject("OU=Tier 0,$Domain").Allowed) | Should -Be @('Delegate', 'Delete', 'Rename')
@@ -937,7 +937,7 @@ InModuleScope -ModuleName HMAD {
         It 'Reads the rights of an account as the domain controller: the first entry that names a right decides it' {
             $Descriptor = [GPOToolsSecurityDescriptor]::new()
             $Descriptor.Dacl = [System.Collections.Generic.List[GPOToolsAce]]::new()
-            $Name = Get-PSGPONameAttributeGuid -Directory (Import-PSGPODirectory -Path $SamplePath)
+            $Name = Get-PSGPONameAttributeGuid -Directory (Import-HMADDirectory -Path $SamplePath)
             $Name | Should -Not -Be ([guid]::Empty)
             $Computer = [guid]'bf967a86-0de6-11d0-a285-00aa003049e2'
             $Descriptor.Dacl.Add((New-TestAce -Type 1 -Flags 0 -Mask 0x10000 -Sid "$DomainSid-1313"))
@@ -955,7 +955,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Offers an account only what its rights give: delegate, delete and move, rename' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.ManagerSids = Get-PSGPOMemoryManagerSid -Directory $Directory -Principal 'GG-Paris-Helpdesk'
             $Directory.ReadManagedState(@($Directory.GetContainers()))
             $Users = @($Directory.GetObjects($ParisUsers, $false))
@@ -965,7 +965,7 @@ InModuleScope -ModuleName HMAD {
             @($Directory.FindObject("OU=Tier 0,$Domain").Allowed).Count | Should -Be 0 -Because 'not managed'
             Test-PSGPODelegationAllowed -Item $Directory.FindObject($ParisUsers) | Should -BeFalse
 
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Unit = $Directory.FindContainer($ParisUsers)
             $null = $Directory.AddPermission($Unit, [GPOToolsAce[]]@(
                     ConvertTo-PSGPOAce -Directory $Directory -Permission @{ principal = 'GG-Paris-Helpdesk'; rights = 'WriteDacl' }

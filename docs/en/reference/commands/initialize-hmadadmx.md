@@ -1,0 +1,73 @@
+# Initialize-HMADAdmx
+
+Loads the ADMX/ADML files of a folder (local PolicyDefinitions or a SYSVOL central store).
+
+_The help of the command, as `Get-Help Initialize-HMADAdmx -Full` gives it._
+
+Alias: `Initialize-PSGPOAdmx`
+
+## Syntax
+
+```powershell
+Initialize-HMADAdmx [[-Path] <string>] [[-UICulture] <string>] [-NoCache] [<CommonParameters>]
+```
+
+## Description
+
+The language is detected from the names of the language folders of PolicyDefinitions (en-US, fr-FR...): the language of the session, else the same language in another country, else en-US, else the only one there is. When several languages remain, give -UICulture.
+
+An .admx file without an .adml in the language takes the one of en-US, as the Group Policy editor; a file that cannot be read is left out with a warning, and the others are loaded. A load that fails, or where no file can be read, loads nothing.
+
+The files of a folder are parsed once: what is loaded is kept in a cache of the user (%LOCALAPPDATA%\PSGPOTools\Admx on Windows; $XDG_CACHE_HOME/PSGPOTools/Admx, else ~/.cache/PSGPOTools/Admx elsewhere), read instead of the files while they keep their names, sizes and dates. A load with an error, or with a file left out for a reason that may pass (the network, the rights), is not cached. -NoCache parses the files.
+
+## Parameters
+
+### -Path
+
+Folder containing the .admx files and one sub-folder per culture for the .adml files. Defaults to the central store of the domain when it holds ADMX files, as GPMC (\\<domain>\SYSVOL\<domain>\Policies\PolicyDefinitions; on Linux, the SYSVOL share mounted, found in /proc/mounts and /etc/fstab, the SYSVOL of a Samba domain controller, or the copy of the store the console reads through SMB, in the cache of the user), else to %windir%\PolicyDefinitions on Windows; required elsewhere on Linux and macOS.
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `String` | No | 1 | None | No |
+
+### -UICulture
+
+Culture of the ADML files to load (sub-folder name, for example en-US or fr-FR); detected when not given.
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `String` | No | 2 | None | No |
+
+### -NoCache
+
+Parses the files, neither reading nor writing the cache.
+
+| Type | Required | Position | Default value | Accepts pipeline input |
+|---|---|---|---|---|
+| `SwitchParameter` | No | Named | None | No |
+
+## Examples
+
+### Example 1
+
+```powershell
+Initialize-HMADAdmx -Path '\\contoso.com\SYSVOL\contoso.com\Policies\PolicyDefinitions' -UICulture 'fr-FR'
+```
+
+### Example 2
+
+```powershell
+# Linux: the central store, the SYSVOL share mounted (New-PSGPOShareMount.sh //dc.contoso.com/sysvol)
+Initialize-HMADAdmx -Path /mnt/sysvol/contoso.com/Policies/PolicyDefinitions
+```
+
+### Example 3
+
+```powershell
+# Linux: a copy of the PolicyDefinitions folder, in the language of the session
+Initialize-HMADAdmx -Path ~/PolicyDefinitions
+```
+
+## Related
+
+- [All the commands](../commands.md)

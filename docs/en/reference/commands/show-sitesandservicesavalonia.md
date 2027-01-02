@@ -49,7 +49,7 @@ LDAPS (port 636): the certificate of the server must be trusted by the system.
 
 ### -Directory
 
-The domain (Get-PSGPODirectory, Import-PSGPODirectory), already read.
+The domain (Get-HMADDirectory, Import-HMADDirectory), already read.
 
 | Type | Required | Position | Default value | Accepts pipeline input |
 |---|---|---|---|---|
@@ -89,7 +89,7 @@ Show-SitesAndServicesAvalonia -Server dc.hardenbox.labo -Site Default-First-Site
 
 ## Related
 
-- [Get-PSGPOReplicationSite](get-psgporeplicationsite.md)
-- [Get-PSGPOReplicationSiteLink](get-psgporeplicationsitelink.md)
+- [Get-HMADReplicationSite](get-hmadreplicationsite.md)
+- [Get-HMADReplicationSiteLink](get-hmadreplicationsitelink.md)
 - [Start-HMAD](start-hmad.md)
 - [All the commands](../commands.md)

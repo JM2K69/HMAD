@@ -14,7 +14,7 @@
     may set is unknown, so the accounts that are not administrators of the domain create no GPO
     (Update-PSGPODomainWorkflow). A setting this console does not know (a newer console wrote it)
     is left out with a warning, the others are used, and it is kept when the configuration is
-    saved again. The configuration in use is the one of the last directory read (Get-PSGPODirectory,
+    saved again. The configuration in use is the one of the last directory read (Get-HMADDirectory,
     Show-GPOManagerAvalonia, or a command given -Directory); without one, the defaults.
 #>
 
@@ -507,7 +507,7 @@ function Save-PSGPODomainConfiguration {
     if (-not $PSCmdlet.ShouldProcess($path, 'Save the configuration of the domain')) { return }
     $by = if ($Directory.Account) { $Directory.Account } else { [Environment]::UserName }
     $text = "# Configuration of HMAD for the domain $($Directory.DomainName), for every console of the domain:`r`n" +
-        "# the settings changed from the defaults of the module (Get-PSGPOConfiguration shows them all).`r`n" +
+        "# the settings changed from the defaults of the module (Get-HMADConfiguration shows them all).`r`n" +
         "# Written by $by with the console; read as data.`r`n" +
         (ConvertTo-PSGPODataText -Data $override) + "`r`n"
     $bytes = [System.Text.UTF8Encoding]::new($false).GetBytes($text)

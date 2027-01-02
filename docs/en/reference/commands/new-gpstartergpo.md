@@ -12,7 +12,7 @@ New-GPStarterGPO [-Name] <string> [-Comment <string>] [-Domain <string>] [-Serve
 
 ## Description
 
-Same name, parameters and output as New-GPStarterGPO of the GroupPolicy module of Microsoft. The folder of the Starter GPOs is created in SYSVOL when the domain has none. New-PSGPOStarterGpo -FromGpo gives a Starter GPO the Administrative Templates of a GPO, which this command cannot.
+Same name, parameters and output as New-GPStarterGPO of the GroupPolicy module of Microsoft. The folder of the Starter GPOs is created in SYSVOL when the domain has none. New-HMADStarterGpo -FromGpo gives a Starter GPO the Administrative Templates of a GPO, which this command cannot.
 
 A name another Starter GPO has already, whatever its case, is an error.
 
@@ -82,5 +82,5 @@ New-GPStarterGPO 'Kiosks' -Domain contoso.com
 
 ## Related
 
-- [New-PSGPOStarterGpo](new-psgpostartergpo.md)
+- [New-HMADStarterGpo](new-hmadstartergpo.md)
 - [All the commands](../commands.md)

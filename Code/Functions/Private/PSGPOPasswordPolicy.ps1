@@ -401,7 +401,7 @@ function Find-PSGPOPasswordPolicy {
     }
 }
 
-# The settings of a PSO given to New- and Set-PSGPOFineGrainedPasswordPolicy.
+# The settings of a PSO given to New- and Set-HMADFineGrainedPasswordPolicy.
 function Set-PSGPOPasswordPolicySetting {
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'The properties of an object in memory.')]
@@ -714,7 +714,7 @@ function Read-PSGPOMemoryPasswordAccount {
 }
 
 # The password policies of a directory in memory: its users and groups (Read-PSGPOMemoryPasswordAccount),
-# the password policy and the PSOs of its JSON description (Import-PSGPODirectory: passwordPolicy,
+# the password policy and the PSOs of its JSON description (Import-HMADDirectory: passwordPolicy,
 # passwordPolicies, each applied to accounts by their account name or DN).
 function New-PSGPOMemoryPasswordPolicyStore {
     [CmdletBinding()]

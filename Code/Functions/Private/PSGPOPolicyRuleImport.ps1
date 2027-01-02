@@ -156,7 +156,7 @@ function Select-PSGPOPolicyRuleToImport {
     $rules
 }
 
-# Writes the rules of a set in a GPO (Import-PSGPOPolicyRuleSet, the Policy Analyzer window): the
+# Writes the rules of a set in a GPO (Import-HMADPolicyRuleSet, the Policy Analyzer window): the
 # GPO backed up first, created when needed, and the change audited.
 function Invoke-PSGPOPolicyRuleImport {
     [CmdletBinding()]

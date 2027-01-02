@@ -1,7 +1,7 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
 # Group Policy Management model (proof of concept): the domain read from JSON by
-# Import-PSGPODirectory, GPO creation and links, the tree and the details of the view.
+# Import-HMADDirectory, GPO creation and links, the tree and the details of the view.
 BeforeDiscovery {
     $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
     Get-Module HMAD | Remove-Module -Force
@@ -31,9 +31,9 @@ InModuleScope -ModuleName HMAD {
         }
     }
 
-    Describe 'Import-PSGPODirectory' {
+    Describe 'Import-HMADDirectory' {
         BeforeAll {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
         }
 
         It 'Reads the domain and its well-known GPOs' {
@@ -99,11 +99,11 @@ InModuleScope -ModuleName HMAD {
             @{ Case = 'a link to an unknown GPO'; Json = '{ "domain": "a.b", "organizationalUnits": [ { "name": "OU1", "links": [ "Missing" ] } ] }'; Message = "*OU1 is linked to 'Missing'*" }
             @{ Case = 'an OU without name'; Json = '{ "domain": "a.b", "organizationalUnits": [ { } ] }'; Message = "*every organizational unit needs a 'name'*" }
         ) {
-            { Import-PSGPODirectory -Path (Write-TestJson $Json) } | Should -Throw -ExpectedMessage $Message
+            { Import-HMADDirectory -Path (Write-TestJson $Json) } | Should -Throw -ExpectedMessage $Message
         }
 
         It 'Escapes the special characters of an OU name in its distinguished name' {
-            $Directory = Import-PSGPODirectory -Path (Write-TestJson '{ "domain": "a.b", "organizationalUnits": [ { "name": "Sales, Paris" } ] }')
+            $Directory = Import-HMADDirectory -Path (Write-TestJson '{ "domain": "a.b", "organizationalUnits": [ { "name": "Sales, Paris" } ] }')
             $Directory.Domain.Children[0].DistinguishedName | Should -Be 'OU=Sales\, Paris,DC=a,DC=b'
             $Directory.Domain.Children[0].Name | Should -Be 'Sales, Paris'
         }
@@ -111,7 +111,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'GPO creation and links' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Paris = Find-Som $Directory 'OU=Paris,OU=Sites,DC=hardenbox,DC=labo'
         }
 
@@ -173,7 +173,7 @@ class FailingDirectory : GPOToolsDirectory {
 
     Describe 'Group Policy Management tree' {
         BeforeAll {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
         }
 
         It 'Shows the domain links, its OUs then the Group Policy Objects container' {
@@ -218,7 +218,7 @@ class FailingDirectory : GPOToolsDirectory {
 
     Describe 'Group Policy Management details' {
         BeforeAll {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
         }
 
         It 'Shows an OU with its links' {
@@ -272,7 +272,7 @@ class FailingDirectory : GPOToolsDirectory {
         }
 
         It 'Gives the tree nodes an icon by kind, with a colour' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Roots = New-PSGPODirectoryTree -Directory $Directory
             $Domain = $Roots[0]
             $Domain.Icon | Should -Be 'globe'

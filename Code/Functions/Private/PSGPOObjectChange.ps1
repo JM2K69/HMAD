@@ -153,7 +153,7 @@ function Remove-PSGPOLdapObject {
         $protected = $false
         try { $protected = Test-PSGPODeletionProtection -Descriptor (Get-PSGPODomainSecurityDescriptor -Connection $connection -DistinguishedName $dn) }
         catch { Write-Verbose "The protection of $dn is not read: $($_.Exception.GetBaseException().Message)" }
-        if ($protected) { throw "$($Item.Name) is protected from accidental deletion: clear its protection first (Set-PSGPOObject -ProtectedFromAccidentalDeletion `$false)." }
+        if ($protected) { throw "$($Item.Name) is protected from accidental deletion: clear its protection first (Set-HMADObject -ProtectedFromAccidentalDeletion `$false)." }
         $children = @(Invoke-PSGPOLdapSearch -Connection $connection -SearchBase $dn -Scope OneLevel -Attribute 'objectClass' -First 1 -AllowMissing)
         if ($children.Count -and -not $Recursive) { throw "$($Item.Name) contains other objects: delete them first, or delete it with all of the objects it contains (-Recursive)." }
         $request = [System.DirectoryServices.Protocols.DeleteRequest]::new($dn)
@@ -260,7 +260,7 @@ function Assert-PSGPOMemoryRemovable {
     }
     foreach ($candidate in @($containers) + @($below) + @(if ($Item -isnot [GPOToolsContainer]) { $Item })) {
         if ($candidate.IsProtected) {
-            if ($candidate -eq $Item) { throw "$($Item.Name) is protected from accidental deletion: clear its protection first (Set-PSGPOObject -ProtectedFromAccidentalDeletion `$false)." }
+            if ($candidate -eq $Item) { throw "$($Item.Name) is protected from accidental deletion: clear its protection first (Set-HMADObject -ProtectedFromAccidentalDeletion `$false)." }
             throw "$($Item.Name) holds $($candidate.Name), protected from accidental deletion: clear its protection first."
         }
     }

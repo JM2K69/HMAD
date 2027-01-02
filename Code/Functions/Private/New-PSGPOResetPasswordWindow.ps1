@@ -1,6 +1,6 @@
 <#
     The window Reset Password of the console of the users and computers, as the one of Active
-    Directory Users and Computers: the new password typed twice, or generated (New-PSGPOPassword:
+    Directory Users and Computers: the new password typed twice, or generated (New-HMADPassword:
     at least as long as the policy of the user asks, shown once, copied); User must change password
     at next logon; Unlock the user's account, with the lockout status. The policy of the user (its
     PSO, else the policy of the domain) is said above. OK resets the password
@@ -134,8 +134,8 @@ function Invoke-PSGPOResetPasswordGenerate {
     try {
         # As long as the policy of the user asks; as the policy of the domain asks when it cannot
         # be read.
-        $password = try { New-PSGPOPassword -Directory $State.Directory -Identity $State.Account.DistinguishedName }
-        catch { New-PSGPOPassword -Directory $State.Directory -AccountName $State.Account.SamAccountName, $State.Account.Name }
+        $password = try { New-HMADPassword -Directory $State.Directory -Identity $State.Account.DistinguishedName }
+        catch { New-HMADPassword -Directory $State.Directory -AccountName $State.Account.SamAccountName, $State.Account.Name }
     } catch {
         $ui.resetErrorTextBlock.Text = $_.Exception.GetBaseException().Message
         $ui.resetErrorTextBlock.IsVisible = $true

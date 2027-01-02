@@ -82,6 +82,6 @@ The policies the administrators have.
 
 ## Voir aussi
 
-- [Get-PSGPOResultantPasswordPolicy](get-psgporesultantpasswordpolicy.md)
+- [Get-HMADResultantPasswordPolicy](get-hmadresultantpasswordpolicy.md)
 - [Get-ADFineGrainedPasswordPolicy](get-adfinegrainedpasswordpolicy.md)
 - [Toutes les commandes](../commands.md)

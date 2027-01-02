@@ -40,7 +40,7 @@ function Remove-ADFineGrainedPasswordPolicy {
         https://jm2k69.github.io/HMAD/en/reference/commands/remove-adfinegrainedpasswordpolicy/
 
     .LINK
-        Remove-PSGPOFineGrainedPasswordPolicy
+        Remove-HMADFineGrainedPasswordPolicy
 
     .LINK
         Set-ADFineGrainedPasswordPolicy

@@ -116,6 +116,6 @@ The account expires in 90 days.
 
 ## Voir aussi
 
-- [Set-PSGPOObject](set-psgpoobject.md)
+- [Set-HMADObject](set-hmadobject.md)
 - [Clear-ADAccountExpiration](clear-adaccountexpiration.md)
 - [Toutes les commandes](../commands.md)

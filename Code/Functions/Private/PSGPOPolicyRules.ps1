@@ -549,7 +549,7 @@ function Get-PSGPOPolicyRuleColumnName {
 }
 
 # The rule set of the backups of a folder: GPMC backups (a folder of them as Backup-GPO writes it,
-# the GPOs folder of a security baseline, or one backup), and those of HMAD (Backup-PSGPO: their
+# the GPOs folder of a security baseline, or one backup), and those of HMAD (Backup-HMADGpo: their
 # folder, the newest backup of each GPO; the folder of a GPO, its newest; one backup, or its Files
 # folder). As GPO2PolicyRules: the GPOs by name, the newest backup of each.
 function New-PSGPOPolicyRuleSetFromBackupFolder {

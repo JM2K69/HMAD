@@ -61,14 +61,14 @@ d'audit : une entrée créée (`NewDirectoryObject`, ID d'événement 1221), ren
 
 ## Commandes
 
-`Get-PSGPODirectoryEntry` recherche dans n'importe quel contexte de nommage, comme ldapsearch :
+`Get-HMADDirectoryEntry` recherche dans n'importe quel contexte de nommage, comme ldapsearch :
 `-SearchBase` un nom unique, ou `Default`, `Configuration`, `Schema` ; `-Scope` Base (par défaut),
 OneLevel ou Subtree ; `-Filter` un filtre LDAP ; `-Property` les attributs à lire (tous par défaut).
 Les valeurs que l'annuaire garde en octets sont des tableaux d'octets.
 
 ```powershell
-Get-PSGPODirectoryEntry -SearchBase Configuration -Scope OneLevel | Format-Table Name, ObjectClass
-Get-PSGPODirectoryEntry -SearchBase Schema -Scope OneLevel -Filter '(lDAPDisplayName=ms-Mcs-AdmPwd*)' -Property lDAPDisplayName, schemaIDGUID
+Get-HMADDirectoryEntry -SearchBase Configuration -Scope OneLevel | Format-Table Name, ObjectClass
+Get-HMADDirectoryEntry -SearchBase Schema -Scope OneLevel -Filter '(lDAPDisplayName=ms-Mcs-AdmPwd*)' -Property lDAPDisplayName, schemaIDGUID
 ```
 
 Dans un annuaire en mémoire (l'exemple), les entrées de sa configuration, de son schéma (les classes

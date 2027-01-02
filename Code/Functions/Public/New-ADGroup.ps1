@@ -77,7 +77,7 @@ function New-ADGroup {
         https://jm2k69.github.io/HMAD/en/reference/commands/new-adgroup/
 
     .LINK
-        New-PSGPOGroup
+        New-HMADGroup
 
     .LINK
         Add-ADGroupMember

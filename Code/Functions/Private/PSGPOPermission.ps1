@@ -260,7 +260,7 @@ function Set-PSGPODomainGpoPermission {
     $descriptor
 }
 
-# The permissions of a GPO as Get-PSGPOPermission gives them.
+# The permissions of a GPO as Get-HMADPermission gives them.
 function Get-PSGPOPermissionRow {
     [CmdletBinding()]
     [OutputType('PSGPOTools.Permission')]

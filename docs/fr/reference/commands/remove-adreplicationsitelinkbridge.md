@@ -80,6 +80,6 @@ Says which bridges would be deleted.
 
 ## Voir aussi
 
-- [Remove-PSGPOReplicationSiteLinkBridge](remove-psgporeplicationsitelinkbridge.md)
+- [Remove-HMADReplicationSiteLinkBridge](remove-hmadreplicationsitelinkbridge.md)
 - [Get-ADReplicationSiteLinkBridge](get-adreplicationsitelinkbridge.md)
 - [Toutes les commandes](../commands.md)

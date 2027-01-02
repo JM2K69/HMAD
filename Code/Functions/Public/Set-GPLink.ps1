@@ -36,7 +36,7 @@ Function Set-GPLink {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/set-gplink/
     .LINK
-        Set-PSGPOLink
+        Set-HMADLink
     #>
     [CmdletBinding(DefaultParameterSetName = 'LinkGUID', SupportsShouldProcess)]
     [OutputType('PSGPOGpoLink')]

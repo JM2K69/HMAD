@@ -75,7 +75,7 @@ function Get-ADOrganizationalUnit {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-adorganizationalunit/
 
     .LINK
-        Get-PSGPODirectory
+        Get-HMADDirectory
 
     .LINK
         New-ADOrganizationalUnit

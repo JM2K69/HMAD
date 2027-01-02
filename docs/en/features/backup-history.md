@@ -24,7 +24,7 @@ HMAD keeps the history of each GPO as backups, in a folder you choose (by defaul
 above the timeline. The same from the command line, for a scheduled task:
 
 ```powershell
-Backup-PSGPO -Path /srv/gpo-backups -Comment 'CHG-1024: SMB signing'
+Backup-HMADGpo -Path /srv/gpo-backups -Comment 'CHG-1024: SMB signing'
 ```
 
 ## The timeline
@@ -40,8 +40,8 @@ security filtering and links of the GPO. The accounts are compared by SID: a gro
 change, and Domain Admins of another domain are not those of this one.
 
 ```powershell
-$Backups = Get-PSGPOBackup -Path /srv/gpo-backups -Name 'Default Domain Policy'
-Compare-PSGPOBackup -ReferenceBackup $Backups[1] -DifferenceBackup $Backups[0]
+$Backups = Get-HMADBackup -Path /srv/gpo-backups -Name 'Default Domain Policy'
+Compare-HMADBackup -ReferenceBackup $Backups[1] -DifferenceBackup $Backups[0]
 ```
 
 ## Restore
@@ -66,8 +66,8 @@ whose manifest names another one is ignored, with a warning, as a damaged manife
 backups are listed.
 
 ```powershell
-Get-PSGPOBackup -Path /srv/gpo-backups -Name 'T1 - Servers - Baseline' |
-    Where-Object { $_.Modified.Date -eq [datetime]'2026-10-15' } | Select-Object -First 1 | Restore-PSGPO
+Get-HMADBackup -Path /srv/gpo-backups -Name 'T1 - Servers - Baseline' |
+    Where-Object { $_.Modified.Date -eq [datetime]'2026-10-15' } | Select-Object -First 1 | Restore-HMADGpo
 ```
 
 ## Notes: comments and labels
@@ -84,8 +84,8 @@ On the timeline, the labels are under each node, the comment is its tool tip, an
 version is green.
 
 ```powershell
-Get-PSGPOBackup -Path /srv/gpo-backups -Name 'Default Domain Policy' | Select-Object -First 1 |
-    Set-PSGPOBackup -Approve -Comment 'Reviewed with the security team'
+Get-HMADBackup -Path /srv/gpo-backups -Name 'Default Domain Policy' | Select-Object -First 1 |
+    Set-HMADBackup -Approve -Comment 'Reviewed with the security team'
 ```
 
 ## Drift from the approved version
@@ -101,7 +101,7 @@ with GPMC, `samba-tool`, a script, whoever made the change.
 | `NotApproved` | no backup has the approved label yet |
 
 ```powershell
-Get-PSGPODrift -Path /srv/gpo-backups | Where-Object State -EQ 'Drifted'
+Get-HMADDrift -Path /srv/gpo-backups | Where-Object State -EQ 'Drifted'
 ```
 
 See [the drift workflow](../workflows/drift.md) and the [approval workflow](../workflows/approval.md).
@@ -159,8 +159,8 @@ administrators of the domain:
 `Backup.Path = '\\files.contoso.com\gpo-backups'` in **Settings** of the console, then:
 
 ```powershell
-Initialize-PSGPOBackupShare -WhatIf
-Initialize-PSGPOBackupShare                                   # Backup.Path of the configuration
+Initialize-HMADBackupShare -WhatIf
+Initialize-HMADBackupShare                                   # Backup.Path of the configuration
 ```
 
 It gives the share to SYSTEM, Administrators and Domain Admins (full control) and to the groups of
@@ -193,11 +193,11 @@ the backups of the account, which only its console sees. A log that cannot be wr
 undo the change, which is made: the console says so.
 
 The log is on by default (`Audit.Enabled`). The [Audit Log](audit-log.md) tool shows it in a
-window, filtered by period, domain, action and a search; `Get-PSGPOAuditLog` reads it in a script:
+window, filtered by period, domain, action and a search; `Get-HMADAuditLog` reads it in a script:
 
 ```powershell
-Get-PSGPOAuditLog -After (Get-Date).AddDays(-7) | Format-Table Time, Account, Action, GpoName, Target
-Get-PSGPOAuditLog -Name 'C - Servers - Baseline' -Action SaveGpoFile, ApproveGpo
+Get-HMADAuditLog -After (Get-Date).AddDays(-7) | Format-Table Time, Account, Action, GpoName, Target
+Get-HMADAuditLog -Name 'C - Servers - Baseline' -Action SaveGpoFile, ApproveGpo
 ```
 
 !!! note

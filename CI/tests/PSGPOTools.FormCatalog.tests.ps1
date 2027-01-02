@@ -78,7 +78,7 @@ InModuleScope -ModuleName HMAD {
                     $Form.Fields.Contains($Spec.Name) | Should -BeTrue -Because "$Name.$($Spec.Name) has its control"
                     $Field = $Form.Fields[$Spec.Name]
                     $Field.Label | Should -Not -BeNullOrEmpty -Because "$Name.$($Spec.Name) has a label"
-                    # Before it is renamed: what the catalog, and the file of Export-PSGPOForm, say of it.
+                    # Before it is renamed: what the catalog, and the file of Export-HMADForm, say of it.
                     # (A label without text: its window writes it, and is not the one of this test.)
                     $Caption = "$((Get-PSGPOFormLink -Control $Field.Label).Caption)"
                     if ($Caption -and $Spec.Label -and -not $Spec.LabelVaries) { $Caption | Should -BeLike "$([WildcardPattern]::Escape($Spec.Label))*" -Because "$Name.$($Spec.Name) is the field of this label" }
@@ -163,7 +163,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Finds the fields and the labels of DhcpPolicy' {
             $Directory = New-TestDirectory -Form 'DhcpPolicy' -Fields (Get-TestChange -Form 'DhcpPolicy')
-            $Window = New-PSGPODhcpPolicyWindow -DhcpServer @(Get-PSGPODhcpServer -Directory $Directory)[0]
+            $Window = New-PSGPODhcpPolicyWindow -DhcpServer @(Get-HMADDhcpServer -Directory $Directory)[0]
             $script:Shown.Add($Window)
             # The range of a policy is the one of a scope.
             Assert-TestLabel -Form $Window.Tag.Form -Name 'DhcpPolicy'

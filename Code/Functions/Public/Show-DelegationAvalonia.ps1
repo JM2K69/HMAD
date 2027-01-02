@@ -11,7 +11,7 @@ function Show-DelegationAvalonia {
           details of the selected one: its tasks (those of the Delegation of Control Wizard), its
           own permissions, and the accounts that hold it, on which container. A right-click on the
           list opens its menu: New role, Add the predefined roles (those of HMAD the domain has not
-          yet: New-PSGPODelegationRole -Predefined), Edit role (or a double-click), Delete role, for
+          yet: New-HMADDelegationRole -Predefined), Edit role (or a double-click), Delete role, for
           an administrator of the domain; Delegate this role, on a container chosen in the tree of
           the domain, in the window Delegation of Control.
         - Who holds what: each role and each task the containers of the domain give, to which
@@ -38,7 +38,7 @@ function Show-DelegationAvalonia {
     .PARAMETER UseSsl
         LDAPS (port 636): the certificate of the server must be trusted by the system.
     .PARAMETER Directory
-        The domain (Get-PSGPODirectory, Import-PSGPODirectory), already read.
+        The domain (Get-HMADDirectory, Import-HMADDirectory), already read.
     .PARAMETER View
         The view it opens on: Roles (by default) or Assignments (Who holds what).
     .PARAMETER Language
@@ -53,11 +53,11 @@ function Show-DelegationAvalonia {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/show-delegationavalonia/
     .LINK
-        Get-PSGPODelegationRole
+        Get-HMADDelegationRole
     .LINK
-        Get-PSGPORoleAssignment
+        Get-HMADRoleAssignment
     .LINK
-        Grant-PSGPODelegation
+        Grant-HMADDelegation
     .LINK
         Start-HMAD
     #>
@@ -89,13 +89,13 @@ function Show-DelegationAvalonia {
         $window.Directory = $Directory
     } elseif ($Server -or (Get-PSGPOPlatform).DomainName) {
         try {
-            $window.Directory = Get-PSGPODirectory @parameters -SkipGpo -ErrorAction Stop
+            $window.Directory = Get-HMADDirectory @parameters -SkipGpo -ErrorAction Stop
         } catch {
             $window.DirectoryError = $_.Exception.GetBaseException().Message
         }
     } else {
         # No domain: the sample of HMAD, as a demonstration.
-        $sample = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot 'Samples' 'UsersAndComputers.sample.json')
+        $sample = Import-HMADDirectory -Path (Join-Path $PSScriptRoot 'Samples' 'UsersAndComputers.sample.json')
         $sample.IsDemonstration = $true
         $window.Directory = $sample
     }

@@ -4,7 +4,7 @@
     backups of our own in GPOs\ (every registry type, every kind of security setting and audit
     line, a duplicate and conflicts between the two GPOs), then gpo2policyrules.PolicyRules, the
     rule set GPO2PolicyRules.exe of the Microsoft Security Compliance Toolkit makes from them (the
-    folder of the fixture written %FIXTURE% in its paths): what Get-PSGPOPolicyRuleSet must make.
+    folder of the fixture written %FIXTURE% in its paths): what Get-HMADPolicyRuleSet must make.
 
     Run on Windows, after CI/03_Build.ps1:
         pwsh -File CI/tests/Fixtures/PolicyRules/New-PolicyRulesFixture.ps1 -Gpo2PolicyRules <path>\GPO2PolicyRules.exe

@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# The DNS of a domain (PSGPODns.ps1, Get-PSGPODnsZone, Get-PSGPODnsRecord): the records and the
+# The DNS of a domain (PSGPODns.ps1, Get-HMADDnsZone, Get-HMADDnsRecord): the records and the
 # properties of the zones as the domain controllers write them ([MS-DNSP] 2.3.2), decoded from
 # values read on a Samba AD and a Windows Server domain controller; the zones and records of a
 # directory in memory (the sample); over LDAP mocked (PSGPOTools.Ldap.tests.ps1 reads those of the lab).
@@ -151,50 +151,50 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'DNS of a directory in memory' {
         It 'Gives the zones of the sample: the forward ones then the reverse ones, by name, where they are' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            $Zones = @(Get-PSGPODnsZone -Directory $Directory)
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            $Zones = @(Get-HMADDnsZone -Directory $Directory)
             @($Zones.Name) | Should -Be @('_msdcs.hardenbox.labo', 'hardenbox.labo', '0.10.in-addr.arpa')
             @($Zones.Kind) | Should -Be @('Forward', 'Forward', 'Reverse')
             @($Zones.Partition) | Should -Be @('Forest', 'Domain', 'Domain')
             $Zones[1].DistinguishedName | Should -Be 'DC=hardenbox.labo,CN=MicrosoftDNS,DC=DomainDnsZones,DC=hardenbox,DC=labo'
             $Zones[1].AgingEnabled | Should -BeTrue
             $Zones[1].DynamicUpdate | Should -Be 'Secure'
-            @(Get-PSGPODnsZone -Directory $Directory -Name '*.arpa').Name | Should -Be '0.10.in-addr.arpa'
-            @(Get-PSGPODnsZone -Directory $Directory -All).Count | Should -Be 3 -Because 'the sample has no root hints'
+            @(Get-HMADDnsZone -Directory $Directory -Name '*.arpa').Name | Should -Be '0.10.in-addr.arpa'
+            @(Get-HMADDnsZone -Directory $Directory -All).Count | Should -Be 3 -Because 'the sample has no root hints'
         }
 
         It 'Gives the records of a zone: the zone itself first, its SOA then its NS, then by name; filtered by type and name' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            $Records = @(Get-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo')
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            $Records = @(Get-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo')
             @($Records[0..2] | ForEach-Object { "$($_.Name) $($_.Type)" }) | Should -Be @('@ SOA', '@ NS', '@ NS')
             $Records[0].Data | Should -Be '[214], dc01.hardenbox.labo., hostmaster.hardenbox.labo.'
-            @(Get-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Type A -Name 'par-ws-*' | ForEach-Object { "$($_.HostName) $($_.Data) $($_.TimeStamp.ToString('yyyy-MM-dd'))" }) | Should -Be @(
+            @(Get-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Type A -Name 'par-ws-*' | ForEach-Object { "$($_.HostName) $($_.Data) $($_.TimeStamp.ToString('yyyy-MM-dd'))" }) | Should -Be @(
                 'par-ws-001.hardenbox.labo 10.0.1.101 2026-11-25', 'par-ws-002.hardenbox.labo 10.0.1.102 2026-10-28')
-            (Get-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'intranet').Data | Should -Be 'fs01.hardenbox.labo.'
-            (Get-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'dc01' -Type AAAA).Address | Should -Be 'fd00:10::10'
-            (Get-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'fs01').TimeStamp | Should -BeNullOrEmpty -Because 'a static record'
-            @(Get-PSGPODnsZone -Directory $Directory -Name '_msdcs.*' | Get-PSGPODnsRecord -Directory $Directory -Type SRV -Name '_ldap._tcp.dc').Data | Should -Be @('[0][100][389] dc01.hardenbox.labo.', '[0][100][389] dc02.hardenbox.labo.')
-            (Get-PSGPODnsRecord -Directory $Directory -Zone '0.10.in-addr.arpa' -Name '20.0.0.10.in-addr.arpa').Data | Should -Be 'fs01.hardenbox.labo.' -Because 'a record by its full name'
+            (Get-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'intranet').Data | Should -Be 'fs01.hardenbox.labo.'
+            (Get-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'dc01' -Type AAAA).Address | Should -Be 'fd00:10::10'
+            (Get-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'fs01').TimeStamp | Should -BeNullOrEmpty -Because 'a static record'
+            @(Get-HMADDnsZone -Directory $Directory -Name '_msdcs.*' | Get-HMADDnsRecord -Directory $Directory -Type SRV -Name '_ldap._tcp.dc').Data | Should -Be @('[0][100][389] dc01.hardenbox.labo.', '[0][100][389] dc02.hardenbox.labo.')
+            (Get-HMADDnsRecord -Directory $Directory -Zone '0.10.in-addr.arpa' -Name '20.0.0.10.in-addr.arpa').Data | Should -Be 'fs01.hardenbox.labo.' -Because 'a record by its full name'
         }
 
         It 'Says which zones there are when one is not found, and why a description is wrong' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            Get-PSGPODnsRecord -Directory $Directory -Zone 'nowhere.com' -ErrorVariable Missing -ErrorAction SilentlyContinue
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            Get-HMADDnsRecord -Directory $Directory -Zone 'nowhere.com' -ErrorVariable Missing -ErrorAction SilentlyContinue
             $Missing[0].Exception.Message | Should -Be "No DNS zone 'nowhere.com' in hardenbox.labo: _msdcs.hardenbox.labo, hardenbox.labo, 0.10.in-addr.arpa."
             $Path = Join-Path $TestDrive 'bad.json'
             Set-Content -LiteralPath $Path -Value '{ "domain": "contoso.com", "dns": { "zones": [ { "name": "contoso.com", "records": [ { "name": "www", "type": "A", "data": "fd00::1" } ] } ] } }'
-            { Import-PSGPODirectory -Path $Path } | Should -Throw "*The DNS record www of contoso.com has the address 'fd00::1', not one of A.*"
+            { Import-HMADDirectory -Path $Path } | Should -Throw "*The DNS record www of contoso.com has the address 'fd00::1', not one of A.*"
             Set-Content -LiteralPath $Path -Value '{ "domain": "contoso.com", "dns": { "zones": [ { "name": "contoso.com", "records": [ { "name": "www", "type": "WKS" } ] } ] } }'
-            { Import-PSGPODirectory -Path $Path } | Should -Throw "*of type 'WKS'*"
+            { Import-HMADDirectory -Path $Path } | Should -Throw "*of type 'WKS'*"
             Set-Content -LiteralPath $Path -Value '{ "domain": "contoso.com", "dns": { "zones": [ { "name": "contoso.com", "partition": "Site" } ] } }'
-            { Import-PSGPODirectory -Path $Path } | Should -Throw '*partition Site: Domain, Forest or Legacy*'
-            @((Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'PasswordPolicy.sample.json')).GetDnsZones()).Count | Should -Be 0 -Because 'a description without DNS has no zone'
+            { Import-HMADDirectory -Path $Path } | Should -Throw '*partition Site: Domain, Forest or Legacy*'
+            @((Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'PasswordPolicy.sample.json')).GetDnsZones()).Count | Should -Be 0 -Because 'a description without DNS has no zone'
         }
     }
 
     Describe 'The folders of a zone, as the DNS Manager shows them' {
         It 'Shows a node of several labels in folders from the right, a node another one is below as a folder of its own' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Layout = Get-PSGPODnsFolderLayout -Record @($Directory.ReadDnsRecords(@($Directory.GetDnsZones() | Where-Object Name -EQ '_msdcs.hardenbox.labo')[0]))
             $Layout.Folders | Should -Be @('dc', '_tcp.dc', 'gc', '_tcp.gc', 'pdc', '_tcp.pdc') -Because 'each folder after its parent'
             $Gc = @($Layout.Placed | Where-Object { $_.Record.Name -eq 'gc' })[0]
@@ -274,95 +274,95 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Records of a directory in memory changed' {
         BeforeAll {
-            function Get-Serial { param([string]$Zone = 'hardenbox.labo') @(Get-PSGPODnsRecord -Directory $Directory -Zone $Zone -Type SOA)[0].SerialNumber }
+            function Get-Serial { param([string]$Zone = 'hardenbox.labo') @(Get-HMADDnsRecord -Directory $Directory -Zone $Zone -Type SOA)[0].SerialNumber }
         }
-        BeforeEach { $Directory = Import-PSGPODirectory -Path $SamplePath }
+        BeforeEach { $Directory = Import-HMADDirectory -Path $SamplePath }
 
         It 'Adds, changes and deletes a host, the serial of the zone incremented each time and carried by the record' {
-            $Added = Add-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'www' -Type A -Data '10.0.1.80' -TimeToLive 600 -PassThru
+            $Added = Add-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'www' -Type A -Data '10.0.1.80' -TimeToLive 600 -PassThru
             $Added.Serial | Should -Be 215
             Get-Serial | Should -Be 215
             $Added.NodeDistinguishedName | Should -Be 'DC=www,DC=hardenbox.labo,CN=MicrosoftDNS,DC=DomainDnsZones,DC=hardenbox,DC=labo'
-            $Changed = Get-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'www' | Set-PSGPODnsRecord -Directory $Directory -Data '10.0.1.81' -AgeRecord -PassThru
+            $Changed = Get-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'www' | Set-HMADDnsRecord -Directory $Directory -Data '10.0.1.81' -AgeRecord -PassThru
             @($Changed.Data, $Changed.TimeToLive, [bool]$Changed.TimeStamp, $Changed.Serial) | Should -Be @('10.0.1.81', 600, $true, 216) -Because 'only what is given changes'
-            @(Get-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'www').Data | Should -Be '10.0.1.81'
-            Get-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'www' | Remove-PSGPODnsRecord -Directory $Directory -Confirm:$false
-            Get-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'www' | Should -BeNullOrEmpty
+            @(Get-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'www').Data | Should -Be '10.0.1.81'
+            Get-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'www' | Remove-HMADDnsRecord -Directory $Directory -Confirm:$false
+            Get-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'www' | Should -BeNullOrEmpty
             Get-Serial | Should -Be 217
         }
 
         It 'Refuses a record there already, an alias sharing its name, another record on an alias, the SOA deleted' {
-            { Add-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'fs01' -Type A -Data '10.0.0.20' } | Should -Throw 'The record fs01.hardenbox.labo A 10.0.0.20 is there already.'
-            { Add-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'fs01' -Type CNAME -Data 'dc01.hardenbox.labo' } | Should -Throw '*an alias (CNAME) may not share its name*'
-            { Add-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'intranet' -Type TXT -Data 'x' } | Should -Throw '*intranet.hardenbox.labo is an alias (CNAME)*'
-            Get-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Type SOA | Remove-PSGPODnsRecord -Directory $Directory -Confirm:$false -ErrorVariable Soa -ErrorAction SilentlyContinue
+            { Add-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'fs01' -Type A -Data '10.0.0.20' } | Should -Throw 'The record fs01.hardenbox.labo A 10.0.0.20 is there already.'
+            { Add-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'fs01' -Type CNAME -Data 'dc01.hardenbox.labo' } | Should -Throw '*an alias (CNAME) may not share its name*'
+            { Add-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'intranet' -Type TXT -Data 'x' } | Should -Throw '*intranet.hardenbox.labo is an alias (CNAME)*'
+            Get-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Type SOA | Remove-HMADDnsRecord -Directory $Directory -Confirm:$false -ErrorVariable Soa -ErrorAction SilentlyContinue
             $Soa.Count | Should -BeGreaterThan 0
             Get-Serial | Should -Be 214 -Because 'nothing was written'
         }
 
         It 'Adds the pointer of a host to the most precise reverse zone, moves it with its address, deletes it with the host' {
-            New-PSGPODnsZone -Directory $Directory -NetworkId '10.0.1.0/24' -Confirm:$false
-            $Written = @(Add-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'web' -Type A -Data '10.0.1.90' -CreatePtr -PassThru)
+            New-HMADDnsZone -Directory $Directory -NetworkId '10.0.1.0/24' -Confirm:$false
+            $Written = @(Add-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'web' -Type A -Data '10.0.1.90' -CreatePtr -PassThru)
             @($Written | ForEach-Object { "$($_.Zone) $($_.Name) $($_.Type) $($_.Data)" }) | Should -Be @('hardenbox.labo web A 10.0.1.90', '1.0.10.in-addr.arpa 90 PTR web.hardenbox.labo.')
-            $Moved = @(Get-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'web' | Set-PSGPODnsRecord -Directory $Directory -Data '10.0.2.90' -UpdatePtr -PassThru)
+            $Moved = @(Get-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'web' | Set-HMADDnsRecord -Directory $Directory -Data '10.0.2.90' -UpdatePtr -PassThru)
             @($Moved | ForEach-Object { "$($_.Zone) $($_.Name) $($_.Type)" }) | Should -Be @('hardenbox.labo web A', '0.10.in-addr.arpa 90.2 PTR') -Because '10.0.2.90 is in 0.10.in-addr.arpa'
-            Get-PSGPODnsRecord -Directory $Directory -Zone '1.0.10.in-addr.arpa' -Type PTR | Should -BeNullOrEmpty -Because 'the pointer of the old address is removed'
-            Get-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'web' | Remove-PSGPODnsRecord -Directory $Directory -RemovePtr -Confirm:$false
-            Get-PSGPODnsRecord -Directory $Directory -Zone '0.10.in-addr.arpa' -Name '90.2' | Should -BeNullOrEmpty
+            Get-HMADDnsRecord -Directory $Directory -Zone '1.0.10.in-addr.arpa' -Type PTR | Should -BeNullOrEmpty -Because 'the pointer of the old address is removed'
+            Get-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'web' | Remove-HMADDnsRecord -Directory $Directory -RemovePtr -Confirm:$false
+            Get-HMADDnsRecord -Directory $Directory -Zone '0.10.in-addr.arpa' -Name '90.2' | Should -BeNullOrEmpty
         }
 
         It 'Says nothing is written with -WhatIf' {
-            Add-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'www' -Type A -Data '10.0.1.80' -WhatIf
-            Get-PSGPODnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'www' | Should -BeNullOrEmpty
+            Add-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'www' -Type A -Data '10.0.1.80' -WhatIf
+            Get-HMADDnsRecord -Directory $Directory -Zone 'hardenbox.labo' -Name 'www' | Should -BeNullOrEmpty
             Get-Serial | Should -Be 214
         }
     }
 
     Describe 'Zones of a directory in memory changed' {
-        BeforeEach { $Directory = Import-PSGPODirectory -Path $SamplePath }
+        BeforeEach { $Directory = Import-HMADDirectory -Path $SamplePath }
 
         It 'Creates a zone with its SOA and its NS, in its partition; a reverse zone by its network' {
-            $Zone = New-PSGPODnsZone -Directory $Directory -Name 'apps.hardenbox.labo' -PassThru
+            $Zone = New-HMADDnsZone -Directory $Directory -Name 'apps.hardenbox.labo' -PassThru
             @($Zone.Kind, $Zone.Partition, $Zone.DynamicUpdate) | Should -Be @('Forward', 'Domain', 'Secure')
             $Zone.DistinguishedName | Should -Be 'DC=apps.hardenbox.labo,CN=MicrosoftDNS,DC=DomainDnsZones,DC=hardenbox,DC=labo'
-            @(Get-PSGPODnsRecord -Directory $Directory -Zone 'apps.hardenbox.labo' | ForEach-Object { "$($_.Name) $($_.Type) $($_.Data)" }) | Should -Be @(
+            @(Get-HMADDnsRecord -Directory $Directory -Zone 'apps.hardenbox.labo' | ForEach-Object { "$($_.Name) $($_.Type) $($_.Data)" }) | Should -Be @(
                 '@ SOA [1], dc01.hardenbox.labo., hostmaster.apps.hardenbox.labo.', '@ NS dc01.hardenbox.labo.') -Because 'the primary server of the zones of the domain'
-            $Reverse = New-PSGPODnsZone -Directory $Directory -NetworkId '10.0.2.0/24' -Partition Forest -PrimaryServer 'dc02.hardenbox.labo' -PassThru
+            $Reverse = New-HMADDnsZone -Directory $Directory -NetworkId '10.0.2.0/24' -Partition Forest -PrimaryServer 'dc02.hardenbox.labo' -PassThru
             @($Reverse.Name, $Reverse.Kind, $Reverse.Partition) | Should -Be @('2.0.10.in-addr.arpa', 'Reverse', 'Forest')
-            @(Get-PSGPODnsZone -Directory $Directory).Name | Should -Be @('_msdcs.hardenbox.labo', 'apps.hardenbox.labo', 'hardenbox.labo', '0.10.in-addr.arpa', '2.0.10.in-addr.arpa')
+            @(Get-HMADDnsZone -Directory $Directory).Name | Should -Be @('_msdcs.hardenbox.labo', 'apps.hardenbox.labo', 'hardenbox.labo', '0.10.in-addr.arpa', '2.0.10.in-addr.arpa')
         }
 
         It 'Changes the properties of a zone and its SOA, the serial incremented; refuses a wrong setting' {
-            $Zone = Set-PSGPODnsZone -Directory $Directory -Zone '0.10.in-addr.arpa' -DynamicUpdate None -AgingEnabled $true -NoRefreshInterval 24 -RefreshInterval 48 -ResponsiblePerson 'admins.hardenbox.labo.' -MinimumTimeToLive 600 -PassThru
+            $Zone = Set-HMADDnsZone -Directory $Directory -Zone '0.10.in-addr.arpa' -DynamicUpdate None -AgingEnabled $true -NoRefreshInterval 24 -RefreshInterval 48 -ResponsiblePerson 'admins.hardenbox.labo.' -MinimumTimeToLive 600 -PassThru
             @($Zone.DynamicUpdate, $Zone.AgingEnabled, $Zone.NoRefreshInterval, $Zone.RefreshInterval) | Should -Be @('None', $true, 24, 48)
-            $Soa = @(Get-PSGPODnsRecord -Directory $Directory -Zone '0.10.in-addr.arpa' -Type SOA)[0]
+            $Soa = @(Get-HMADDnsRecord -Directory $Directory -Zone '0.10.in-addr.arpa' -Type SOA)[0]
             @($Soa.SerialNumber, $Soa.ResponsiblePerson, $Soa.MinimumTimeToLive) | Should -Be @(42, 'admins.hardenbox.labo', 600)
-            Set-PSGPODnsZone -Directory $Directory -Zone '0.10.in-addr.arpa' -RefreshInterval 9000 -ErrorVariable Wrong -ErrorAction SilentlyContinue
+            Set-HMADDnsZone -Directory $Directory -Zone '0.10.in-addr.arpa' -RefreshInterval 9000 -ErrorVariable Wrong -ErrorAction SilentlyContinue
             $Wrong[0].Exception.Message | Should -BeLike '*RefreshInterval is from 1 to 8760 hours*'
-            Set-PSGPODnsZone -Directory $Directory -Zone '0.10.in-addr.arpa' -ErrorVariable Nothing -ErrorAction SilentlyContinue
+            Set-HMADDnsZone -Directory $Directory -Zone '0.10.in-addr.arpa' -ErrorVariable Nothing -ErrorAction SilentlyContinue
             $Nothing[0].Exception.Message | Should -BeLike 'Give what changes*'
         }
 
         It 'Deletes a zone with its records; the zone of the domain and _msdcs only with -Force; a zone there already refused' {
-            New-PSGPODnsZone -Directory $Directory -Name 'apps.hardenbox.labo'
-            Remove-PSGPODnsZone -Directory $Directory -Zone 'apps.hardenbox.labo' -Confirm:$false
-            @(Get-PSGPODnsZone -Directory $Directory).Name | Should -Not -Contain 'apps.hardenbox.labo'
+            New-HMADDnsZone -Directory $Directory -Name 'apps.hardenbox.labo'
+            Remove-HMADDnsZone -Directory $Directory -Zone 'apps.hardenbox.labo' -Confirm:$false
+            @(Get-HMADDnsZone -Directory $Directory).Name | Should -Not -Contain 'apps.hardenbox.labo'
             $Directory.DnsRecordData.ContainsKey('apps.hardenbox.labo') | Should -BeFalse
             foreach ($Critical in 'hardenbox.labo', '_msdcs.hardenbox.labo') {
-                Remove-PSGPODnsZone -Directory $Directory -Zone $Critical -Confirm:$false -ErrorVariable Refused -ErrorAction SilentlyContinue
+                Remove-HMADDnsZone -Directory $Directory -Zone $Critical -Confirm:$false -ErrorVariable Refused -ErrorAction SilentlyContinue
                 $Refused[0].Exception.Message | Should -BeLike "*$Critical is what the domain needs to work*"
             }
-            { New-PSGPODnsZone -Directory $Directory -Name 'HARDENBOX.labo' } | Should -Throw '*is there already*'
-            { New-PSGPODnsZone -Directory $Directory -Name 'a b.com' } | Should -Throw "*not a name of a zone*"
-            { New-PSGPODnsZone -Directory $Directory } | Should -Throw '*-Name*-NetworkId*'
-            @(Get-PSGPODnsZone -Directory $Directory).Count | Should -Be 3
+            { New-HMADDnsZone -Directory $Directory -Name 'HARDENBOX.labo' } | Should -Throw '*is there already*'
+            { New-HMADDnsZone -Directory $Directory -Name 'a b.com' } | Should -Throw "*not a name of a zone*"
+            { New-HMADDnsZone -Directory $Directory } | Should -Throw '*-Name*-NetworkId*'
+            @(Get-HMADDnsZone -Directory $Directory).Count | Should -Be 3
         }
 
         It 'Says how long a DNS server of Windows takes: 3 minutes for a zone made, a few more for a zone deleted' {
             Mock Test-PSGPOWindowsDnsServer { $true }
-            New-PSGPODnsZone -Directory $Directory -Name 'apps.hardenbox.labo' -WarningVariable Made -WarningAction SilentlyContinue
+            New-HMADDnsZone -Directory $Directory -Name 'apps.hardenbox.labo' -WarningVariable Made -WarningAction SilentlyContinue
             "$Made" | Should -BeLike '*within 3 minutes*'
-            Remove-PSGPODnsZone -Directory $Directory -Zone 'apps.hardenbox.labo' -Confirm:$false -WarningVariable Deleted -WarningAction SilentlyContinue
+            Remove-HMADDnsZone -Directory $Directory -Zone 'apps.hardenbox.labo' -Confirm:$false -WarningVariable Deleted -WarningAction SilentlyContinue
             "$Deleted" | Should -BeLike '*a deleted zone for a few minutes*'
             "$Deleted" | Should -Not -BeLike '*3 minutes*'
         }
@@ -370,11 +370,11 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Where a zone is stored, in memory' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $script:Audit = [System.Collections.Generic.List[object]]::new()
             Mock Write-PSGPOAuditEntry { $script:Audit.Add(@{ Action = $Action; Target = $Target; Name = $ObjectName; Details = $Details }) }
-            New-PSGPODnsZone -Directory $Directory -Name 'apps.hardenbox.labo'
-            Add-PSGPODnsRecord -Directory $Directory -Zone 'apps.hardenbox.labo' -Name 'www' -Type A -Data 10.0.1.80
+            New-HMADDnsZone -Directory $Directory -Name 'apps.hardenbox.labo'
+            Add-HMADDnsRecord -Directory $Directory -Zone 'apps.hardenbox.labo' -Name 'www' -Type A -Data 10.0.1.80
             $script:Audit.Clear()
         }
 
@@ -382,40 +382,40 @@ InModuleScope -ModuleName HMAD {
             @{ Partition = 'Forest'; Container = 'CN=MicrosoftDNS,DC=ForestDnsZones,DC=hardenbox,DC=labo' }
             @{ Partition = 'Legacy'; Container = 'CN=MicrosoftDNS,CN=System,DC=hardenbox,DC=labo' }
         ) {
-            $Moved = Get-PSGPODnsZone -Directory $Directory -Name 'apps.hardenbox.labo' | Move-PSGPODnsZone -Directory $Directory -Partition $Partition -PassThru -Confirm:$false
+            $Moved = Get-HMADDnsZone -Directory $Directory -Name 'apps.hardenbox.labo' | Move-HMADDnsZone -Directory $Directory -Partition $Partition -PassThru -Confirm:$false
             @($Moved.Partition, $Moved.DistinguishedName) | Should -Be @($Partition, "DC=apps.hardenbox.labo,$Container")
-            @(Get-PSGPODnsZone -Directory $Directory -Name 'apps.*').Count | Should -Be 1
-            $Www = Get-PSGPODnsRecord -Directory $Directory -Zone 'apps.hardenbox.labo' -Name 'www'
+            @(Get-HMADDnsZone -Directory $Directory -Name 'apps.*').Count | Should -Be 1
+            $Www = Get-HMADDnsRecord -Directory $Directory -Zone 'apps.hardenbox.labo' -Name 'www'
             @($Www.Data, $Www.NodeDistinguishedName) | Should -Be @('10.0.1.80', "DC=www,DC=apps.hardenbox.labo,$Container")
             $script:Audit.Count | Should -Be 1
             @($script:Audit[0].Action, $script:Audit[0].Name, $script:Audit[0].Details.From, $script:Audit[0].Details.To) | Should -Be @('MoveDnsZone', 'apps.hardenbox.labo', 'Domain', $Partition)
         }
 
         It 'Refuses the partition the zone is in, and a zone the domain needs without -Force; writes nothing with -WhatIf' {
-            Move-PSGPODnsZone -Directory $Directory -Zone 'apps.hardenbox.labo' -Partition Domain -Confirm:$false -ErrorVariable Same -ErrorAction SilentlyContinue
+            Move-HMADDnsZone -Directory $Directory -Zone 'apps.hardenbox.labo' -Partition Domain -Confirm:$false -ErrorVariable Same -ErrorAction SilentlyContinue
             $Same[0].Exception.Message | Should -BeLike '*in this partition already*'
             foreach ($Critical in 'hardenbox.labo', '_msdcs.hardenbox.labo') {
-                Move-PSGPODnsZone -Directory $Directory -Zone $Critical -Partition Legacy -Confirm:$false -ErrorVariable Refused -ErrorAction SilentlyContinue
+                Move-HMADDnsZone -Directory $Directory -Zone $Critical -Partition Legacy -Confirm:$false -ErrorVariable Refused -ErrorAction SilentlyContinue
                 $Refused[0].Exception.Message | Should -BeLike "*$Critical is what the domain needs to work*-Force*"
             }
-            Move-PSGPODnsZone -Directory $Directory -Zone 'apps.hardenbox.labo' -Partition Forest -WhatIf
-            (Get-PSGPODnsZone -Directory $Directory -Name 'apps.hardenbox.labo').Partition | Should -Be 'Domain'
+            Move-HMADDnsZone -Directory $Directory -Zone 'apps.hardenbox.labo' -Partition Forest -WhatIf
+            (Get-HMADDnsZone -Directory $Directory -Name 'apps.hardenbox.labo').Partition | Should -Be 'Domain'
             $script:Audit.Count | Should -Be 0
-            (Move-PSGPODnsZone -Directory $Directory -Zone '_msdcs.hardenbox.labo' -Partition Domain -Force -PassThru -Confirm:$false).Partition | Should -Be 'Domain'
+            (Move-HMADDnsZone -Directory $Directory -Zone '_msdcs.hardenbox.labo' -Partition Domain -Force -PassThru -Confirm:$false).Partition | Should -Be 'Domain'
         }
 
         It 'Converts a zone to a file of the DNS server, then back to Active Directory' {
-            $File = Convert-PSGPODnsZone -Directory $Directory -Zone 'apps.hardenbox.labo' -ZoneFile 'apps.dns' -PassThru -Confirm:$false
+            $File = Convert-HMADDnsZone -Directory $Directory -Zone 'apps.hardenbox.labo' -ZoneFile 'apps.dns' -PassThru -Confirm:$false
             @($File.IsDsIntegrated, $File.Partition, $File.ZoneFile, $File.DistinguishedName, $File.DynamicUpdate, $File.DnsServer) | Should -Be @($false, 'File', 'apps.dns', '', 'None', 'dc01.hardenbox.labo')
-            @(Get-PSGPODnsZone -Directory $Directory).Name | Should -Not -Contain 'apps.hardenbox.labo'
-            @(Get-PSGPODnsZone -Directory $Directory -FileBacked).Name | Should -Be @('apps.hardenbox.labo')
+            @(Get-HMADDnsZone -Directory $Directory).Name | Should -Not -Contain 'apps.hardenbox.labo'
+            @(Get-HMADDnsZone -Directory $Directory -FileBacked).Name | Should -Be @('apps.hardenbox.labo')
             @($script:Audit[0].Action, $script:Audit[0].Details.From, $script:Audit[0].Details.To) | Should -Be @('ConvertDnsZone', 'Domain', 'apps.dns')
-            Move-PSGPODnsZone -Directory $Directory -Zone $File -Partition Forest -Confirm:$false -ErrorVariable NotStored -ErrorAction SilentlyContinue
+            Move-HMADDnsZone -Directory $Directory -Zone $File -Partition Forest -Confirm:$false -ErrorVariable NotStored -ErrorAction SilentlyContinue
             $NotStored[0].Exception.Message | Should -BeLike '*is not stored in Active Directory: convert it*'
-            $Back = Convert-PSGPODnsZone -Directory $Directory -Zone 'apps.hardenbox.labo' -Partition Forest -PassThru -Confirm:$false
+            $Back = Convert-HMADDnsZone -Directory $Directory -Zone 'apps.hardenbox.labo' -Partition Forest -PassThru -Confirm:$false
             @($Back.IsDsIntegrated, $Back.Partition, $Back.ZoneFile) | Should -Be @($true, 'Forest', '')
-            @(Get-PSGPODnsZone -Directory $Directory -FileBacked) | Should -BeNullOrEmpty
-            (Get-PSGPODnsRecord -Directory $Directory -Zone 'apps.hardenbox.labo' -Name 'www').Data | Should -Be '10.0.1.80'
+            @(Get-HMADDnsZone -Directory $Directory -FileBacked) | Should -BeNullOrEmpty
+            (Get-HMADDnsRecord -Directory $Directory -Zone 'apps.hardenbox.labo' -Name 'www').Data | Should -Be '10.0.1.80'
         }
 
         It 'Refuses <Case>' -ForEach @(
@@ -424,8 +424,8 @@ InModuleScope -ModuleName HMAD {
             @{ Case = 'a file with a folder'; Parameters = @{ ZoneFile = '..\a.dns' }; Message = '*is not a name of a file*' }
             @{ Case = 'a zone already in Active Directory'; Parameters = @{ Partition = 'Forest' }; Message = '*stored in Active Directory already: move it*' }
         ) {
-            { Convert-PSGPODnsZone -Directory $Directory -Zone 'apps.hardenbox.labo' @Parameters -Confirm:$false -ErrorAction Stop } | Should -Throw $Message
-            { Convert-PSGPODnsZone -Directory $Directory -Zone 'hardenbox.labo' -ZoneFile 'corp.dns' -Confirm:$false -ErrorAction Stop } | Should -Throw '*taken out of Active Directory only with -Force*'
+            { Convert-HMADDnsZone -Directory $Directory -Zone 'apps.hardenbox.labo' @Parameters -Confirm:$false -ErrorAction Stop } | Should -Throw $Message
+            { Convert-HMADDnsZone -Directory $Directory -Zone 'hardenbox.labo' -ZoneFile 'corp.dns' -Confirm:$false -ErrorAction Stop } | Should -Throw '*taken out of Active Directory only with -Force*'
         }
     }
 
@@ -442,8 +442,8 @@ InModuleScope -ModuleName HMAD {
             $Ldap = [GPOToolsLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc.hardenbox.labo', 'Samba AD')
             Mock Invoke-PSGPOServerRpc { throw 'Not to be asked.' }
             Mock Invoke-PSGPODnsServerCmdlet { throw 'Not to be asked.' }
-            { Convert-PSGPODnsZone -Directory $Ldap -Zone $Zone -ZoneFile 'apps.dns' -Confirm:$false -ErrorAction Stop } | Should -Throw '*domain controller of Samba*keeps every primary zone in Active Directory*Nothing was changed.'
-            @(Get-PSGPODnsZone -Directory $Ldap -FileBacked) | Should -BeNullOrEmpty
+            { Convert-HMADDnsZone -Directory $Ldap -Zone $Zone -ZoneFile 'apps.dns' -Confirm:$false -ErrorAction Stop } | Should -Throw '*domain controller of Samba*keeps every primary zone in Active Directory*Nothing was changed.'
+            @(Get-HMADDnsZone -Directory $Ldap -FileBacked) | Should -BeNullOrEmpty
             Should -Invoke Write-PSGPOAuditEntry -Times 0 -Exactly
         }
 
@@ -457,7 +457,7 @@ InModuleScope -ModuleName HMAD {
             Mock Read-PSGPOLdapNamingContext { @{ Default = 'DC=hardenbox,DC=labo'; RootDomain = 'DC=hardenbox,DC=labo'; Configuration = 'CN=Configuration,DC=hardenbox,DC=labo'; Schema = ''; All = @() } }
             # A partition with its domain of reference: not the one of a lab the tests may reach.
             Mock Read-PSGPOLdapDnsPartition { [pscustomobject]@{ Name = 'ForestDnsZones'; ReferenceDomain = 'DC=hardenbox,DC=labo' } }
-            (Move-PSGPODnsZone -Directory $Ldap -Zone $Zone -Partition Forest -PassThru -Confirm:$false -WarningAction SilentlyContinue).Partition | Should -Be 'Forest'
+            (Move-HMADDnsZone -Directory $Ldap -Zone $Zone -Partition Forest -PassThru -Confirm:$false -WarningAction SilentlyContinue).Partition | Should -Be 'Forest'
             @($script:Asked) | Should -Be @($(if ($IsWindows) { 'Set-DnsServerPrimaryZone apps.hardenbox.labo Forest' } else { 'move apps.hardenbox.labo ForestDnsZones.hardenbox.labo' }))
         }
 
@@ -482,13 +482,13 @@ InModuleScope -ModuleName HMAD {
                 if ($Operation -eq 'convert') { $script:Update = 'NonsecureAndSecure' } elseif ($script:IsRefused) { return @{ Ok = $false; Code = 5; Message = 'WERR_ACCESS_DENIED'; Result = $null } } else { $script:Update = 'None' }
                 @{ Ok = $true; Code = 0; Message = ''; Result = $null }
             }
-            $File = Convert-PSGPODnsZone -Directory $Ldap -Zone $Zone -ZoneFile 'apps.dns' -PassThru -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue -ErrorAction Stop
+            $File = Convert-HMADDnsZone -Directory $Ldap -Zone $Zone -ZoneFile 'apps.dns' -PassThru -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue -ErrorAction Stop
             $File.DynamicUpdate | Should -Be 'None'
             "$Notes" | Should -BeLike '*those of this one are turned off*'
             @($script:Asked) | Should -Be @('convert', 'update None')
 
             $script:Update = 'Secure'; $script:IsRefused = $true
-            $File = Convert-PSGPODnsZone -Directory $Ldap -Zone $Zone -ZoneFile 'apps.dns' -PassThru -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue -ErrorAction Stop
+            $File = Convert-HMADDnsZone -Directory $Ldap -Zone $Zone -ZoneFile 'apps.dns' -PassThru -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue -ErrorAction Stop
             $File.DynamicUpdate | Should -Be 'NonsecureAndSecure'
             "$Notes" | Should -BeLike '*Anybody can change the names of the zone apps.hardenbox.labo now*access is denied*'
             @($script:Audited) | Should -Be @('apps.dns None', 'apps.dns NonsecureAndSecure')
@@ -502,8 +502,8 @@ InModuleScope -ModuleName HMAD {
             # The error of the cmdlets, in the language of Windows: only its identifier has the code.
             Mock Invoke-PSGPODnsServerCmdlet { throw [System.Management.Automation.ErrorRecord]::new([System.InvalidOperationException]::new("La zone est introuvable."), 'WIN32 9601', 'NotSpecified', $null) }
             Mock Invoke-PSGPOServerRpc { @{ Ok = $false; Code = 9601; Message = 'WERR_DNS_ERROR_ZONE_DOES_NOT_EXIST'; Result = $null } }
-            { Move-PSGPODnsZone -Directory $Ldap -Zone $Zone -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw 'The DNS server dc.hardenbox.labo does not have the zone apps.hardenbox.labo yet*Nothing was changed*'
-            { Convert-PSGPODnsZone -Directory $Ldap -Zone $Zone -ZoneFile 'apps.dns' -Confirm:$false -ErrorAction Stop } | Should -Throw 'The DNS server dc.hardenbox.labo does not have the zone apps.hardenbox.labo yet*'
+            { Move-HMADDnsZone -Directory $Ldap -Zone $Zone -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw 'The DNS server dc.hardenbox.labo does not have the zone apps.hardenbox.labo yet*Nothing was changed*'
+            { Convert-HMADDnsZone -Directory $Ldap -Zone $Zone -ZoneFile 'apps.dns' -Confirm:$false -ErrorAction Stop } | Should -Throw 'The DNS server dc.hardenbox.labo does not have the zone apps.hardenbox.labo yet*'
             Should -Invoke Write-PSGPOAuditEntry -Times 0 -Exactly
 
             Mock Test-PSGPOOtherDomainController { $false }
@@ -511,7 +511,7 @@ InModuleScope -ModuleName HMAD {
             Mock Invoke-PSGPODnsServerCmdlet { $script:Place = 'Forest' }
             Mock Invoke-PSGPOServerRpc { $script:Place = 'Forest'; @{ Ok = $true; Code = 0; Message = ''; Result = $null } }
             Mock Read-PSGPOLdapDnsZone { [GPOToolsDnsZone]@{ Name = 'apps.hardenbox.labo'; DistinguishedName = "DC=apps.hardenbox.labo,CN=MicrosoftDNS,DC=$($script:Place)DnsZones,DC=hardenbox,DC=labo"; Kind = 'Forward'; Partition = $script:Place } }
-            Move-PSGPODnsZone -Directory $Ldap -Zone $Zone -Partition Forest -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue -ErrorAction Stop
+            Move-HMADDnsZone -Directory $Ldap -Zone $Zone -Partition Forest -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue -ErrorAction Stop
             @($Notes) | Should -BeNullOrEmpty -Because 'this domain controller is the only one'
         }
 
@@ -521,11 +521,11 @@ InModuleScope -ModuleName HMAD {
             Mock Read-PSGPOLdapDnsZone { $Zone }
             Mock Read-PSGPOLdapNamingContext { @{ Default = 'DC=hardenbox,DC=labo'; RootDomain = 'DC=hardenbox,DC=labo'; Configuration = ''; Schema = ''; All = @() } }
             Mock Invoke-PSGPOServerRpc { $script:Asked.Add($Request[0].partition); @{ Ok = $false; Code = 9901; Message = 'WERR_DNS_ERROR_DP_DOES_NOT_EXIST'; Result = $null } }
-            { Move-PSGPODnsZone -Directory $Ldap -Zone $Zone -Partition Legacy -Confirm:$false -ErrorAction Stop } | Should -Throw '*(9901)*'
+            { Move-HMADDnsZone -Directory $Ldap -Zone $Zone -Partition Legacy -Confirm:$false -ErrorAction Stop } | Should -Throw '*(9901)*'
             $script:Asked.Count | Should -Be 1
             $script:Asked[0] | Should -BeNullOrEmpty -Because 'the partition of Windows 2000 has no name: the DNS server takes none for it'
             $script:Asked.Clear()
-            { Move-PSGPODnsZone -Directory $Ldap -Zone $Zone -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw '*(9901)*'
+            { Move-HMADDnsZone -Directory $Ldap -Zone $Zone -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw '*(9901)*'
             @($script:Asked) | Should -Be @('ForestDnsZones.hardenbox.labo', 'DC=ForestDnsZones,DC=hardenbox,DC=labo')
         }
 
@@ -540,7 +540,7 @@ InModuleScope -ModuleName HMAD {
             Mock Invoke-PSGPOServerRpc { $script:Asked.Add("$($Request[0].operation)"); @{ Ok = $true; Code = 0; Message = ''; Result = $null } }
             Mock Invoke-PSGPODnsServerCmdlet { $script:Asked.Add($Name) }
             Mock Wait-PSGPOLdapDnsZone { $Zone }
-            $Expected = '*no domain of reference*Repair-PSGPODnsPartition -Server dc.hardenbox.labo*'
+            $Expected = '*no domain of reference*Repair-HMADDnsPartition -Server dc.hardenbox.labo*'
             { Move-PSGPODnsServerZone -Directory $Ldap -Zone $Zone -Partition Forest } | Should -Throw $Expected
             { Convert-PSGPODnsServerZone -Directory $Ldap -Zone $Zone -Partition Domain } | Should -Throw $Expected
             $script:Asked.Count | Should -Be 0
@@ -567,10 +567,10 @@ InModuleScope -ModuleName HMAD {
             Mock Invoke-PSGPOLdapModify { $script:Written.Add("$DistinguishedName = $($Replace['msDS-SDReferenceDomain'])") }
             Mock Write-PSGPOAuditEntry { $script:Audited.Add("$Action $ObjectName") }
 
-            @(Repair-PSGPODnsPartition -Directory $Ldap -WhatIf).Status | Should -Be @('Missing', 'Missing')
+            @(Repair-HMADDnsPartition -Directory $Ldap -WhatIf).Status | Should -Be @('Missing', 'Missing')
             $script:Written.Count | Should -Be 0
 
-            $Result = @(Repair-PSGPODnsPartition -Directory $Ldap -Confirm:$false)
+            $Result = @(Repair-HMADDnsPartition -Directory $Ldap -Confirm:$false)
             $Result.Status | Should -Be @('Repaired', 'Repaired')
             $Result.ReferenceDomain | Should -Be @('DC=corp,DC=hardenbox,DC=labo', 'DC=hardenbox,DC=labo')
             $script:Written | Should -Be @('CN=DomainDnsZones,CN=Partitions,CN=Configuration,DC=hardenbox,DC=labo = DC=corp,DC=hardenbox,DC=labo', 'CN=ForestDnsZones,CN=Partitions,CN=Configuration,DC=hardenbox,DC=labo = DC=hardenbox,DC=labo')
@@ -580,7 +580,7 @@ InModuleScope -ModuleName HMAD {
             $script:Written.Clear()
             $script:References['DC=DomainDnsZones,DC=corp,DC=hardenbox,DC=labo'] = 'DC=other,DC=labo'
             $script:References['DC=ForestDnsZones,DC=hardenbox,DC=labo'] = 'DC=hardenbox,DC=labo'
-            @(Repair-PSGPODnsPartition -Directory $Ldap -Confirm:$false).Status | Should -Be @('Correct', 'Correct')
+            @(Repair-HMADDnsPartition -Directory $Ldap -Confirm:$false).Status | Should -Be @('Correct', 'Correct')
             $script:Written.Count | Should -Be 0
         }
 
@@ -602,7 +602,7 @@ InModuleScope -ModuleName HMAD {
             Mock Invoke-PSGPOLdapModify { $script:Written.Add("$(($DistinguishedName -split ',')[0]) on $($script:Connected)") }
             Mock Write-PSGPOAuditEntry { }
 
-            $Result = @(Repair-PSGPODnsPartition -Directory $Ldap -Confirm:$false -WarningAction SilentlyContinue -WarningVariable Said)
+            $Result = @(Repair-HMADDnsPartition -Directory $Ldap -Confirm:$false -WarningAction SilentlyContinue -WarningVariable Said)
             $Result.Status | Should -Be @('Repaired', 'Repaired')
             $script:Written | Should -Be @('CN=DomainDnsZones on samba1.hardenbox.labo', 'CN=ForestDnsZones on samba1.hardenbox.labo')
             @($Said).Count | Should -Be 1
@@ -612,7 +612,7 @@ InModuleScope -ModuleName HMAD {
             # Set there already, and not replicated yet: left as it is, whatever its value.
             $script:Written.Clear()
             $script:OnMaster = @{ 'CN=DomainDnsZones' = 'DC=other,DC=labo'; 'CN=ForestDnsZones' = 'DC=hardenbox,DC=labo' }
-            $Result = @(Repair-PSGPODnsPartition -Directory $Ldap -Confirm:$false -WarningAction SilentlyContinue -WarningVariable Said)
+            $Result = @(Repair-HMADDnsPartition -Directory $Ldap -Confirm:$false -WarningAction SilentlyContinue -WarningVariable Said)
             $Result.Status | Should -Be @('Correct', 'Correct')
             $Result.ReferenceDomain | Should -Be @('DC=other,DC=labo', 'DC=hardenbox,DC=labo')
             $script:Written.Count | Should -Be 0
@@ -630,7 +630,7 @@ InModuleScope -ModuleName HMAD {
                     Add-Member -MemberType ScriptMethod -Name SendRequest -Value { [pscustomobject]@{ ResultCode = [System.DirectoryServices.Protocols.ResultCode]::Referral; Referral = [uri[]]@('ldap://samba1.hardenbox.labo/CN=Domain') } } -PassThru
             }
             Mock Write-PSGPOAuditEntry { }
-            $Result = @(Repair-PSGPODnsPartition -Directory $Ldap -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable Problems)
+            $Result = @(Repair-HMADDnsPartition -Directory $Ldap -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable Problems)
             $Result.Status | Should -Be @('Missing')
             $Result[0].ReferenceDomain | Should -BeNullOrEmpty
             "$($Problems[0])" | Should -BeLike '*CN=Domain is not changed*samba1.hardenbox.labo*'
@@ -661,13 +661,13 @@ InModuleScope -ModuleName HMAD {
             Mock Invoke-PSGPOLdapSearch { [pscustomobject]@{ DistinguishedName = $SearchBase; Attributes = @{} } }
             Mock Invoke-PSGPOLdapModify { if ($DistinguishedName -eq 'CN=Domain') { throw 'refused by the test' } }
             Mock Write-PSGPOAuditEntry { $script:Audited.Add("$ObjectName") }
-            $Result = @(Repair-PSGPODnsPartition -Directory $Ldap -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable Problems)
+            $Result = @(Repair-HMADDnsPartition -Directory $Ldap -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable Problems)
             $Result.Status | Should -Be @('Missing', 'Repaired')
             $Result[0].ReferenceDomain | Should -BeNullOrEmpty
             "$($Problems[0])" | Should -BeLike '*refused by the test*'
             $script:Audited | Should -Be @('DC=ForestDnsZones,DC=hardenbox,DC=labo')
             $Empty = [GPOToolsDirectory]::new('hardenbox.labo')
-            $null = Repair-PSGPODnsPartition -Directory $Empty -WarningAction SilentlyContinue -WarningVariable Said
+            $null = Repair-HMADDnsPartition -Directory $Empty -WarningAction SilentlyContinue -WarningVariable Said
             "$Said" | Should -BeLike '*no DNS partition*'
         }
 
@@ -678,7 +678,7 @@ InModuleScope -ModuleName HMAD {
             Mock Read-PSGPOLdapNamingContext { @{ Default = 'DC=hardenbox,DC=labo'; RootDomain = 'DC=hardenbox,DC=labo'; Configuration = ''; Schema = ''; All = @() } }
             Mock Invoke-PSGPOServerRpc { @{ Ok = $false; Code = 80; Message = 'WERR_FILE_EXISTS'; Result = $null } }
             Mock Invoke-PSGPODnsServerCmdlet { Write-Error -Message 'The file exists.' -ErrorId 'WIN32 80' -ErrorAction Stop }
-            { Convert-PSGPODnsZone -Directory $Ldap -Zone $Zone -ZoneFile 'apps.dns' -Confirm:$false -ErrorAction Stop } | Should -Throw '*dc.hardenbox.labo has a file apps.dns already*'
+            { Convert-HMADDnsZone -Directory $Ldap -Zone $Zone -ZoneFile 'apps.dns' -Confirm:$false -ErrorAction Stop } | Should -Throw '*dc.hardenbox.labo has a file apps.dns already*'
         }
 
         It 'Says what cannot be checked once the DNS server of Windows accepted the change: a warning and its audit entry, not an error' {
@@ -691,17 +691,17 @@ InModuleScope -ModuleName HMAD {
             Mock Read-PSGPOLdapNamingContext { @{ Default = 'DC=hardenbox,DC=labo'; RootDomain = 'DC=hardenbox,DC=labo'; Configuration = ''; Schema = ''; All = @() } }
             $script:Accepted = $false
             Mock Read-PSGPOLdapDnsZone { if ($script:Accepted) { throw 'The domain controller restarts.' } }
-            $Moved = Move-PSGPODnsZone -Directory $Ldap -Zone $Zone -Partition Forest -PassThru -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue -ErrorAction Stop
+            $Moved = Move-HMADDnsZone -Directory $Ldap -Zone $Zone -Partition Forest -PassThru -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue -ErrorAction Stop
             @($Moved.Partition, $Moved.DistinguishedName) | Should -Be @('Forest', 'DC=apps.hardenbox.labo,CN=MicrosoftDNS,DC=ForestDnsZones,DC=hardenbox,DC=labo')
             "$($Notes[0])" | Should -BeLike 'The DNS server accepted the change, but the directory cannot be read again*'
             "$Notes" | Should -BeLike '*lose the settings of its zone transfers*'
             $script:Accepted = $false
-            $File = Convert-PSGPODnsZone -Directory $Ldap -Zone $Zone -ZoneFile 'apps.dns' -PassThru -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue -ErrorAction Stop
+            $File = Convert-HMADDnsZone -Directory $Ldap -Zone $Zone -ZoneFile 'apps.dns' -PassThru -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue -ErrorAction Stop
             @($File.IsDsIntegrated, $File.ZoneFile, $File.DnsServer) | Should -Be @($false, 'apps.dns', 'dc.hardenbox.labo')
             "$($Notes[0])" | Should -BeLike 'The DNS server accepted the change, but the directory cannot be read again*' -Because 'nothing says that the zone left Active Directory'
             $script:Accepted = $false
             $InFile = [GPOToolsDnsZone]@{ Name = 'files.hardenbox.labo'; Kind = 'Forward'; Partition = 'File'; ZoneFile = 'files.dns'; IsDsIntegrated = $false; DnsServer = 'dc.hardenbox.labo' }
-            $Stored = $InFile | Convert-PSGPODnsZone -Directory $Ldap -Partition Forest -PassThru -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue -ErrorAction Stop
+            $Stored = $InFile | Convert-HMADDnsZone -Directory $Ldap -Partition Forest -PassThru -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue -ErrorAction Stop
             $Stored.DistinguishedName | Should -Be 'DC=files.hardenbox.labo,CN=MicrosoftDNS,DC=ForestDnsZones,DC=hardenbox,DC=labo'
             "$($Notes[0])" | Should -BeLike 'The DNS server accepted the change, but the directory cannot be read again*'
             @($script:Audited) | Should -Be @('MoveDnsZone apps.hardenbox.labo Forest', 'ConvertDnsZone apps.hardenbox.labo apps.dns', 'ConvertDnsZone files.hardenbox.labo Forest')
@@ -711,13 +711,13 @@ InModuleScope -ModuleName HMAD {
             $Ldap = [GPOToolsLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc.hardenbox.labo', 'Samba AD')
             Mock Read-PSGPOLdapDnsZone { foreach ($Place in 'Domain', 'Forest') { [GPOToolsDnsZone]@{ Name = 'apps.hardenbox.labo'; DistinguishedName = "DC=apps.hardenbox.labo,CN=MicrosoftDNS,DC=$($Place)DnsZones,DC=hardenbox,DC=labo"; Kind = 'Forward'; Partition = $Place } } }
             Mock Move-PSGPOLdapDnsZone { throw "moved $($Zone.Partition)" }
-            { Move-PSGPODnsZone -Directory $Ldap -Zone 'apps.hardenbox.labo' -Partition Legacy -Confirm:$false -ErrorAction Stop } | Should -Throw '*in several partitions*DC=DomainDnsZones,*DC=ForestDnsZones,*'
-            { Move-PSGPODnsZone -Directory $Ldap -Zone 'DC=apps.hardenbox.labo,CN=MicrosoftDNS,DC=ForestDnsZones,DC=hardenbox,DC=labo' -Partition Legacy -Confirm:$false -ErrorAction Stop } | Should -Throw 'moved Forest' -Because 'a distinguished name says which one'
+            { Move-HMADDnsZone -Directory $Ldap -Zone 'apps.hardenbox.labo' -Partition Legacy -Confirm:$false -ErrorAction Stop } | Should -Throw '*in several partitions*DC=DomainDnsZones,*DC=ForestDnsZones,*'
+            { Move-HMADDnsZone -Directory $Ldap -Zone 'DC=apps.hardenbox.labo,CN=MicrosoftDNS,DC=ForestDnsZones,DC=hardenbox,DC=labo' -Partition Legacy -Confirm:$false -ErrorAction Stop } | Should -Throw 'moved Forest' -Because 'a distinguished name says which one'
             Mock Test-PSGPOWindowsDnsServer { $true }
             $Windows = [GPOToolsLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc2.hardenbox.labo', 'Active Directory')
-            { Move-PSGPODnsZone -Directory $Windows -Zone 'DC=apps.hardenbox.labo,CN=MicrosoftDNS,DC=ForestDnsZones,DC=hardenbox,DC=labo' -Partition Legacy -Confirm:$false -ErrorAction Stop } | Should -Throw '*has only one of them loaded*'
+            { Move-HMADDnsZone -Directory $Windows -Zone 'DC=apps.hardenbox.labo,CN=MicrosoftDNS,DC=ForestDnsZones,DC=hardenbox,DC=labo' -Partition Legacy -Confirm:$false -ErrorAction Stop } | Should -Throw '*has only one of them loaded*'
             $File = [GPOToolsDnsZone]@{ Name = 'files.hardenbox.labo'; Kind = 'Forward'; Partition = 'File'; ZoneFile = 'files.dns'; IsDsIntegrated = $false; DnsServer = 'dc1.hardenbox.labo' }
-            { $File | Convert-PSGPODnsZone -Directory $Windows -Partition Domain -Confirm:$false -ErrorAction Stop } | Should -Throw '*was read on the DNS server dc1.hardenbox.labo, not on dc2.hardenbox.labo*'
+            { $File | Convert-HMADDnsZone -Directory $Windows -Partition Domain -Confirm:$false -ErrorAction Stop } | Should -Throw '*was read on the DNS server dc1.hardenbox.labo, not on dc2.hardenbox.labo*'
             Test-PSGPOSameHost -Name 'DC2' -Other 'dc2.hardenbox.labo' | Should -BeTrue
             Test-PSGPOSameHost -Name 'dc2.child.hardenbox.labo' -Other 'dc2.hardenbox.labo' | Should -BeFalse
         }
@@ -751,9 +751,9 @@ InModuleScope -ModuleName HMAD {
                 @{ Ok = $true; Code = 0; Message = ''; Result = $null }
             }
             Mock Read-PSGPOLdapDnsZone { if ($script:Stored) { [GPOToolsDnsZone]@{ Name = 'files.hardenbox.labo'; DistinguishedName = 'DC=files'; Kind = 'Forward'; Partition = 'Domain'; DynamicUpdate = 'None' } } }
-            $Found = @(Get-PSGPODnsZone -Directory $Ldap -FileBacked)
+            $Found = @(Get-HMADDnsZone -Directory $Ldap -FileBacked)
             @($Found.Name, $Found.ZoneType, $Found.ZoneFile, $Found.IsDsIntegrated, $Found.Partition, $Found.DnsServer) | Should -Be @('files.hardenbox.labo', 'Primary', 'files.hardenbox.labo.dns', $false, 'File', 'dc.hardenbox.labo')
-            $Stored = Convert-PSGPODnsZone -Directory $Ldap -Zone 'files.hardenbox.labo' -Partition Domain -PassThru -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue
+            $Stored = Convert-HMADDnsZone -Directory $Ldap -Zone 'files.hardenbox.labo' -Partition Domain -PassThru -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue
             @($Stored.IsDsIntegrated, $Stored.Partition) | Should -Be @($true, 'Domain')
             "$($Notes[0])" | Should -BeLike '*The zone takes no dynamic updates*choose "Secure only"*'
             @($script:Asked) | Should -Be @($(if ($IsWindows) { 'ConvertTo-DnsServerPrimaryZone files.hardenbox.labo Domain' } else { 'convert files.hardenbox.labo Domain' }))
@@ -762,30 +762,30 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Permissions of the DNS in memory' {
         It 'Reads the permissions of a zone and of a node: their own, those of the partition of the DNS inherited, not those of the domain' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Zone = 'DC=hardenbox.labo,CN=MicrosoftDNS,DC=DomainDnsZones,DC=hardenbox,DC=labo'
-            $Read = @(Get-PSGPOObjectPermission -Directory $Directory -Identity $Zone)
+            $Read = @(Get-HMADObjectPermission -Directory $Directory -Identity $Zone)
             @($Read | Where-Object { -not $_.IsInherited } | ForEach-Object { "$($_.Principal) $($_.Access) $($_.AppliesTo)" }) | Should -Be @('NT AUTHORITY\Authenticated Users Create all child objects This object only')
             @($Read | Where-Object IsInherited | ForEach-Object InheritedFrom | Select-Object -Unique) | Should -Be @('DC=DomainDnsZones,DC=hardenbox,DC=labo')
             @($Read.Principal) | Should -Not -Contain 'BUILTIN\Administrators' -Because 'a partition of the DNS inherits nothing from the domain'
-            (Get-PSGPOObjectSecurity -Directory $Directory -Identity $Zone).Owner | Should -Be 'HARDENBOX\Domain Admins'
-            $Node = @(Get-PSGPOObjectPermission -Directory $Directory -Identity "DC=fs01,$Zone")
+            (Get-HMADObjectSecurity -Directory $Directory -Identity $Zone).Owner | Should -Be 'HARDENBOX\Domain Admins'
+            $Node = @(Get-HMADObjectPermission -Directory $Directory -Identity "DC=fs01,$Zone")
             $Node.Count | Should -Be 5
-            Get-PSGPOObjectPermission -Directory $Directory -Identity "DC=nothere,$Zone" -ErrorVariable Missing -ErrorAction SilentlyContinue
+            Get-HMADObjectPermission -Directory $Directory -Identity "DC=nothere,$Zone" -ErrorVariable Missing -ErrorAction SilentlyContinue
             "$Missing" | Should -BeLike '*No object*' -Because 'a node without records is not there'
         }
 
         It 'Sets a permission on a zone, which its nodes inherit; a zone made again starts without it' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Zone = 'DC=hardenbox.labo,CN=MicrosoftDNS,DC=DomainDnsZones,DC=hardenbox,DC=labo'
-            Add-PSGPOObjectPermission -Directory $Directory -Identity $Zone -Principal 'GG-Paris-Helpdesk' -Rights GenericAll -AppliesTo Descendants -InheritedObjectType dnsNode -Confirm:$false
-            @(Get-PSGPOObjectPermission -Directory $Directory -Identity "DC=fs01,$Zone" -Principal 'GG-Paris-Helpdesk').InheritedFrom | Should -Be $Zone
-            New-PSGPODnsZone -Directory $Directory -Name 'apps.hardenbox.labo'
+            Add-HMADObjectPermission -Directory $Directory -Identity $Zone -Principal 'GG-Paris-Helpdesk' -Rights GenericAll -AppliesTo Descendants -InheritedObjectType dnsNode -Confirm:$false
+            @(Get-HMADObjectPermission -Directory $Directory -Identity "DC=fs01,$Zone" -Principal 'GG-Paris-Helpdesk').InheritedFrom | Should -Be $Zone
+            New-HMADDnsZone -Directory $Directory -Name 'apps.hardenbox.labo'
             $Apps = 'DC=apps.hardenbox.labo,CN=MicrosoftDNS,DC=DomainDnsZones,DC=hardenbox,DC=labo'
-            Add-PSGPOObjectPermission -Directory $Directory -Identity $Apps -Principal 'GG-Paris-Helpdesk' -Rights GenericRead -Confirm:$false
-            Remove-PSGPODnsZone -Directory $Directory -Zone 'apps.hardenbox.labo' -Confirm:$false
-            New-PSGPODnsZone -Directory $Directory -Name 'apps.hardenbox.labo'
-            @(Get-PSGPOObjectPermission -Directory $Directory -Identity $Apps -Explicit) | Should -BeNullOrEmpty
+            Add-HMADObjectPermission -Directory $Directory -Identity $Apps -Principal 'GG-Paris-Helpdesk' -Rights GenericRead -Confirm:$false
+            Remove-HMADDnsZone -Directory $Directory -Zone 'apps.hardenbox.labo' -Confirm:$false
+            New-HMADDnsZone -Directory $Directory -Name 'apps.hardenbox.labo'
+            @(Get-HMADObjectPermission -Directory $Directory -Identity $Apps -Explicit) | Should -BeNullOrEmpty
         }
     }
 
@@ -796,16 +796,16 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Delegates the records of a zone and the zones of a partition, reads them back, takes them back' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            $Granted = @(Get-PSGPODnsZone -Directory $Directory -Name 'hardenbox.labo' | Grant-PSGPODelegation -Directory $Directory -Principal 'GG-Paris-Helpdesk' -Task ManageDnsRecords -PassThru)
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            $Granted = @(Get-HMADDnsZone -Directory $Directory -Name 'hardenbox.labo' | Grant-HMADDelegation -Directory $Directory -Principal 'GG-Paris-Helpdesk' -Task ManageDnsRecords -PassThru)
             @($Granted | ForEach-Object { "$($_.Principal) $($_.Task) $($_.State)" }) | Should -Be @('HARDENBOX\GG-Paris-Helpdesk ManageDnsRecords Granted')
-            @(Get-PSGPOObjectPermission -Directory $Directory -Identity $Zone -Explicit -Principal 'GG-Paris-Helpdesk' | ForEach-Object { "$($_.Access) | $($_.AppliesTo)" }) | Should -Be @(
+            @(Get-HMADObjectPermission -Directory $Directory -Identity $Zone -Explicit -Principal 'GG-Paris-Helpdesk' | ForEach-Object { "$($_.Access) | $($_.AppliesTo)" }) | Should -Be @(
                 'Create dnsNode objects, Delete dnsNode objects | This object and all descendant objects', 'Full control | Descendant dnsNode objects')
-            $null = Grant-PSGPODelegation -Directory $Directory -Identity $Zones -Principal 'GG-Paris-Helpdesk' -Task ManageDnsZones
-            @(Get-PSGPODelegation -Directory $Directory -Identity $Zones).Task | Should -Be @('ManageDnsZones')
-            @(Get-PSGPODelegation -Directory $Directory -Identity $Zone).Task | Should -Be @('ManageDnsRecords') -Because 'the tasks of the domain are not looked for on a zone'
-            Revoke-PSGPODelegation -Directory $Directory -Identity $Zone -Principal 'GG-Paris-Helpdesk' -Task ManageDnsRecords
-            @(Get-PSGPODelegation -Directory $Directory -Identity $Zone) | Should -BeNullOrEmpty
+            $null = Grant-HMADDelegation -Directory $Directory -Identity $Zones -Principal 'GG-Paris-Helpdesk' -Task ManageDnsZones
+            @(Get-HMADDelegation -Directory $Directory -Identity $Zones).Task | Should -Be @('ManageDnsZones')
+            @(Get-HMADDelegation -Directory $Directory -Identity $Zone).Task | Should -Be @('ManageDnsRecords') -Because 'the tasks of the domain are not looked for on a zone'
+            Revoke-HMADDelegation -Directory $Directory -Identity $Zone -Principal 'GG-Paris-Helpdesk' -Task ManageDnsRecords
+            @(Get-HMADDelegation -Directory $Directory -Identity $Zone) | Should -BeNullOrEmpty
         }
 
         It 'Refuses <Case>' -ForEach @(
@@ -813,21 +813,21 @@ InModuleScope -ModuleName HMAD {
             @{ Case = 'a task of a zone on an organizational unit'; Identity = 'OU=Paris,OU=Sites,DC=hardenbox,DC=labo'; Task = 'ManageDnsRecords'; Message = '*is delegated on a DNS zone, not on Paris*' }
             @{ Case = 'the zones of a partition on a zone'; Identity = 'DC=hardenbox.labo,CN=MicrosoftDNS,DC=DomainDnsZones,DC=hardenbox,DC=labo'; Task = 'ManageDnsZones'; Message = '*(CN=MicrosoftDNS), not on hardenbox.labo*' }
         ) {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            Grant-PSGPODelegation -Directory $Directory -Identity $Identity -Principal 'GG-Paris-Helpdesk' -Task $Task -ErrorVariable Refused -ErrorAction SilentlyContinue
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            Grant-HMADDelegation -Directory $Directory -Identity $Identity -Principal 'GG-Paris-Helpdesk' -Task $Task -ErrorVariable Refused -ErrorAction SilentlyContinue
             $Refused[0].Exception.Message | Should -BeLike $Message
         }
 
         It 'Refuses a role on a zone, and a task of the DNS in a role' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            Grant-PSGPODelegation -Directory $Directory -Identity $Zone -Principal 'GG-Paris-Helpdesk' -Role 'Anything' -ErrorVariable Refused -ErrorAction SilentlyContinue
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            Grant-HMADDelegation -Directory $Directory -Identity $Zone -Principal 'GG-Paris-Helpdesk' -Role 'Anything' -ErrorVariable Refused -ErrorAction SilentlyContinue
             $Refused[0].Exception.Message | Should -BeLike '*roles of the domain are delegated on its containers*'
             @(Test-PSGPODelegationRoleData -Role @(@{ Name = 'DNS'; Tasks = @('ManageDnsRecords') })) | Should -BeLike "*has the task 'ManageDnsRecords'*"
         }
 
         It 'Says who holds what on the zones of the DNS in the report of the console' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            $null = Grant-PSGPODelegation -Directory $Directory -Identity $Zone -Principal 'GG-Paris-Helpdesk' -Task ManageDnsZone
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            $null = Grant-HMADDelegation -Directory $Directory -Identity $Zone -Principal 'GG-Paris-Helpdesk' -Task ManageDnsZone
             $Report = @(Read-PSGPODelegationReport -Directory $Directory | Where-Object DistinguishedName -Like '*MicrosoftDNS*')
             @($Report | ForEach-Object { "$($_.Name) $($_.Principal) $($_.State) $($_.Container.ObjectClass)" }) | Should -Be @('ManageDnsZone HARDENBOX\GG-Paris-Helpdesk Granted dnsZone')
             (ConvertTo-PSGPOAccessRow -Directory $Directory -Entry $Report[0]).Container | Should -Be 'hardenbox.labo/DomainDnsZones/MicrosoftDNS/hardenbox.labo'
@@ -994,7 +994,7 @@ InModuleScope -ModuleName HMAD {
                 $script:RefusedAs = '0000217F: SvcErr: DSID-03330178, problem 5003 (WILL_NOT_PERFORM), data 0'
                 $script:SchemaSddl = 'D:(A;;RPWPCRCCDCLCLORCWOWDSDDTSW;;;DA)(A;;CC;;;AU)(A;;RPLCLORC;;;WD)'
                 $WindowsLdap.AccountSid = "$($script:DomainSid)-1104"
-                # An administrator, as Get-PSGPODirectory reads one with a central audit log: its SID, not its groups.
+                # An administrator, as Get-HMADDirectory reads one with a central audit log: its SID, not its groups.
                 $WindowsLdap.IsDomainAdministrator = $true
                 $WindowsLdap.ManagerSids = $null
                 Mock New-PSGPODirectoryConnection { New-TestWindowsConnection }

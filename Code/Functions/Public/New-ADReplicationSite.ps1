@@ -117,7 +117,7 @@ function New-ADReplicationSite {
         https://jm2k69.github.io/HMAD/en/reference/commands/new-adreplicationsite/
 
     .LINK
-        New-PSGPOReplicationSite
+        New-HMADReplicationSite
 
     .LINK
         Set-ADReplicationSiteLink

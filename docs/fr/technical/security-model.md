@@ -29,7 +29,7 @@ Tier 0 ne l'a pas approuvée, et elle est au Tier 0 ensuite.
 | Les groupes de filtrage (`APPLY_`, `DENY_`) | qui gère leurs membres | un technicien les crée avant l'approbation, ou y ajoute ses serveurs | ne propose que des groupes dont le Tier 0 est propriétaire | gérez leurs membres au Tier 0, ou déléguez-les en connaissance de cause |
 | La configuration (`SYSVOL\<domaine>\PSGPOTools`) | les administrateurs du domaine | une autre console, une autre version, une copie manquante (Samba ne réplique pas SYSVOL) | la lit comme des données ; échoue en sécurité quand il ne peut pas l'utiliser ([durcissement](hardening.md#configuration-fails-closed)) ; vérifie les rôles | seul le Tier 0 écrit le dossier ; chaque contrôleur de domaine l'a ; `Console.MinimumVersion` une fois les consoles à jour |
 | Les formulaires (`SYSVOL\<domaine>\PSGPOTools`) | les administrateurs du domaine | qui écrit le fichier exécute ses commandes dans la session de chaque administrateur qui ouvre un formulaire | n'exécute que les commandes du domaine de l'ordinateur, ou du compte de la session ; `Start-HMAD -FormCommand Never` n'en exécute aucune ; la posture vérifie le dossier ([formulaires](../features/forms.md#security)) | seul le Tier 0 écrit le dossier |
-| La délégation de la création de GPO | `Initialize-PSGPOWorkflow -Apply` | Group Policy Creator Owners, dont les GPO contournent le circuit | n'utilise jamais Group Policy Creator Owners | gardez Group Policy Creator Owners vide |
+| La délégation de la création de GPO | `Initialize-HMADWorkflow -Apply` | Group Policy Creator Owners, dont les GPO contournent le circuit | n'utilise jamais Group Policy Creator Owners | gardez Group Policy Creator Owners vide |
 | Le journal d'audit (`Audit.Path`) | chaque compte, son propre fichier | un technicien réécrit ses lignes, écrit au nom d'un autre, un partage injoignable les perd | ajout seul, lignes chaînées vérifiées à la lecture, le journal du système d'abord, une file locale ([durcissement](hardening.md#audit-log)) | envoyez le journal du système à un SIEM ; les purgeurs au Tier 0 |
 | Les sauvegardes (`Backup.Path`) | le Tier 0 | une sauvegarde modifiée, puis restaurée | vérifie leur SHA-256 et leurs chemins ; Tier 0 seulement | seul le Tier 0 écrit le partage |
 | Le poste d'administration | son utilisateur | un module malveillant, un ticket volé | un LDAP signé, un SMB signé sous Linux, aucun mot de passe en LDAP en clair ; le runtime Avalonia vérifié fichier par fichier à chaque chargement ; les fichiers d'une release attestés ([chaîne de livraison](hardening.md#supply-chain)) | un poste d'administration par tier, le module depuis la Gallery ou une archive hors ligne vérifiée ([installation hors ligne](../getting-started/offline.md)) |
@@ -42,8 +42,8 @@ Tier 0 ne l'a pas approuvée, et elle est au Tier 0 ensuite.
   peut le faire sans HMAD. HMAD rend le circuit sûr pour qui le suit, et visible pour qui ne le suit
   pas (l'approbation reconstruit, la dérive et le journal d'audit montrent).
 - **SYSVOL, les partages et leurs permissions** sont aux serveurs de fichiers. HMAD écrit les
-  permissions dont il a besoin (`Initialize-PSGPOWorkflow`, `Initialize-PSGPOAuditShare`,
-  `Initialize-PSGPOBackupShare`) et les vérifie là où il le peut.
+  permissions dont il a besoin (`Initialize-HMADWorkflow`, `Initialize-HMADAuditShare`,
+  `Initialize-HMADBackupShare`) et les vérifie là où il le peut.
 - **Kerberos** : les tickets des comptes, sous Linux aussi (`kinit`). HMAD ne garde aucun mot de
   passe.
 

@@ -239,6 +239,6 @@ Says which policies would get a lockout.
 
 ## Voir aussi
 
-- [Set-PSGPOFineGrainedPasswordPolicy](set-psgpofinegrainedpasswordpolicy.md)
+- [Set-HMADFineGrainedPasswordPolicy](set-hmadfinegrainedpasswordpolicy.md)
 - [Get-ADFineGrainedPasswordPolicy](get-adfinegrainedpasswordpolicy.md)
 - [Toutes les commandes](../commands.md)

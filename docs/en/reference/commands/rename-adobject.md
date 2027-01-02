@@ -108,6 +108,6 @@ Renames a user and returns it.
 
 ## Related
 
-- [Rename-PSGPOObject](rename-psgpoobject.md)
+- [Rename-HMADObject](rename-hmadobject.md)
 - [Move-ADObject](move-adobject.md)
 - [All the commands](../commands.md)

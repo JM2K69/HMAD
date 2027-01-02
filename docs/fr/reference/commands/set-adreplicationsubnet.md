@@ -159,6 +159,6 @@ Sets the location of the subnets of a site.
 
 ## Voir aussi
 
-- [Set-PSGPOReplicationSubnet](set-psgporeplicationsubnet.md)
+- [Set-HMADReplicationSubnet](set-hmadreplicationsubnet.md)
 - [Get-ADReplicationSubnet](get-adreplicationsubnet.md)
 - [Toutes les commandes](../commands.md)

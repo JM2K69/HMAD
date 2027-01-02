@@ -35,7 +35,7 @@ Function New-GPO {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/new-gpo/
     .LINK
-        New-PSGPO
+        New-HMADGpo
     #>
     [CmdletBinding(DefaultParameterSetName = 'New', SupportsShouldProcess)]
     [OutputType('PSGPOGpo')]

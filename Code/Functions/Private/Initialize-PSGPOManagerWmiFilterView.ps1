@@ -248,8 +248,8 @@ function Initialize-PSGPOManagerWmiFilterView {
             $importWmiFilterErrorTextBlock.Text = Get-PSGPOText 'The file cannot be imported: {0}' $_.Exception.GetBaseException().Message
             return
         }
-        # As GPMC: one filter in a file; Import-PSGPOWmiFilter imports them all.
-        if ($read.Count -gt 1) { $importWmiFilterErrorTextBlock.Text = Get-PSGPOText 'The file holds {0} WMI filters: the console imports a file of one, Import-PSGPOWmiFilter imports them all.' $read.Count; return }
+        # As GPMC: one filter in a file; Import-HMADWmiFilter imports them all.
+        if ($read.Count -gt 1) { $importWmiFilterErrorTextBlock.Text = Get-PSGPOText 'The file holds {0} WMI filters: the console imports a file of one, Import-HMADWmiFilter imports them all.' $read.Count; return }
         $source = $read[0]
         $importWmiFilter.Source = $source
         $importWmiFilterInfoTextBlock.Text = ((@(

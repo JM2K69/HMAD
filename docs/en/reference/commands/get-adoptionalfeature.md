@@ -132,6 +132,6 @@ The optional features of the forest.
 
 ## Related
 
-- [Get-PSGPOObject](get-psgpoobject.md)
+- [Get-HMADObject](get-hmadobject.md)
 - [Get-ADForest](get-adforest.md)
 - [All the commands](../commands.md)

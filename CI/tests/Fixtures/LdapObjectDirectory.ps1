@@ -1,6 +1,6 @@
 # LDAP search entries of a small domain, shaped as Samba 4.22 returns them (attribute names in
 # lower case). Dot-sourced by the tests, in the module scope: New-TestLdapDirectory builds the
-# directory without a domain controller, as Get-PSGPODirectory -SkipGpo reads it.
+# directory without a domain controller, as Get-HMADDirectory -SkipGpo reads it.
 
 function New-TestLdapEntry {
     param([string]$DistinguishedName, [hashtable]$Attributes = @{})

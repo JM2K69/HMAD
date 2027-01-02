@@ -16,7 +16,7 @@ Show-UsersAndComputersAvalonia -Directory <GPOToolsDirectory> [-Language <string
 The tree of the domain on the left: the domain, its organizational units and containers (CN=Users, CN=Computers...), the builtin domain. On the right, the containers and objects of the selected container, by name: its users, groups, computers, contacts and other objects, their type as Active Directory Users and Computers names it (Security Group - Global...) and their description; a disabled account is greyed. A double-click on a container opens it.
 
 - The objects of a container are read when it is selected, one level, never the whole
-domain at once (Get-PSGPOObject): a domain of many objects opens as fast as a small one.
+domain at once (Get-HMADObject): a domain of many objects opens as fast as a small one.
 - Advanced Features shows the containers and objects kept for the advanced view (CN=System
 and what is in it, LostAndFound...), read the first time, and the page Security of the
 properties.
@@ -28,10 +28,10 @@ their properties lists what they delegate (Grant the missing entries again, Take
 Delegate Control).
 - Refresh (F5) reads the domain again, the container selected and the advanced view kept.
 - The search above the list (Ctrl+F) finds the users, groups, computers and contacts of the
-container and below it whose name begins with the text (Find-PSGPOObject), listed with
+container and below it whose name begins with the text (Find-HMADObject), listed with
 their folder; Open the folder opens the container of one.
 - A double-click on an object, or Properties, opens its properties in a window of their own
-(Get-PSGPOObjectProperty); the pages Members and Member Of have Add and Remove.
+(Get-HMADObjectProperty); the pages Members and Member Of have Add and Remove.
 - The actions are in the menu of a right-click on a container of the tree or an object of
 the list, as in Active Directory Users and Computers: New (User, Group, Computer, Contact,
 Organizational unit, those the account may create there), Delegate a role (the roles of
@@ -77,7 +77,7 @@ LDAPS (port 636): the certificate of the server must be trusted by the system.
 
 ### -Directory
 
-The domain (Get-PSGPODirectory, Import-PSGPODirectory), already read.
+The domain (Get-HMADDirectory, Import-HMADDirectory), already read.
 
 | Type | Obligatoire | Position | Valeur par défaut | Accepte le pipeline |
 |---|---|---|---|---|
@@ -110,11 +110,11 @@ Show-UsersAndComputersAvalonia -Server dc.hardenbox.labo
 ### Exemple 3
 
 ```powershell
-Show-UsersAndComputersAvalonia -Directory (Import-PSGPODirectory -Path ./contoso.json) -Language fr-FR
+Show-UsersAndComputersAvalonia -Directory (Import-HMADDirectory -Path ./contoso.json) -Language fr-FR
 ```
 
 ## Voir aussi
 
-- [Get-PSGPOObject](get-psgpoobject.md)
+- [Get-HMADObject](get-hmadobject.md)
 - [Start-HMAD](start-hmad.md)
 - [Toutes les commandes](../commands.md)

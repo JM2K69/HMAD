@@ -88,6 +88,6 @@ Deletes the disabled users of an organizational unit without asking.
 
 ## Related
 
-- [Remove-PSGPOObject](remove-psgpoobject.md)
+- [Remove-HMADObject](remove-hmadobject.md)
 - [Disable-ADAccount](disable-adaccount.md)
 - [All the commands](../commands.md)

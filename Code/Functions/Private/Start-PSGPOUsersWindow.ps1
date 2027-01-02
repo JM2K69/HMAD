@@ -20,13 +20,13 @@
 function Start-PSGPOUsersWindow {
     [CmdletBinding()]
     param(
-        # The domain (Get-PSGPODirectory, Import-PSGPODirectory); $null when it could not be read.
+        # The domain (Get-HMADDirectory, Import-HMADDirectory); $null when it could not be read.
         [AllowNull()] [GPOToolsDirectory]$Directory,
 
         # Why the domain could not be read.
         [string]$DirectoryError,
 
-        # Parameters of Get-PSGPODirectory (Server, Credential, UseSsl): what Refresh reads again
+        # Parameters of Get-HMADDirectory (Server, Credential, UseSsl): what Refresh reads again
         # when the domain could not be read.
         [hashtable]$DomainParameters = @{},
 

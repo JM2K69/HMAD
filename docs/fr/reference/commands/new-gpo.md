@@ -110,5 +110,5 @@ New-GPO -Name 'Servers - Base' -StarterGpoName 'Base'
 
 ## Voir aussi
 
-- [New-PSGPO](new-psgpo.md)
+- [New-HMADGpo](new-hmadgpo.md)
 - [Toutes les commandes](../commands.md)

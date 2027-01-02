@@ -110,6 +110,6 @@ The policy no longer applies to anybody.
 
 ## Related
 
-- [Remove-PSGPOFineGrainedPasswordPolicySubject](remove-psgpofinegrainedpasswordpolicysubject.md)
+- [Remove-HMADFineGrainedPasswordPolicySubject](remove-hmadfinegrainedpasswordpolicysubject.md)
 - [Get-ADFineGrainedPasswordPolicySubject](get-adfinegrainedpasswordpolicysubject.md)
 - [All the commands](../commands.md)

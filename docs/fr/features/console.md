@@ -45,7 +45,7 @@ Une GPO a aussi deux onglets :
   GPO, avant de l'approuver ([durcissement](../technical/hardening.md#what-the-approver-sees)).
   **Enregistrer le rapport...**, dans cet onglet ou dans le menu contextuel d'une GPO, écrit le
   rapport de la GPO en page HTML ou en document XML, selon le type choisi dans la boîte de
-  dialogue, dans la langue de l'interface, comme GPMC en enregistre un (`Get-PSGPOReport`) ; un
+  dialogue, dans la langue de l'interface, comme GPMC en enregistre un (`Get-HMADReport`) ; un
   add-on peut donner d'autres types ([add-ons](../technical/add-ons.md)).
 - **History** : ses sauvegardes en frise ([sauvegardes et historique](backup-history.md)).
 
@@ -56,7 +56,7 @@ console n'interprète pas :
 
 ![L'onglet Paramètres : les scripts, et les paramètres que la console n'interprète pas](../assets/screenshots/78-settings-not-interpreted.fr.png)
 
-Le rapport enregistré par **Enregistrer le rapport...** (ou `Get-PSGPOReport -ReportType Html`) :
+Le rapport enregistré par **Enregistrer le rapport...** (ou `Get-HMADReport -ReportType Html`) :
 
 ![Le rapport HTML d'une GPO](../assets/screenshots/81-report.fr.png){ width="640" }
 
@@ -86,7 +86,7 @@ le contrôleur que la console lit (son émulateur PDC). Il liste les contrôleur
 *synchronisés* ou avec une *réplication en cours*, et les problèmes des GPO : une GPO sans son
 dossier ou son `GPT.INI`, des versions qui diffèrent entre l'annuaire et SYSVOL, un fichier de
 paramètres dont la GPO ne déclare pas l'extension côté client, un dossier de SYSVOL sans GPO, une
-liaison vers une GPO qui n'existe pas. `Test-PSGPOHealth` et `Get-PSGPOReplicationStatus` donnent
+liaison vers une GPO qui n'existe pas. `Test-HMADHealth` et `Get-HMADReplicationStatus` donnent
 la même chose en PowerShell ([durcissement](../technical/hardening.md#health)).
 
 ![L'onglet État du domaine](../assets/screenshots/84-status.fr.png){ width="640" }
@@ -145,7 +145,7 @@ en anglais. Les noms des paramètres de sécurité, des préférences et les des
 configuration viennent de `Resources/Strings/Catalogs/<langue>.psd1`, avec les noms de l'éditeur de
 stratégie de groupe français ; les onglets Paramètres et Historique montrent leurs rapports dans la
 même langue. Les commandes, leurs messages et leurs erreurs restent en anglais, comme ceux de
-PowerShell, ainsi que leurs rapports (`Compare-PSGPOBackup`, `Get-PSGPODrift`).
+PowerShell, ainsi que leurs rapports (`Compare-HMADBackup`, `Get-HMADDrift`).
 
 ```powershell
 Show-GPOManagerAvalonia -Language fr-FR
@@ -159,5 +159,5 @@ avec des OU, des liens et des GPO, pour découvrir la console. Ses modifications
 
 ```powershell
 $Sample = Join-Path (Split-Path (Get-Module HMAD).Path) 'Samples' 'Directory.sample.json'
-Show-GPOManagerAvalonia -Directory (Import-PSGPODirectory -Path $Sample)
+Show-GPOManagerAvalonia -Directory (Import-HMADDirectory -Path $Sample)
 ```

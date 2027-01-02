@@ -18,19 +18,19 @@ changes.
 
 ```powershell
 # 1. A file to start from: the form with every field it has
-Export-PSGPOForm -Name NewUser -Path ./Forms.json
+Export-HMADForm -Name NewUser -Path ./Forms.json
 
 # 2. Change it, and check it
-Test-PSGPOForm -Path ./Forms.json
+Test-HMADForm -Path ./Forms.json
 
 # 3. Try it: only this window uses it. Save the file and open the form again to see a change
 Start-HMAD -View Users -FormPath ./Forms.json
 
 # 4. Give it to the domain (an administrator of the domain)
-Import-PSGPOForm -Path ./Forms.json -Directory (Get-PSGPODirectory)
+Import-HMADForm -Path ./Forms.json -Directory (Get-HMADDirectory)
 ```
 
-`Export-PSGPOForm -Directory` saves the file the domain has, `Remove-PSGPOForm` removes it: the forms are
+`Export-HMADForm -Directory` saves the file the domain has, `Remove-HMADForm` removes it: the forms are
 those of HMAD again. A console that is open uses a new file of the domain after **F5**.
 
 ## An example
@@ -73,13 +73,13 @@ those of HMAD again. A console that is open uses a new file of the domain after 
 ```
 
 An editor that knows JSON schemas (Visual Studio Code) completes the keys and underlines what is wrong,
-with the address in `$schema`. Comments and a last comma are accepted. `Test-PSGPOForm` checks more: the names of the
-forms and of the fields, their values, and the PowerShell. With `-Directory (Get-PSGPODirectory)`, it also checks that the
-forest has the attributes, as `Import-PSGPOForm` does.
+with the address in `$schema`. Comments and a last comma are accepted. `Test-HMADForm` checks more: the names of the
+forms and of the fields, their values, and the PowerShell. With `-Directory (Get-HMADDirectory)`, it also checks that the
+forest has the attributes, as `Import-HMADForm` does.
 
 ## The forms and their fields
 
-`Get-PSGPOForm` lists the forms, `(Get-PSGPOForm -Name NewUser).Fields` the fields of one. A field is given by
+`Get-HMADForm` lists the forms, `(Get-HMADForm -Name NewUser).Fields` the fields of one. A field is given by
 its name, with `field`, or `attribute` when it is an attribute of the directory.
 
 An **attribute the form does not have is added** to it, by its LDAP name, in the forms that make or change a
@@ -144,15 +144,15 @@ What the command returns:
 | `$Request.Language` | the language of the interface (`fr-FR`) |
 
 Every field of the form is there, those that `Forms.json` does not name and those that are hidden too, except the few
-of the kind `Other` in `Get-PSGPOForm` (a schedule, the members of a group of the preferences); a check box is `$true` or
+of the kind `Other` in `Get-HMADForm` (a schedule, the members of a group of the preferences); a check box is `$true` or
 `$false`. **A password is never given.** A command that begins with `param($Request)` gets
 it as its argument. `$Request` is a copy: changing it changes nothing in the form.
 
 The names of this table come first: a field called `action`, as in the preferences of a GPO, is read with
-`$Request.Values.action`. `$Request.Action` stays the one of the form, and `Test-PSGPOForm` refuses `$Request.action` there.
+`$Request.Values.action`. `$Request.Action` stays the one of the form, and `Test-HMADForm` refuses `$Request.action` there.
 
 The commands run in the PowerShell of HMAD, beside the window, one after the other, with the commands of HMAD and
-of the modules of the computer: `Get-ADUser`, `Get-PSGPOObject`... Give them `-Server $Request.Server`.
+of the modules of the computer: `Get-ADUser`, `Get-HMADObject`... Give them `-Server $Request.Server`.
 They run with the account of the PowerShell session, not with the one of `Start-HMAD -Credential`.
 
 **Write commands that only read.** HMAD runs what they have without asking, each time a form opens and after each
@@ -224,7 +224,7 @@ is shown. An attribute of several values that has a list takes one value; an obj
 several keeps its text box. The list of a number takes numbers only.
 
 The drop-down lists of HMAD keep their own values: a `list` chooses among them, and can name them. Their names are the
-same in every language: `(Get-PSGPOForm -Name PreferenceRegistry).Fields` shows them in `Values`. Those of the
+same in every language: `(Get-HMADForm -Name PreferenceRegistry).Fields` shows them in `Values`. Those of the
 domain go by their name: a site by `Paris`, a Starter GPO by `Starter GPO: Baseline`.
 
 ## Calculated values
@@ -252,14 +252,14 @@ cannot be emptied.
 
 - **The commands of `Forms.json` run with the account of the administrator who opens the form**, as a logon script
   would. Whoever can write `SYSVOL\<domain>\PSGPOTools` can run code in the session of Tier 0. SYSVOL lets the
-  administrators of the domain write it, nobody else: keep it so. `Test-PSGPOSecurityPosture` checks the
+  administrators of the domain write it, nobody else: keep it so. `Test-HMADSecurityPosture` checks the
   folder with the others of HMAD.
 - HMAD runs only the commands of the domain of the computer, or of the account of the session. Connected to another domain, it uses its forms without
   their commands and says it; `Start-HMAD -FormCommand Always` runs them, for a domain you trust. The name of the
   domain controller the file is read from must be in the domain too (`dc1.hardenbox.labo` for `hardenbox.labo`): a server
   says itself of which domain it is. On Linux, the account is the one of the Kerberos ticket.
   `-FormCommand Never` runs none.
-- `Import-PSGPOForm` is in the audit log (`SaveForms`), and refuses a file that is not valid.
+- `Import-HMADForm` is in the audit log (`SaveForms`), and refuses a file that is not valid.
 - **`Forms.json` helps to fill the forms, it is not a security control.** The commands (`New-ADUser`, `Set-ADUser`...),
   the Attribute Editor and the other tools of the domain do not read it. The windows the AD editor opens do: a new object,
   its new name, its properties. The rights of the directory decide what an account may write.

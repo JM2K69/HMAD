@@ -156,6 +156,6 @@ Makes a site link with the change notification: the changes go at once.
 
 ## Related
 
-- [New-PSGPOReplicationSiteLink](new-psgporeplicationsitelink.md)
+- [New-HMADReplicationSiteLink](new-hmadreplicationsitelink.md)
 - [New-ADReplicationSiteLinkBridge](new-adreplicationsitelinkbridge.md)
 - [All the commands](../commands.md)

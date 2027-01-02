@@ -24,8 +24,8 @@ without its security filtering it would apply to every computer of the OU.
 ## From the command line
 
 ```powershell
-$Directory = Get-PSGPODirectory -Server dc.hardenbox.labo
-$Gpo = New-PSGPO -Directory $Directory -Name 'T1 - Servers - Proxy' -Status ComputerOnly
+$Directory = Get-HMADDirectory -Server dc.hardenbox.labo
+$Gpo = New-HMADGpo -Directory $Directory -Name 'T1 - Servers - Proxy' -Status ComputerOnly
 $Groups = $Directory.NewFilteringGroups($Gpo, '')          # the container of the configuration
 $Link = $Directory.NewLink($Directory.FindSom('OU=Tier 1,DC=hardenbox,DC=labo'), $Gpo)
 ```

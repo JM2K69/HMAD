@@ -3,7 +3,7 @@
     a PolicyDefinitions folder (found on this computer, typed, or picked; the central store of the
     domain selected when there is one) and the language of its
     ADML files, detected from the names of its language folders and chosen in the window when
-    several fit. Load runs Initialize-PSGPOAdmx and remembers the choice for the next time; the
+    several fit. Load runs Initialize-HMADAdmx and remembers the choice for the next time; the
     console needs them: Cancel (or closing the window) does not open it.
 
     Returns $true when the ADMX files were loaded. -OnShown exists for the GUI tests, as for
@@ -175,7 +175,7 @@ function Show-PSGPOAdmxWindow {
         # Posted after the rendering, so that the message shows while the files load.
         [Avalonia.Threading.Dispatcher]::UIThread.Post([System.Action] {
             try {
-                Initialize-PSGPOAdmx -Path $state.Path -UICulture $state.Culture -WarningAction SilentlyContinue
+                Initialize-HMADAdmx -Path $state.Path -UICulture $state.Culture -WarningAction SilentlyContinue
                 # The folder as the next start finds it (~ and a relative path resolved). A central
                 # store proposed is not a folder chosen: the console takes the store of the domain
                 # it shows (Get-PSGPOAdmxStartSource). A folder chosen while no store was proposed

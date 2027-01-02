@@ -75,7 +75,7 @@ InModuleScope -ModuleName HMAD {
         $script:TestDirectoryPlatform.DomainName = ''
         Mock Get-PSGPOPlatform { $script:TestPlatform }
         Mock Get-PSGPOPlatform { $script:TestDirectoryPlatform }
-        # The pages do not see a mock of Get-PSGPODirectory (they have their own copy of the functions of
+        # The pages do not see a mock of Get-HMADDirectory (they have their own copy of the functions of
         # the module), but it finds this one.
         Mock New-PSGPOLdapConnection { throw 'No domain is read by these tests.' }
         Mock Get-PSGPOAdmxStartSource { @{ Path = (Join-Path $PSScriptRoot 'NoAdmx'); UICulture = 'en-US'; CentralStore = @(); StoreProblem = $null } }
@@ -192,7 +192,7 @@ InModuleScope -ModuleName HMAD {
         It 'Says what a tool that opens nothing said, in the language of the window' {
             Mock Show-GPOManagerAvalonia {
                 Write-Warning 'The domain could not be read: the ticket has expired.'
-                Write-Warning 'No ADMX file loaded: the console is not opened. Choose a PolicyDefinitions folder, give -PolicyDefinitions, or install the ADMX files of Windows with Install-PSGPOAdmx (from the package of Microsoft).'
+                Write-Warning 'No ADMX file loaded: the console is not opened. Choose a PolicyDefinitions folder, give -PolicyDefinitions, or install the ADMX files of Windows with Install-HMADAdmx (from the package of Microsoft).'
             }
             Start-PSGPOMainWindow -View 'Gpo' -Language 'fr-FR' -OnShown {
                 param($Ui)
@@ -391,7 +391,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Recommends the repair of the DNS partitions in a banner, that Later closes for every language' {
             $script:Shown = [System.Collections.Generic.List[string]]::new()
-            Mock Get-PSGPODnsPartitionAdvice { @{ DomainName = 'hardenbox.labo'; Partitions = @('DomainDnsZones', 'ForestDnsZones'); Command = "Repair-PSGPODnsPartition -Server $($DomainParameters.Server)" } }
+            Mock Get-PSGPODnsPartitionAdvice { @{ DomainName = 'hardenbox.labo'; Partitions = @('DomainDnsZones', 'ForestDnsZones'); Command = "Repair-HMADDnsPartition -Server $($DomainParameters.Server)" } }
             Mock Set-PSGPOUserSetting { }
             # The console of the audit log asks for this domain too: refused (BeforeAll), it opens all the same.
             Start-PSGPOMainWindow -View 'Audit' -DomainParameters @{ Server = 'dc.hardenbox.labo' } -OnShown {
@@ -400,7 +400,7 @@ InModuleScope -ModuleName HMAD {
                 $script:Shown.Add("$($Ui.State.Language) $($Ui.mainDnsBanner.IsVisible)")
                 if ($script:Shown.Count -eq 1) {
                     $Ui.mainDnsTextBlock.Text | Should -BeLike '*hardenbox.labo (DomainDnsZones, ForestDnsZones)*msDS-SDReferenceDomain*'
-                    $Ui.mainDnsCommandTextBlock.Text | Should -Be 'Repair-PSGPODnsPartition -Server dc.hardenbox.labo'
+                    $Ui.mainDnsCommandTextBlock.Text | Should -Be 'Repair-HMADDnsPartition -Server dc.hardenbox.labo'
                     # Still there in the window made again in another language, without another reading.
                     Select-Language $Ui 'fr-FR'
                     Invoke-Click $Ui.mainLanguageNowButton
@@ -418,7 +418,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Never recommends the repair of the DNS partitions again when asked, nor when they cannot be read' {
-            Mock Get-PSGPODnsPartitionAdvice { @{ DomainName = 'hardenbox.labo'; Partitions = @('DomainDnsZones'); Command = 'Repair-PSGPODnsPartition' } }
+            Mock Get-PSGPODnsPartitionAdvice { @{ DomainName = 'hardenbox.labo'; Partitions = @('DomainDnsZones'); Command = 'Repair-HMADDnsPartition' } }
             Mock Set-PSGPOUserSetting { }
             Start-PSGPOMainWindow -View 'Audit' -DomainParameters @{ Server = 'dc.hardenbox.labo' } -OnShown {
                 param($Ui)
@@ -452,7 +452,7 @@ InModuleScope -ModuleName HMAD {
             $Before = $script:TestPlatform.DomainName
             $script:TestPlatform.DomainName = 'hardenbox.labo'
             try {
-                $File = Import-PSGPODirectory -Path (Join-Path (Split-Path (Get-Module HMAD).Path) 'Samples' 'UsersAndComputers.sample.json')
+                $File = Import-HMADDirectory -Path (Join-Path (Split-Path (Get-Module HMAD).Path) 'Samples' 'UsersAndComputers.sample.json')
                 Start-PSGPOMainWindow -View 'Audit' -DomainParameters @{ Directory = $File } -OnShown {
                     param($Ui)
                     Invoke-UiLoop -Until { $Ui.State.DnsCheck }
@@ -601,17 +601,17 @@ InModuleScope -ModuleName HMAD {
 
         It 'Reads the same domain in the other tools as the command that opened it' {
             Mock Start-PSGPOMainWindow { }
-            $Offline = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'UsersAndComputers.sample.json')
+            $Offline = Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'UsersAndComputers.sample.json')
             Show-UsersAndComputersAvalonia -Directory $Offline -Language 'en-US'
             Should -Invoke Start-PSGPOMainWindow -Times 1 -Exactly -ParameterFilter { $View -eq 'Users' -and [object]::ReferenceEquals($DomainParameters.Directory, $Offline) -and [object]::ReferenceEquals($Console.Users.Directory, $Offline) }
-            Mock Get-PSGPODirectory { throw 'LDAP connection failed' }
+            Mock Get-HMADDirectory { throw 'LDAP connection failed' }
             Show-DnsManagerAvalonia -Server 'dc1.contoso.com' -UseSsl -Language 'en-US'
             Should -Invoke Start-PSGPOMainWindow -Times 1 -Exactly -ParameterFilter { $View -eq 'Dns' -and $DomainParameters.Server -eq 'dc1.contoso.com' -and $DomainParameters.UseSsl -and $Console.Dns.DirectoryError -eq 'LDAP connection failed' }
         }
 
         It 'Opens a console on the directory of its command, named in the header, and keeps it in another language' {
             $script:TestSeen = [System.Collections.Generic.List[string]]::new()
-            $Offline = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'UsersAndComputers.sample.json')
+            $Offline = Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'UsersAndComputers.sample.json')
             Start-PSGPOMainWindow -View 'Users' -Console @{ Users = @{ Directory = $Offline } } -OnShown {
                 param($Ui)
                 Invoke-UiLoop -Until { $Ui.State.Page.State -ne 'Opening' }

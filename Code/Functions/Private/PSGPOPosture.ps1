@@ -2,7 +2,7 @@
     The security posture of the management of the GPOs of a domain: who can create, change and
     link GPOs beyond the Tier 0 and the delegations of the approval workflow, who owns the folders
     of SYSVOL the consoles and the computers read (Policies, the central store, the configuration of
-    HMAD), and what the configuration of HMAD leaves open. Test-PSGPOSecurityPosture returns the
+    HMAD), and what the configuration of HMAD leaves open. Test-HMADSecurityPosture returns the
     findings; with -SystemLog, those of severity High go to the log of the system (event 4001), with
     a summary (event 4000), for a SIEM.
 
@@ -242,7 +242,7 @@ function Get-PSGPOPostureData {
             $sid = if ($entry -and $entry.Values['objectSid']) { ConvertFrom-PSGPOBinarySid -Bytes ([byte[]]$entry.Values['objectSid'][0]) }
             if ($sid -and (& $isTier0 $sid)) { continue }
             $severity = if ($setting.Enabled) { 'High' } else { 'Medium' }
-            & $add $severity 'GroupPolicyCreatorOwners' 'Group Policy Creator Owners' $(if ($sid) { $sid } else { $member }) "A member of Group Policy Creator Owners ($member): it creates GPOs, and owns them, outside of the approval workflow. Give the creation of GPOs with Initialize-PSGPOWorkflow instead, and keep the group empty."
+            & $add $severity 'GroupPolicyCreatorOwners' 'Group Policy Creator Owners' $(if ($sid) { $sid } else { $member }) "A member of Group Policy Creator Owners ($member): it creates GPOs, and owns them, outside of the approval workflow. Give the creation of GPOs with Initialize-HMADWorkflow instead, and keep the group empty."
         }
 
         # 2. The creation of GPOs: CN=Policies, beyond the creators of the workflow.
@@ -353,7 +353,7 @@ function Get-PSGPOPostureData {
             try {
                 if (-not (Test-PSGPOSysvolFolder -Directory $Directory -Path $folder.Path)) {
                     if ($folder.Check -eq 'CentralStore' -and $creatorSids.Count) {
-                        & $add 'Medium' 'CentralStore' $target '' 'There is no central store, and the creators of the workflow create folders in Policies: one of them could create it, own it, and choose the ADMX files every console reads. Create it (Install-PSGPOAdmx -CentralStore, or a copy of PolicyDefinitions), owned by the Tier 0.'
+                        & $add 'Medium' 'CentralStore' $target '' 'There is no central store, and the creators of the workflow create folders in Policies: one of them could create it, own it, and choose the ADMX files every console reads. Create it (Install-HMADAdmx -CentralStore, or a copy of PolicyDefinitions), owned by the Tier 0.'
                     }
                     continue
                 }

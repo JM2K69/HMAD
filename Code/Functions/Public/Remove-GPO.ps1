@@ -8,7 +8,7 @@ Function Remove-GPO {
         A link the account has no right to delete remains, with a warning, and the GPO is deleted all
         the same.
 
-        As with Microsoft's command the GPO is not backed up first: Remove-PSGPO does it, and lets the
+        As with Microsoft's command the GPO is not backed up first: Remove-HMADGpo does it, and lets the
         GPO be created again.
 
         No confirmation is asked, as with Microsoft's command: use -WhatIf or -Confirm.
@@ -35,7 +35,7 @@ Function Remove-GPO {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/remove-gpo/
     .LINK
-        Remove-PSGPO
+        Remove-HMADGpo
     #>
     [CmdletBinding(DefaultParameterSetName = 'ByGUID', SupportsShouldProcess)]
     [OutputType([void])]

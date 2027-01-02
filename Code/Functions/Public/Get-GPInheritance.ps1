@@ -27,7 +27,7 @@ Function Get-GPInheritance {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/get-gpinheritance/
     .LINK
-        Get-PSGPOInheritance
+        Get-HMADInheritance
     #>
     [CmdletBinding()]
     [OutputType('PSGPOSom')]

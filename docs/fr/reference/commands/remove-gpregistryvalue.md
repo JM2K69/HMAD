@@ -105,5 +105,5 @@ Says from which GPOs the values of a key would be removed.
 
 ## Voir aussi
 
-- [Get-PSGPOPolicyRuleSet](get-psgpopolicyruleset.md)
+- [Get-HMADPolicyRuleSet](get-hmadpolicyruleset.md)
 - [Toutes les commandes](../commands.md)

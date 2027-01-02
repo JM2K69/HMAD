@@ -100,6 +100,6 @@ Unlocks every account locked out.
 
 ## Related
 
-- [Unlock-PSGPOAccount](unlock-psgpoaccount.md)
+- [Unlock-HMADAccount](unlock-hmadaccount.md)
 - [Search-ADAccount](search-adaccount.md)
 - [All the commands](../commands.md)

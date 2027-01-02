@@ -26,7 +26,7 @@ a échoué** : elle s'appliquerait à tous les ordinateurs et utilisateurs.
 La ligne de commande fait de même :
 
 ```powershell
-New-PSGPO -Name 'C - Kiosks - Baseline' -Status ComputerOnly
+New-HMADGpo -Name 'C - Kiosks - Baseline' -Status ComputerOnly
 ```
 
 ### Les groupes de filtrage de sécurité
@@ -115,12 +115,12 @@ faut la même délégation que pour lier des GPO (« Link GPOs » de GPMC : écr
 `gPOptions`).
 
 ```powershell
-New-PSGPOLink -Name 'C - Servers - Baseline' -Target 'OU=Servers,DC=contoso,DC=com' -Enforced
-Set-PSGPOLink -Name 'U - Lyon - Printers' -Target Lyon -Enabled $false
-Set-PSGPOLink -Name 'C - Servers - Baseline' -Target Servers -Order 1
-Set-PSGPOInheritance -Target 'OU=Kiosks,DC=contoso,DC=com' -Blocked $true
-(Get-PSGPOInheritance -Target 'OU=Kiosks,DC=contoso,DC=com').InheritedGpoLinks   # les GPO qui s'y appliquent, par priorité
-Remove-PSGPOLink -Name 'U - Lyon - Printers' -Target Lyon
+New-HMADLink -Name 'C - Servers - Baseline' -Target 'OU=Servers,DC=contoso,DC=com' -Enforced
+Set-HMADLink -Name 'U - Lyon - Printers' -Target Lyon -Enabled $false
+Set-HMADLink -Name 'C - Servers - Baseline' -Target Servers -Order 1
+Set-HMADInheritance -Target 'OU=Kiosks,DC=contoso,DC=com' -Blocked $true
+(Get-HMADInheritance -Target 'OU=Kiosks,DC=contoso,DC=com').InheritedGpoLinks   # les GPO qui s'y appliquent, par priorité
+Remove-HMADLink -Name 'U - Lyon - Printers' -Target Lyon
 ```
 
 `-Target` est un nom distinctif, le nom du domaine, ou le nom d'une OU quand une seule OU le porte.
@@ -134,7 +134,7 @@ et ne les modifie pas, sauf quand la GPO est supprimée : ils sont écrits dans 
 forêt, par ses administrateurs, avec GPMC. Un site a son onglet **Objets de stratégie de groupe liés**, sans les flèches, mais pas
 d'onglet Héritage de stratégie de groupe : ce qui s'y applique dépend de l'OU de chaque ordinateur.
 Une GPO liée à un site montre le site parmi ses liens ; [la supprimer](#supprimer-une-gpo) supprime
-aussi le lien du site. `Find-PSGPO -LinkedTo` accepte le nom d'un site, et
+aussi le lien du site. `Find-HMADGpo -LinkedTo` accepte le nom d'un site, et
 une GPO liée seulement à un site n'est pas une GPO liée nulle part.
 
 ![Les sites de la forêt](../assets/screenshots/93-sites.fr.png){ width="560" }
@@ -143,7 +143,7 @@ une GPO liée seulement à un site n'est pas une GPO liée nulle part.
 
 **GPO Status**, dans le menu contextuel d'une GPO, règle quelle partie les ordinateurs en
 appliquent, comme dans GPMC : tous ses paramètres, ceux des ordinateurs seulement (User
-Configuration Settings Disabled), ceux des utilisateurs seulement, ou aucun (`Set-PSGPO -Status`).
+Configuration Settings Disabled), ceux des utilisateurs seulement, ou aucun (`Set-HMADGpo -Status`).
 
 La partie d'une GPO que son statut désactive reste modifiable, comme dans GPMC : ses paramètres
 sont enregistrés, mais personne ne les applique. L'éditeur le dit au-dessus des stratégies :
@@ -188,10 +188,10 @@ autorisations sont fixées à son approbation. Chaque modification va dans le
 [journal d'audit](backup-history.md).
 
 ```powershell
-Get-PSGPOPermission -Name 'C - Workstations - BitLocker'
-Set-PSGPOPermission -Name 'C - Workstations - BitLocker' -Account 'GPO-Tier2-Admins' -Permission GpoEdit
-Set-PSGPOPermission -Name 'C - Workstations - BitLocker' -Account 'Paris-Workstations' -SecurityFiltering Add
-Set-PSGPOPermission -Name 'C - Workstations - BitLocker' -Account 'Authenticated Users' -SecurityFiltering Remove
+Get-HMADPermission -Name 'C - Workstations - BitLocker'
+Set-HMADPermission -Name 'C - Workstations - BitLocker' -Account 'GPO-Tier2-Admins' -Permission GpoEdit
+Set-HMADPermission -Name 'C - Workstations - BitLocker' -Account 'Paris-Workstations' -SecurityFiltering Add
+Set-HMADPermission -Name 'C - Workstations - BitLocker' -Account 'Authenticated Users' -SecurityFiltering Remove
 ```
 
 ## Les filtres WMI
@@ -241,12 +241,12 @@ ancien filtre remplacé.
 ![Utiliser un filtre WMI dans une GPO](../assets/screenshots/50-use-wmi-filter.fr.png)
 
 ```powershell
-New-PSGPOWmiFilter -Name 'Workstations' -Query 'SELECT * FROM Win32_OperatingSystem WHERE ProductType = 1' -Description 'Les postes Windows, pas les serveurs'
-Set-PSGPO -Name 'T2 - Workstations - Baseline' -WmiFilter 'Workstations'
-Get-PSGPOWmiFilter | Format-Table Name, Queries, Gpos
-Set-PSGPOWmiFilter -Name 'Workstations' -Query 'SELECT * FROM Win32_OperatingSystem WHERE ProductType = 1 AND Version LIKE ''10.0.2%''' -Description 'Les postes Windows 11'
-Set-PSGPO -Name 'T2 - Workstations - Baseline' -NoWmiFilter
-Remove-PSGPOWmiFilter -Name 'Workstations'
+New-HMADWmiFilter -Name 'Workstations' -Query 'SELECT * FROM Win32_OperatingSystem WHERE ProductType = 1' -Description 'Les postes Windows, pas les serveurs'
+Set-HMADGpo -Name 'T2 - Workstations - Baseline' -WmiFilter 'Workstations'
+Get-HMADWmiFilter | Format-Table Name, Queries, Gpos
+Set-HMADWmiFilter -Name 'Workstations' -Query 'SELECT * FROM Win32_OperatingSystem WHERE ProductType = 1 AND Version LIKE ''10.0.2%''' -Description 'Les postes Windows 11'
+Set-HMADGpo -Name 'T2 - Workstations - Baseline' -NoWmiFilter
+Remove-HMADWmiFilter -Name 'Workstations'
 ```
 
 Un filtre qu'utilise une GPO n'est pas supprimé, y compris les GPO que votre compte ne voit pas.
@@ -268,7 +268,7 @@ confirmation.
 par HMAD : **Lire le fichier** montre son filtre (son domaine, sa description et ses requêtes), puis
 **Importer** le crée dans le domaine, sous son nom ou un autre. Il reçoit un nouvel Id : un fichier
 de ce domaine est donc importé à côté de son filtre ; un nom que le domaine a déjà est refusé. Comme
-dans GPMC, la console importe un fichier d'un seul filtre ; `Import-PSGPOWmiFilter` les importe
+dans GPMC, la console importe un fichier d'un seul filtre ; `Import-HMADWmiFilter` les importe
 tous.
 
 ![Importer un filtre WMI](../assets/screenshots/49-import-wmi-filter.fr.png)
@@ -278,9 +278,9 @@ Windows à partir de son fichier (le fournisseur `root\policy` des filtres, comm
 fichier de Windows est importé par HMAD, puis lu par GPMC.
 
 ```powershell
-Export-PSGPOWmiFilter -Name '*' -Path C:\Exports
-Get-ChildItem C:\Exports -Filter *.mof | Import-PSGPOWmiFilter -Server dc.fabrikam.com
-Import-PSGPOWmiFilter -Path C:\Exports\Workstations.mof -Name 'Workstations (lab)'
+Export-HMADWmiFilter -Name '*' -Path C:\Exports
+Get-ChildItem C:\Exports -Filter *.mof | Import-HMADWmiFilter -Server dc.fabrikam.com
+Import-HMADWmiFilter -Path C:\Exports\Workstations.mof -Name 'Workstations (lab)'
 ```
 
 ### Délégation des filtres WMI
@@ -309,9 +309,9 @@ modification va dans le [journal d'audit](backup-history.md) (`SetWmiFilterPermi
 ![Qui modifie un filtre WMI](../assets/screenshots/52-wmi-filter-delegation.fr.png)
 
 ```powershell
-Get-PSGPOWmiFilterPermission
-Set-PSGPOWmiFilterPermission -Account 'GPO-Tier1-Admins' -Permission WmiCreate
-Set-PSGPOWmiFilterPermission -Name 'Workstations' -Account 'GPO-Tier2-Admins' -Permission WmiEdit
+Get-HMADWmiFilterPermission
+Set-HMADWmiFilterPermission -Account 'GPO-Tier1-Admins' -Permission WmiCreate
+Set-HMADWmiFilterPermission -Name 'Workstations' -Account 'GPO-Tier2-Admins' -Permission WmiEdit
 ```
 
 ## Renommer une GPO
@@ -326,7 +326,7 @@ comme une GPO renommée dans le domaine depuis que la console l'a lue. Le renomm
 ![Renommer une GPO](../assets/screenshots/45-rename-gpo.fr.png)
 
 ```powershell
-Set-PSGPO -Name 'U - Lyon - Printers' -NewName 'U - Lyon - Color printers'
+Set-HMADGpo -Name 'U - Lyon - Printers' -NewName 'U - Lyon - Color printers'
 ```
 
 ## Copier une GPO { #copier-une-gpo }
@@ -347,8 +347,8 @@ puis s'affiche dans l'arborescence.
 ![Copier une GPO](../assets/screenshots/92-gpo-copy.fr.png){ width="560" }
 
 ```powershell
-Copy-PSGPO -Name 'C - Workstations - BitLocker' -TargetName 'C - Laptops - BitLocker'
-Copy-PSGPO -Name 'C - Servers - Baseline' -TargetName 'C - Servers - Baseline (test)' -CopyAcl
+Copy-HMADGpo -Name 'C - Workstations - BitLocker' -TargetName 'C - Laptops - BitLocker'
+Copy-HMADGpo -Name 'C - Servers - Baseline' -TargetName 'C - Servers - Baseline (test)' -CopyAcl
 ```
 
 ## Rechercher les GPO { #rechercher-les-gpo }
@@ -368,13 +368,13 @@ Entrée), jusqu'à **Fermer**.
 
 ![Rechercher les GPO](../assets/screenshots/91-gpo-search.fr.png){ width="560" }
 
-`Find-PSGPO` fait de même en PowerShell, ses résultats passant aux autres commandes :
+`Find-HMADGpo` fait de même en PowerShell, ses résultats passant aux autres commandes :
 
 ```powershell
-Find-PSGPO -NotLinked                                            # les GPO liées nulle part
-Find-PSGPO -Account 'Paris-Workstations' -Permission GpoApply     # les GPO qui s'appliquent à un groupe
-Find-PSGPO -Setting 'Turn off Windows Defender' | Get-PSGPOReport -ReportType Html -Path ./reports
-Find-PSGPO -Extension 'Scripts' -LinkedTo 'OU=Servers,DC=contoso,DC=com'
+Find-HMADGpo -NotLinked                                            # les GPO liées nulle part
+Find-HMADGpo -Account 'Paris-Workstations' -Permission GpoApply     # les GPO qui s'appliquent à un groupe
+Find-HMADGpo -Setting 'Turn off Windows Defender' | Get-HMADReport -ReportType Html -Path ./reports
+Find-HMADGpo -Extension 'Scripts' -LinkedTo 'OU=Servers,DC=contoso,DC=com'
 ```
 
 ## Le commentaire d'une GPO { #le-commentaire-dune-gpo }
@@ -390,9 +390,9 @@ GPO, et va dans le [journal d'audit](backup-history.md) (`SetGpoComment`, évén
 ![Le commentaire d'une GPO dans ses détails](../assets/screenshots/90-gpo-comment.fr.png){ width="640" }
 
 ```powershell
-Set-PSGPO -Name 'C - Kiosks - Baseline' -Comment "CHG-2041 : bornes des halls`nResponsable : équipe poste de travail"
-New-PSGPO -Name 'C - Kiosks - Halls' -Comment 'Bornes des halls'
-Set-PSGPO -Name 'C - Kiosks - Baseline' -Comment ''      # le supprime
+Set-HMADGpo -Name 'C - Kiosks - Baseline' -Comment "CHG-2041 : bornes des halls`nResponsable : équipe poste de travail"
+New-HMADGpo -Name 'C - Kiosks - Halls' -Comment 'Bornes des halls'
+Set-HMADGpo -Name 'C - Kiosks - Baseline' -Comment ''      # le supprime
 ```
 
 ## Supprimer une GPO
@@ -415,7 +415,7 @@ Set-PSGPO -Name 'C - Kiosks - Baseline' -Comment ''      # le supprime
 La Default Domain Policy et la Default Domain Controllers Policy ne sont jamais supprimées.
 
 ```powershell
-Remove-PSGPO -Name 'U - Lyon - Printers' -BackupPath /srv/gpo-backups
+Remove-HMADGpo -Name 'U - Lyon - Printers' -BackupPath /srv/gpo-backups
 ```
 
 !!! note
@@ -444,7 +444,7 @@ récente). **Restore...** recrée la GPO à partir de celle-ci :
 - la nouvelle GPO est sauvegardée aussitôt, en disant d'où elle vient, et quitte la corbeille.
 
 ```powershell
-Get-PSGPOBackup -Path /srv/gpo-backups -Deleted | Restore-PSGPO -RestoreLink
+Get-HMADBackup -Path /srv/gpo-backups -Deleted | Restore-HMADGpo -RestoreLink
 ```
 
 **Supprimer définitivement...** vide la corbeille d'une GPO, après confirmation : chacune de ses
@@ -455,7 +455,7 @@ GPO encore dans le domaine sont son historique : elles ne sont jamais supprimée
 ![Supprimer définitivement une GPO de la corbeille](../assets/screenshots/46-delete-for-good.fr.png)
 
 ```powershell
-Get-PSGPOBackup -Path /srv/gpo-backups -Deleted -Name 'U - Lyon - Printers' | Remove-PSGPOBackup
+Get-HMADBackup -Path /srv/gpo-backups -Deleted -Name 'U - Lyon - Printers' | Remove-HMADBackup
 ```
 
 ## Les modèles
@@ -465,8 +465,8 @@ Une sauvegarde étiquetée **Template** (la case de ses notes, onglet History) e
 part de ses paramètres, vérifiés d'abord par leur SHA-256.
 
 ```powershell
-$Template = Get-PSGPOBackup -Path /srv/gpo-backups -Template -Name 'Template - Servers' | Select-Object -First 1
-New-PSGPO -Name 'C - Servers - Lyon' -Template $Template
+$Template = Get-HMADBackup -Path /srv/gpo-backups -Template -Name 'Template - Servers' | Select-Object -First 1
+New-HMADGpo -Name 'C - Servers - Lyon' -Template $Template
 ```
 
 ## Les objets GPO Starter { #les-objets-gpo-starter }
@@ -496,8 +496,8 @@ partir de ceux de GPMC (vérifié sur un domaine Windows). Les modifications von
 ![Les objets GPO Starter](../assets/screenshots/94-starter-gpos.fr.png){ width="560" }
 
 ```powershell
-Get-PSGPOStarterGpo                                                    # Système et Personnalisés
-New-PSGPOStarterGpo -Name 'Workstations - Baseline' -Description 'Ce dont partent les GPO des postes' -FromGpo 'C - Workstations - Security Baseline Windows 11'
-New-PSGPO -Name 'C - Workstations - Lyon' -StarterGpo 'Workstations - Baseline'
-Remove-PSGPOStarterGpo -Name 'Workstations - Baseline'
+Get-HMADStarterGpo                                                    # Système et Personnalisés
+New-HMADStarterGpo -Name 'Workstations - Baseline' -Description 'Ce dont partent les GPO des postes' -FromGpo 'C - Workstations - Security Baseline Windows 11'
+New-HMADGpo -Name 'C - Workstations - Lyon' -StarterGpo 'Workstations - Baseline'
+Remove-HMADStarterGpo -Name 'Workstations - Baseline'
 ```

@@ -369,6 +369,6 @@ Lets SRV-WEB1 act on behalf of its users to SRV-SQL1.
 
 ## Voir aussi
 
-- [Set-PSGPOObject](set-psgpoobject.md)
+- [Set-HMADObject](set-hmadobject.md)
 - [Get-ADComputer](get-adcomputer.md)
 - [Toutes les commandes](../commands.md)

@@ -80,6 +80,6 @@ Deletes several policies without asking.
 
 ## Related
 
-- [Remove-PSGPOFineGrainedPasswordPolicy](remove-psgpofinegrainedpasswordpolicy.md)
+- [Remove-HMADFineGrainedPasswordPolicy](remove-hmadfinegrainedpasswordpolicy.md)
 - [Set-ADFineGrainedPasswordPolicy](set-adfinegrainedpasswordpolicy.md)
 - [All the commands](../commands.md)

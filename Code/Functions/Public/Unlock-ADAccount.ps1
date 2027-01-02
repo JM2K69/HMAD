@@ -44,7 +44,7 @@ function Unlock-ADAccount {
         https://jm2k69.github.io/HMAD/en/reference/commands/unlock-adaccount/
 
     .LINK
-        Unlock-PSGPOAccount
+        Unlock-HMADAccount
 
     .LINK
         Search-ADAccount
@@ -75,8 +75,8 @@ function Unlock-ADAccount {
         if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Unlock')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command {
                 param($Locked)
                 # HMAD unlocks the users: a computer by its attribute.
-                if ($Locked.Entry.GetText('objectClass') -contains 'computer') { Set-PSGPOObject -Identity $Locked.DistinguishedName -Replace @{ lockoutTime = '0' } -Directory $Locked.Directory -Confirm:$false -ErrorAction Stop }
-                else { Unlock-PSGPOAccount -Identity $Locked.DistinguishedName -Directory $Locked.Directory -Confirm:$false -ErrorAction Stop }
+                if ($Locked.Entry.GetText('objectClass') -contains 'computer') { Set-HMADObject -Identity $Locked.DistinguishedName -Replace @{ lockoutTime = '0' } -Directory $Locked.Directory -Confirm:$false -ErrorAction Stop }
+                else { Unlock-HMADAccount -Identity $Locked.DistinguishedName -Directory $Locked.Directory -Confirm:$false -ErrorAction Stop }
             } -PassThru:$PassThru }
     }
 }

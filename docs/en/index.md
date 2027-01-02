@@ -5,7 +5,9 @@ Directory Users and Computers, written in PowerShell 7 with an [Avalonia](https:
 interface: the GPOs, the users and computers, the delegation, the password policies, the DNS, the
 DHCP and the sites. It runs on **Windows and Linux**, with **Samba AD** and **Windows Active
 Directory** domains alike. It was named HGPM up to 0.5.2: `Start-HGPM` still opens it, and a domain
-in service needs nothing to change.
+in service needs nothing to change. Its commands are named `Verb-HMADNoun` from 1.0.0
+(`Get-HMADDirectory`, `New-HMADGpo`); their names of before, `Verb-PSGPONoun`, are aliases of them, and a
+script that uses them runs as it did.
 
 !!! info "A product of the Hardenad community"
     HMAD is a product of the [Hardenad](https://hardenad.net/) community. **About**, in the

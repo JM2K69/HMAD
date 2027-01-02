@@ -9,7 +9,7 @@
 #>
 
 # The roles and tasks the containers of $Directory give (those below $SearchBase), each one an
-# entry: Kind (Role, Task), Name (the role, or the task as Get-PSGPODelegationTask names it), Text,
+# entry: Kind (Role, Task), Name (the role, or the task as Get-HMADDelegationTask names it), Text,
 # Principal, Sid, State (Granted, Partial), Missing, the container and its DN, IsManaged (whether the
 # account manages the container, read for an account that is not an administrator of the domain),
 # CanDelegate (whether its rights there give modify the permissions: grant again, take back).

@@ -2,7 +2,7 @@
 
 # Permissions of a GPO as the Delegation and Scope tabs of GPMC change them (PSGPOPermission.ps1):
 # the levels read from a DACL as Samba and GPMC write it, the ACEs a change writes, the directory
-# in memory and over LDAP, and Get-/Set-PSGPOPermission.
+# in memory and over LDAP, and Get-/Set-HMADPermission.
 BeforeDiscovery {
     $ModuleManifest = Join-Path $PSScriptRoot '..' '..' 'HMAD' 'HMAD.psd1'
     Get-Module HMAD | Remove-Module -Force
@@ -164,27 +164,27 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Permissions of the GPOs of a directory' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
+            $Directory = Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
             $Gpo = $Directory.FindGpo('C - Servers - Security Baseline')
         }
 
         It 'Lists and changes the permissions of a GPO in memory, and its security filtering with them' {
-            $Rows = @(Get-PSGPOPermission -Name $Gpo.DisplayName -Directory $Directory)
+            $Rows = @(Get-HMADPermission -Name $Gpo.DisplayName -Directory $Directory)
             ($Rows | Where-Object Trustee -EQ 'Authenticated Users').Permission | Should -Be 'GpoApply'
             ($Rows | Where-Object Trustee -EQ 'Domain Admins').Permission | Should -Be 'GpoEditDeleteModifySecurity'
             $Rows[0].PSObject.TypeNames | Should -Contain 'PSGPOTools.Permission'
 
-            (Set-PSGPOPermission -Name $Gpo.DisplayName -Directory $Directory -Account 'Servers-Paris' -SecurityFiltering Add).Permission | Should -Be 'GpoApply'
-            Set-PSGPOPermission -Name $Gpo.DisplayName -Directory $Directory -Account 'NT AUTHORITY\Authenticated Users' -SecurityFiltering Remove | Out-Null
+            (Set-HMADPermission -Name $Gpo.DisplayName -Directory $Directory -Account 'Servers-Paris' -SecurityFiltering Add).Permission | Should -Be 'GpoApply'
+            Set-HMADPermission -Name $Gpo.DisplayName -Directory $Directory -Account 'NT AUTHORITY\Authenticated Users' -SecurityFiltering Remove | Out-Null
             $Gpo.SecurityFiltering | Should -Be @('Servers-Paris')
-            (Set-PSGPOPermission -Name $Gpo.DisplayName -Directory $Directory -Account 'Tier1-Admins' -Permission GpoEdit).Permission | Should -Be 'GpoEdit'
-            Set-PSGPOPermission -Name $Gpo.DisplayName -Directory $Directory -Account 'Tier1-Admins' -Permission None | Should -BeNullOrEmpty
-            @(Get-PSGPOPermission -Name $Gpo.DisplayName -Directory $Directory).Trustee | Should -Not -Contain 'Tier1-Admins'
+            (Set-HMADPermission -Name $Gpo.DisplayName -Directory $Directory -Account 'Tier1-Admins' -Permission GpoEdit).Permission | Should -Be 'GpoEdit'
+            Set-HMADPermission -Name $Gpo.DisplayName -Directory $Directory -Account 'Tier1-Admins' -Permission None | Should -BeNullOrEmpty
+            @(Get-HMADPermission -Name $Gpo.DisplayName -Directory $Directory).Trustee | Should -Not -Contain 'Tier1-Admins'
         }
 
         It 'Changes nothing with -WhatIf' {
-            Set-PSGPOPermission -Name $Gpo.DisplayName -Directory $Directory -Account 'Tier1-Admins' -Permission GpoEdit -WhatIf
-            @(Get-PSGPOPermission -Name $Gpo.DisplayName -Directory $Directory).Trustee | Should -Not -Contain 'Tier1-Admins'
+            Set-HMADPermission -Name $Gpo.DisplayName -Directory $Directory -Account 'Tier1-Admins' -Permission GpoEdit -WhatIf
+            @(Get-HMADPermission -Name $Gpo.DisplayName -Directory $Directory).Trustee | Should -Not -Contain 'Tier1-Admins'
         }
 
         It 'Refuses a GPO waiting for its approval, a GPO the account cannot edit, and a read-only directory' {

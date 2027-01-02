@@ -83,7 +83,7 @@ function Get-ADUser {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-aduser/
 
     .LINK
-        Get-PSGPOObject
+        Get-HMADObject
 
     .LINK
         New-ADUser

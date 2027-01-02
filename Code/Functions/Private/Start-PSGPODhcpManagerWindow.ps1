@@ -25,17 +25,17 @@
 function Start-PSGPODhcpManagerWindow {
     [CmdletBinding()]
     param(
-        # The domain (Get-PSGPODirectory, Import-PSGPODirectory); $null when it could not be read.
+        # The domain (Get-HMADDirectory, Import-HMADDirectory); $null when it could not be read.
         [AllowNull()] [GPOToolsDirectory]$Directory,
 
         # Why the domain could not be read.
         [string]$DirectoryError,
 
-        # Parameters of Get-PSGPODirectory (Server, Credential, UseSsl): what Refresh reads again
+        # Parameters of Get-HMADDirectory (Server, Credential, UseSsl): what Refresh reads again
         # when the domain could not be read.
         [hashtable]$DomainParameters = @{},
 
-        # The DHCP servers to show instead of those of the domain (Get-PSGPODhcpServer).
+        # The DHCP servers to show instead of those of the domain (Get-HMADDhcpServer).
         [AllowEmptyCollection()] [GPOToolsDhcpServer[]]$DhcpServer = @(),
 
         # Language of the interface; English by default, so that the tests do not depend on the
@@ -198,7 +198,7 @@ function Start-PSGPODhcpManagerWindow {
         $dhcpUi.rowCountTextBlock.Text = Get-PSGPOText '{0} item(s)' $rows.Count
         $dhcpUi.rowEmptyTextBlock.IsVisible = -not $rows.Count -and -not $failed
         $dhcpUi.rowEmptyTextBlock.Text = switch ($Node.Tag.Kind) {
-            'Root' { Get-PSGPOText 'No DHCP server here: authorize one in the domain (Authorize a DHCP Server... in the menu), or add one to Dhcp.Servers of the configuration of the domain (Register-PSGPODhcpServer).' }
+            'Root' { Get-PSGPOText 'No DHCP server here: authorize one in the domain (Authorize a DHCP Server... in the menu), or add one to Dhcp.Servers of the configuration of the domain (Register-HMADDhcpServer).' }
             'Server' { Get-PSGPOText 'No scope on this server: New Scope... in its menu.' }
             'Pool' { Get-PSGPOText 'No address range in this scope.' }
             'Leases' { Get-PSGPOText 'No client holds an address of this scope.' }
@@ -327,7 +327,7 @@ function Start-PSGPODhcpManagerWindow {
                 foreach ($name in $dhcp.DomainParameters.Keys) { $read[$name] = $dhcp.DomainParameters[$name] }
             }
             try {
-                $dhcp.Directory = Get-PSGPODirectory @read -SkipGpo -ErrorAction Stop -WarningAction SilentlyContinue
+                $dhcp.Directory = Get-HMADDirectory @read -SkipGpo -ErrorAction Stop -WarningAction SilentlyContinue
                 $dhcp.DirectoryError = $null
                 Use-PSGPODomainConfiguration -Directory $dhcp.Directory
             } catch {
@@ -558,7 +558,7 @@ function Start-PSGPODhcpManagerWindow {
                     param($Values, $Context)
                     $end = if ($Values[1] -and $Values[1] -ne ($Context.ScopeId -replace '\.0$', '.')) { $Values[1] } else { $Values[0] }
                     $ranges = @($Context.Exclusions | ForEach-Object { "$($_.StartAddress)-$($_.EndAddress)" }) + "$($Values[0])-$end"
-                    $null = Set-PSGPODhcpScope -Scope $Context -Exclusion $ranges -ErrorAction Stop -Confirm:$false
+                    $null = Set-HMADDhcpScope -Scope $Context -Exclusion $ranges -ErrorAction Stop -Confirm:$false
                     Update-DhcpAfterChange -ServerName $Context.Server -Text (Get-PSGPOText 'Excluded: {0} - {1}.' $Values[0] $end)
                 }
         }
@@ -592,7 +592,7 @@ function Start-PSGPODhcpManagerWindow {
                 -Field @(@{ Label = (Get-PSGPOText 'DNS name of the server:'); Watermark = 'dhcp1.contoso.com' }, @{ Label = (Get-PSGPOText 'IP address:'); Watermark = '10.0.0.20' }) `
                 -OnAccept {
                     param($Values, $Context)
-                    $null = Add-PSGPODhcpAuthorizedServer -Directory $Context -DnsName $Values[0] -IPAddress $Values[1] -ErrorAction Stop -Confirm:$false
+                    $null = Add-HMADDhcpAuthorizedServer -Directory $Context -DnsName $Values[0] -IPAddress $Values[1] -ErrorAction Stop -Confirm:$false
                     Update-DhcpAfterChange -Servers -Text (Get-PSGPOText 'Authorized: {0} ({1}).' $Values[0] $Values[1]) -Path @{ Kind = 'Server'; Server = $Values[0].Trim().TrimEnd('.').ToLowerInvariant() }
                 }
         }
@@ -617,7 +617,7 @@ function Start-PSGPODhcpManagerWindow {
             if ($Target.Kind -eq 'Scope') {
                 Show-DhcpConfirm -Context @{ Scope = $Target.Scope } -Message (Get-PSGPOText 'Do you want to delete the scope {0}? Its reservations, leases and options are deleted with it, and its clients get no address from it anymore.' (Get-PSGPODhcpScopeHeader -Scope $Target.Scope)) -OnAccept {
                     param($Answer, $Context)
-                    Remove-PSGPODhcpScope -Scope $Context.Scope -ErrorAction Stop -Confirm:$false
+                    Remove-HMADDhcpScope -Scope $Context.Scope -ErrorAction Stop -Confirm:$false
                     Update-DhcpAfterChange -ServerName $Context.Scope.Server -Text (Get-PSGPOText 'Deleted: {0}.' (Get-PSGPODhcpScopeHeader -Scope $Context.Scope)) -Path @{ Kind = 'Server'; Server = $Context.Scope.Server }
                 }
             } elseif ($Target.Kind -eq 'Reservation') {
@@ -648,16 +648,16 @@ function Start-PSGPODhcpManagerWindow {
         Show-DhcpConfirm -Message $message -Context @{ Kind = $kind; Objects = $objects; Scope = $Target.Scope; Server = $Target.Server; One = $one } -OnAccept {
             param($Answer, $Context)
             switch ($Context.Kind) {
-                'Reservation' { foreach ($each in $Context.Objects) { Remove-PSGPODhcpReservation -Reservation $each -ErrorAction Stop -Confirm:$false } }
-                'Lease' { foreach ($each in $Context.Objects) { Remove-PSGPODhcpLease -Lease $each -ErrorAction Stop -Confirm:$false } }
-                'Option' { foreach ($each in $Context.Objects) { Remove-PSGPODhcpOption -Option $each -ErrorAction Stop -Confirm:$false } }
-                'Policy' { foreach ($each in $Context.Objects) { Remove-PSGPODhcpPolicy -Policy $each -ErrorAction Stop -Confirm:$false } }
-                'Definition' { foreach ($each in $Context.Objects) { Remove-PSGPODhcpOptionDefinition -Definition $each -ErrorAction Stop -Confirm:$false } }
-                'Class' { foreach ($each in $Context.Objects) { Remove-PSGPODhcpClass -Class $each -ErrorAction Stop -Confirm:$false } }
+                'Reservation' { foreach ($each in $Context.Objects) { Remove-HMADDhcpReservation -Reservation $each -ErrorAction Stop -Confirm:$false } }
+                'Lease' { foreach ($each in $Context.Objects) { Remove-HMADDhcpLease -Lease $each -ErrorAction Stop -Confirm:$false } }
+                'Option' { foreach ($each in $Context.Objects) { Remove-HMADDhcpOption -Option $each -ErrorAction Stop -Confirm:$false } }
+                'Policy' { foreach ($each in $Context.Objects) { Remove-HMADDhcpPolicy -Policy $each -ErrorAction Stop -Confirm:$false } }
+                'Definition' { foreach ($each in $Context.Objects) { Remove-HMADDhcpOptionDefinition -Definition $each -ErrorAction Stop -Confirm:$false } }
+                'Class' { foreach ($each in $Context.Objects) { Remove-HMADDhcpClass -Class $each -ErrorAction Stop -Confirm:$false } }
                 default {
                     $removed = @($Context.Objects | ForEach-Object { "$($_.StartAddress)-$($_.EndAddress)" })
                     $kept = @($Context.Scope.Exclusions | ForEach-Object { "$($_.StartAddress)-$($_.EndAddress)" } | Where-Object { $_ -notin $removed })
-                    $null = Set-PSGPODhcpScope -Scope $Context.Scope -Exclusion $kept -ErrorAction Stop -Confirm:$false
+                    $null = Set-HMADDhcpScope -Scope $Context.Scope -Exclusion $kept -ErrorAction Stop -Confirm:$false
                 }
             }
             $text = if ($Context.Objects.Count -eq 1) { Get-PSGPOText 'Deleted: {0}.' $Context.One } else { Get-PSGPOText '{0} items deleted.' $Context.Objects.Count }
@@ -679,7 +679,7 @@ function Start-PSGPODhcpManagerWindow {
         }
         Show-DhcpConfirm -Context @{ Entries = $entries; Name = $Server.Name } -Message (Get-PSGPOText 'Do you want to take the authorization of {0} ({1}) out of {2}? A DHCP server of Windows not authorized gives no address anymore.' $Server.Name (@($entries.IPAddress) -join ', ') $dhcp.Directory.DomainName) -OnAccept {
             param($Answer, $Context)
-            foreach ($each in $Context.Entries) { Remove-PSGPODhcpAuthorizedServer -Directory $dhcp.Directory -AuthorizedServer $each -ErrorAction Stop -Confirm:$false }
+            foreach ($each in $Context.Entries) { Remove-HMADDhcpAuthorizedServer -Directory $dhcp.Directory -AuthorizedServer $each -ErrorAction Stop -Confirm:$false }
             Update-DhcpAfterChange -Servers -Text (Get-PSGPOText 'Unauthorized: {0}.' $Context.Name) -Path @{ Kind = 'Root' }
         }
     }
@@ -711,7 +711,7 @@ function Start-PSGPODhcpManagerWindow {
                     default { @{ ProcessingOrder = $policy.ProcessingOrder + 1 } }
                 }
                 try {
-                    $saved = Set-PSGPODhcpPolicy -Policy $policy @change -PassThru -ErrorAction Stop -Confirm:$false
+                    $saved = Set-HMADDhcpPolicy -Policy $policy @change -PassThru -ErrorAction Stop -Confirm:$false
                     $text = switch ($Action) {
                         'EnablePolicy' { Get-PSGPOText '{0}: enabled.' $policy.Name }
                         'DisablePolicy' { Get-PSGPOText '{0}: disabled.' $policy.Name }
@@ -725,7 +725,7 @@ function Start-PSGPODhcpManagerWindow {
             { $_ -in 'Activate', 'Deactivate' } {
                 $state = if ($Action -eq 'Activate') { 'Active' } else { 'Inactive' }
                 try {
-                    $null = Set-PSGPODhcpScope -Scope $t.Scope -State $state -ErrorAction Stop -Confirm:$false
+                    $null = Set-HMADDhcpScope -Scope $t.Scope -State $state -ErrorAction Stop -Confirm:$false
                     Update-DhcpAfterChange -ServerName $t.Server.Name -Text (Get-PSGPOText '{0}: {1}.' (Get-PSGPODhcpScopeHeader -Scope $t.Scope) (Get-PSGPOText $state))
                 } catch {
                     Show-DhcpStatus -Text (Get-PSGPOText 'Not saved: {0}' $_.Exception.GetBaseException().Message) -Problem

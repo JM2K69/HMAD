@@ -93,6 +93,6 @@ The sites with an option, with all their properties.
 
 ## Related
 
-- [Get-PSGPOReplicationSite](get-psgporeplicationsite.md)
+- [Get-HMADReplicationSite](get-hmadreplicationsite.md)
 - [Set-ADReplicationSite](set-adreplicationsite.md)
 - [All the commands](../commands.md)

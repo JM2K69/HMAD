@@ -18,7 +18,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Sites of a directory' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.IsReadOnly = $false
             $Paris = $Directory.FindSite('Paris-Site')
         }
@@ -53,7 +53,7 @@ InModuleScope -ModuleName HMAD {
         It 'Deletes the links of the sites to a GPO deleted, and says so in its backup' {
             $Gpo = $Directory.FindGpo('U - Paris - Printers')
             $Root = Join-Path $TestDrive "site-$([guid]::NewGuid())"
-            $Removed = Remove-PSGPO -Directory $Directory -Name 'U - Paris - Printers' -BackupPath $Root -Confirm:$false -WarningVariable Warnings
+            $Removed = Remove-HMADGpo -Directory $Directory -Name 'U - Paris - Printers' -BackupPath $Root -Confirm:$false -WarningVariable Warnings
             $Warnings | Should -BeNullOrEmpty
             $Directory.FindGpo('U - Paris - Printers') | Should -BeNullOrEmpty
             $Paris.Links.Count | Should -Be 1
@@ -61,15 +61,15 @@ InModuleScope -ModuleName HMAD {
             $Paris.Links[0].Order | Should -Be 1
             $Removed.Links | Should -Contain $Paris.DistinguishedName
             $Removed.SitesLeft | Should -BeNullOrEmpty
-            @(Get-PSGPOBackup -Path $Root -Deleted -Directory $Directory).Comment | Should -BeLike '*It was linked to the sites Paris-Site: these links are not created again with it.'
+            @(Get-HMADBackup -Path $Root -Deleted -Directory $Directory).Comment | Should -BeLike '*It was linked to the sites Paris-Site: these links are not created again with it.'
         }
 
         It 'Refuses a site without a name in the JSON description' {
             $Path = Join-Path $TestDrive 'site.json'
             Set-Content -LiteralPath $Path -Value '{ "domain": "hardenbox.labo", "gpos": [ { "name": "A" } ], "sites": [ { "links": [ "A" ] } ] }'
-            { Import-PSGPODirectory -Path $Path } | Should -Throw "*every site needs a 'name'*"
+            { Import-HMADDirectory -Path $Path } | Should -Throw "*every site needs a 'name'*"
             Set-Content -LiteralPath $Path -Value '{ "domain": "hardenbox.labo", "sites": [ { "name": "S", "links": [ "B" ] } ] }'
-            { Import-PSGPODirectory -Path $Path } | Should -Throw "*the site S is linked to 'B'*"
+            { Import-HMADDirectory -Path $Path } | Should -Throw "*the site S is linked to 'B'*"
         }
     }
 
@@ -95,7 +95,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Sites in the tree, the details and the search' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Paris = $Directory.FindSite('Paris-Site')
         }
 
@@ -138,9 +138,9 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Finds the GPOs linked to a site, and counts a link to a site as a link' {
-            @(Find-PSGPO -Directory $Directory -LinkedTo 'Paris-Site').DisplayName | Sort-Object | Should -Be @('C - Workstations - Windows Update Ring Pilot', 'U - Paris - Printers')
-            @(Find-PSGPO -Directory $Directory -LinkedTo $Paris.DistinguishedName).Count | Should -Be 2
-            { Find-PSGPO -Directory $Directory -LinkedTo 'Marseille-Site' } | Should -Throw "*No domain or OU named 'Marseille-Site'*"
+            @(Find-HMADGpo -Directory $Directory -LinkedTo 'Paris-Site').DisplayName | Sort-Object | Should -Be @('C - Workstations - Windows Update Ring Pilot', 'U - Paris - Printers')
+            @(Find-HMADGpo -Directory $Directory -LinkedTo $Paris.DistinguishedName).Count | Should -Be 2
+            { Find-HMADGpo -Directory $Directory -LinkedTo 'Marseille-Site' } | Should -Throw "*No domain or OU named 'Marseille-Site'*"
             $Directory.IsReadOnly = $false
             $Only = $Directory.NewGpo('C - Paris - Proxy')
             $Link = [GPOToolsGpoLink]::new()
@@ -148,8 +148,8 @@ InModuleScope -ModuleName HMAD {
             $Link.Gpo = $Only
             $Link.Order = 3
             $Paris.Links.Add($Link)
-            @(Find-PSGPO -Directory $Directory -Linked) | Should -Contain $Only
-            @(Find-PSGPO -Directory $Directory -NotLinked) | Should -Not -Contain $Only
+            @(Find-HMADGpo -Directory $Directory -Linked) | Should -Contain $Only
+            @(Find-HMADGpo -Directory $Directory -NotLinked) | Should -Not -Contain $Only
         }
     }
 }

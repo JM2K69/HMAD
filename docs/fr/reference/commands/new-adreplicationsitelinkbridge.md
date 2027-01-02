@@ -132,6 +132,6 @@ Makes a bridge and returns it.
 
 ## Voir aussi
 
-- [New-PSGPOReplicationSiteLinkBridge](new-psgporeplicationsitelinkbridge.md)
+- [New-HMADReplicationSiteLinkBridge](new-hmadreplicationsitelinkbridge.md)
 - [New-ADReplicationSiteLink](new-adreplicationsitelink.md)
 - [Toutes les commandes](../commands.md)

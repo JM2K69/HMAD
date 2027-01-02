@@ -341,7 +341,7 @@ function Get-PSGPODhcpObjectServer {
     param([Parameter(Mandatory)] [object]$InputObject)
 
     $server = $InputObject.DhcpServer
-    if (-not $server) { throw "$($InputObject.GetType().Name) $InputObject was not read from a DHCP server (Get-PSGPODhcpServer, Get-PSGPODhcpScope)." }
+    if (-not $server) { throw "$($InputObject.GetType().Name) $InputObject was not read from a DHCP server (Get-HMADDhcpServer, Get-HMADDhcpScope)." }
     $server
 }
 

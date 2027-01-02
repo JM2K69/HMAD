@@ -19,7 +19,7 @@
     'Demonstration environment: no Active Directory or Samba AD domain discovered' = 'Environnement de démonstration : aucun domaine Active Directory ou Samba AD trouvé'
     'The domain shown is sample data and its changes stay in memory. Read a domain with Show-GPOManagerAvalonia -Server, or from a computer of the domain.' = 'Le domaine affiché est un exemple et ses modifications restent en mémoire. Lisez un domaine avec Show-GPOManagerAvalonia -Server, ou depuis un ordinateur du domaine.'
     'Right-click a domain or an OU to create a GPO' = 'Clic droit sur un domaine ou une UO pour créer une GPO'
-    'No directory loaded: read the domain with Get-PSGPODirectory (or a JSON description with Import-PSGPODirectory), then open the window with Show-GPOManagerAvalonia -Directory.' = 'Aucun annuaire chargé : lisez le domaine avec Get-PSGPODirectory (ou une description JSON avec Import-PSGPODirectory), puis ouvrez la fenêtre avec Show-GPOManagerAvalonia -Directory.'
+    'No directory loaded: read the domain with Get-HMADDirectory (or a JSON description with Import-HMADDirectory), then open the window with Show-GPOManagerAvalonia -Directory.' = 'Aucun annuaire chargé : lisez le domaine avec Get-HMADDirectory (ou une description JSON avec Import-HMADDirectory), puis ouvrez la fenêtre avec Show-GPOManagerAvalonia -Directory.'
 
     # --- Context menu of the tree ----------------------------------------------------------
     'Create a GPO in this domain, and Link it here...' = 'Créer un objet GPO dans ce domaine, et le lier ici...'
@@ -318,7 +318,7 @@
     '(This policy does not store data in the registry)' = '(Cette stratégie ne stocke pas de données dans le registre)'
     'No configured setting matches the search' = 'Aucun paramètre configuré ne correspond à la recherche'
     'This GPO configures no setting' = 'Ce GPO ne configure aucun paramètre'
-    'No ADMX policy loaded (Initialize-PSGPOAdmx): only the security settings are shown' = 'Aucune stratégie ADMX chargée (Initialize-PSGPOAdmx) : seuls les paramètres de sécurité sont affichés'
+    'No ADMX policy loaded (Initialize-HMADAdmx): only the security settings are shown' = 'Aucune stratégie ADMX chargée (Initialize-HMADAdmx) : seuls les paramètres de sécurité sont affichés'
     'The settings of the GPO cannot be read: {0}' = 'Les paramètres du GPO ne peuvent pas être lus : {0}'
     'Editing the GPO ''{0}'' [{1}]' = 'Modification du GPO « {0} » [{1}]'
     'Editing the GPO ''{0}'' [{1}]: {2}' = 'Modification du GPO « {0} » [{1}] : {2}'
@@ -466,7 +466,7 @@
     'Import a WMI filter into {0}' = 'Importer un filtre WMI dans {0}'
     'Give the .mof file to import.' = 'Indiquez le fichier .mof à importer.'
     'The file cannot be imported: {0}' = 'Le fichier ne peut pas être importé : {0}'
-    'The file holds {0} WMI filters: the console imports a file of one, Import-PSGPOWmiFilter imports them all.' = 'Le fichier contient {0} filtres WMI : la console importe un fichier d''un seul filtre, Import-PSGPOWmiFilter les importe tous.'
+    'The file holds {0} WMI filters: the console imports a file of one, Import-HMADWmiFilter imports them all.' = 'Le fichier contient {0} filtres WMI : la console importe un fichier d''un seul filtre, Import-HMADWmiFilter les importe tous.'
     '''{0}'', exported from {1}' = '« {0} », exporté de {1}'
     'A WMI filter named ''{0}'' exists in {1}: give the imported one another name.' = 'Un filtre WMI nommé « {0} » existe dans {1} : donnez un autre nom à celui importé.'
     'WMI filter ''{0}'' imported from {1}. Link a GPO to it with WMI Filter in the context menu of the GPO, or Use it in a GPO... here.' = 'Filtre WMI « {0} » importé de {1}. Liez-y un GPO avec Filtre WMI dans le menu contextuel du GPO, ou L''utiliser dans un GPO... ici.'
@@ -482,7 +482,7 @@
     'GPO ''{0}'' linked to {1}, link order {2}.' = 'GPO « {0} » lié à {1}, ordre des liens {2}.'
 
     # --- Settings and History tabs ------------------------------------------------------------
-    'No ADMX loaded (Initialize-PSGPOAdmx): the values are shown as Extra Registry Settings.' = 'Aucun ADMX chargé (Initialize-PSGPOAdmx) : les valeurs sont affichées comme Paramètres de Registre supplémentaires.'
+    'No ADMX loaded (Initialize-HMADAdmx): the values are shown as Extra Registry Settings.' = 'Aucun ADMX chargé (Initialize-HMADAdmx) : les valeurs sont affichées comme Paramètres de Registre supplémentaires.'
     'Settings of {0} (version: computer {1}, user {2})' = 'Paramètres de {0} (version : ordinateur {1}, utilisateur {2})'
     'Computer Configuration ({0})' = 'Configuration ordinateur ({0})'
     'Computer Configuration ({0}): no settings defined' = 'Configuration ordinateur ({0}) : aucun paramètre défini'
@@ -989,7 +989,7 @@
     'No ADMX file loaded: the registry values are shown by their key, not by their policy (-PolicyDefinitions).' = 'Aucun fichier ADMX chargé : les valeurs de registre sont montrées par leur clé, pas par leur stratégie (-PolicyDefinitions).'
     'No domain: this computer is not in a domain, and no domain controller was given (-Server).' = 'Pas de domaine : cet ordinateur n''est pas dans un domaine, et aucun contrôleur de domaine n''a été donné (-Server).'
     'The domain could not be read: {0}' = 'Le domaine n''a pas pu être lu : {0}'
-    # Writing a rule set in a GPO (Import-PSGPOPolicyRuleSet)
+    # Writing a rule set in a GPO (Import-HMADPolicyRuleSet)
     'Write in a GPO...' = 'Écrire dans une GPO...'
     'Write the settings of the selected set in a GPO of the domain, as LGPO.exe /p applies them to a computer' = 'Écrire les paramètres du jeu sélectionné dans une GPO du domaine, comme LGPO.exe /p les applique à un ordinateur'
     'Write the settings of the set ''{0}'' in a GPO of the domain' = 'Écrire les paramètres du jeu « {0} » dans une GPO du domaine'
@@ -1135,7 +1135,7 @@
     'Source: {0}' = 'Source : {0}'
     '''{0}'' added to the filter.' = '« {0} » ajoutée au filtre.'
     'Query added to the filter: {0}' = 'Requête ajoutée au filtre : {0}'
-    'WMI is a service of Windows: test the filter on a Windows computer, with Test-PSGPOWmiFilter.' = 'WMI est un service de Windows : testez le filtre sur un ordinateur Windows, avec Test-PSGPOWmiFilter.'
+    'WMI is a service of Windows: test the filter on a Windows computer, with Test-HMADWmiFilter.' = 'WMI est un service de Windows : testez le filtre sur un ordinateur Windows, avec Test-HMADWmiFilter.'
     'Test running on {0}...' = 'Test en cours sur {0}...'
     'True: the query returns something' = 'Vrai : la requête renvoie quelque chose'
     'False: the query returns nothing' = 'Faux : la requête ne renvoie rien'
@@ -1263,9 +1263,9 @@
     'Registry Policy' = 'Stratégie de Registre'
     'Audit Policy Configuration' = 'Configuration de la stratégie d''audit'
     'EFS Recovery' = 'Récupération EFS'
-    # The report of a GPO (Get-PSGPOReport, Save report...)
+    # The report of a GPO (Get-HMADReport, Save report...)
     'Save report...' = 'Enregistrer le rapport...'
-    'An HTML page of the GPO: its details, links, delegation and settings (Get-PSGPOReport)' = 'Une page HTML de la GPO : ses détails, liens, délégation et paramètres (Get-PSGPOReport)'
+    'An HTML page of the GPO: its details, links, delegation and settings (Get-HMADReport)' = 'Une page HTML de la GPO : ses détails, liens, délégation et paramètres (Get-HMADReport)'
     'Save the report of the GPO' = 'Enregistrer le rapport de la GPO'
     'HTML page' = 'Page HTML'
     'XML file' = 'Fichier XML'
@@ -1362,7 +1362,7 @@
     'Link order 1 is applied last: it wins over the others. Select a link, then move it.' = 'L''ordre de lien 1 est appliqué en dernier : il l''emporte sur les autres. Sélectionnez un lien, puis déplacez-le.'
     '{0} blocks the inheritance: the GPOs linked above it apply here only when their link is enforced.' = '{0} bloque l''héritage : les GPO liées au-dessus ne s''appliquent ici que si leur lien est appliqué (Enforced).'
 
-    # --- Permissions of the folders of the GPOs in SYSVOL (Test-PSGPOHealth) -----------------------
+    # --- Permissions of the folders of the GPOs in SYSVOL (Test-HMADHealth) -----------------------
     'The permissions of its folder in SYSVOL cannot be read ({0}): they are not compared with those of the GPO.' = 'Les permissions de son dossier dans SYSVOL ne peuvent pas être lues ({0}) : elles ne sont pas comparées à celles de la GPO.'
     '{0}: the folder does not give it the rights the GPO gives' = '{0} : le dossier ne lui donne pas les droits que la GPO lui donne'
     '{0}: the folder lets it change it, the GPO does not' = '{0} : le dossier lui permet de le modifier, la GPO non'
@@ -2052,7 +2052,7 @@
     'Deleted: {0} {1} {2}.' = 'Supprimé : {0} {1} {2}.'
     'Deleted: {0}.' = 'Supprimé : {0}.'
     '{0} records deleted.' = '{0} enregistrements supprimés.'
-    'The zone {0} is what the domain needs to work: it is not deleted here (Remove-PSGPODnsZone -Force).' = 'La zone {0} est nécessaire au fonctionnement du domaine : elle n''est pas supprimée ici (Remove-PSGPODnsZone -Force).'
+    'The zone {0} is what the domain needs to work: it is not deleted here (Remove-HMADDnsZone -Force).' = 'La zone {0} est nécessaire au fonctionnement du domaine : elle n''est pas supprimée ici (Remove-HMADDnsZone -Force).'
     'Do you want to delete the zone {0} from Active Directory? Its records are deleted with it, on every DNS server it is replicated to.' = 'Voulez-vous supprimer la zone {0} d''Active Directory ? Ses enregistrements sont supprimés avec elle, sur tous les serveurs DNS vers lesquels elle est répliquée.'
     'The records of type {0} are read here, not changed.' = 'Les enregistrements de type {0} sont lus ici, pas modifiés.'
     'No reverse zone of {0} in {1}: its pointer (PTR) is not added.' = 'Aucune zone inversée pour {0} dans {1} : son pointeur (PTR) n''est pas ajouté.'
@@ -2231,7 +2231,7 @@
     'New Scope...' = 'Nouvelle étendue...'
     'No address range in this scope.' = 'Aucune plage d''adresses dans cette étendue.'
     'No client holds an address of this scope.' = 'Aucun client ne détient d''adresse de cette étendue.'
-    'No DHCP server here: authorize one in the domain (Authorize a DHCP Server... in the menu), or add one to Dhcp.Servers of the configuration of the domain (Register-PSGPODhcpServer).' = 'Aucun serveur DHCP ici : autorisez-en un dans le domaine (Autoriser un serveur DHCP... dans le menu), ou ajoutez-en un à Dhcp.Servers de la configuration du domaine (Register-PSGPODhcpServer).'
+    'No DHCP server here: authorize one in the domain (Authorize a DHCP Server... in the menu), or add one to Dhcp.Servers of the configuration of the domain (Register-HMADDhcpServer).' = 'Aucun serveur DHCP ici : autorisez-en un dans le domaine (Autoriser un serveur DHCP... dans le menu), ou ajoutez-en un à Dhcp.Servers de la configuration du domaine (Register-HMADDhcpServer).'
     'No domain was found: the DHCP servers shown are those of the sample of HMAD, and their changes stay in memory.' = 'Aucun domaine n''a été trouvé : les serveurs DHCP affichés sont ceux de l''exemple de HMAD, et leurs modifications restent en mémoire.'
     'No option set here: Configure Options... in the menu.' = 'Aucune option définie ici : Configurer les options... dans le menu.'
     'No reservation in this scope: New Reservation... in the menu.' = 'Aucune réservation dans cette étendue : Nouvelle réservation... dans le menu.'
@@ -2668,7 +2668,7 @@
 
     # --- The central store of the ADMX files ----------------------------------------------------
     'The settings of HMAD for the domain, kept in its SYSVOL' = 'Les réglages de HMAD pour le domaine, gardés dans son SYSVOL'
-    'No ADMX file loaded: the console is not opened. Choose a PolicyDefinitions folder, give -PolicyDefinitions, or install the ADMX files of Windows with Install-PSGPOAdmx (from the package of Microsoft).' = 'Aucun fichier ADMX chargé : la console n''est pas ouverte. Choisissez un dossier PolicyDefinitions, donnez -PolicyDefinitions, ou installez les fichiers ADMX de Windows avec Install-PSGPOAdmx (depuis le paquet de Microsoft).'
+    'No ADMX file loaded: the console is not opened. Choose a PolicyDefinitions folder, give -PolicyDefinitions, or install the ADMX files of Windows with Install-HMADAdmx (from the package of Microsoft).' = 'Aucun fichier ADMX chargé : la console n''est pas ouverte. Choisissez un dossier PolicyDefinitions, donnez -PolicyDefinitions, ou installez les fichiers ADMX de Windows avec Install-HMADAdmx (depuis le paquet de Microsoft).'
     'HMAD - Central Store' = 'HMAD - Magasin central'
     'Central Store of the Administrative Templates (ADMX)' = 'Magasin central des modèles d''administration (ADMX)'
     'ADMX files to download' = 'Fichiers ADMX à télécharger'
@@ -2694,7 +2694,7 @@
     '{0}: not installed, it needs the templates of Windows' = '{0} : non installé, il a besoin des modèles de Windows'
     'Reading the central store...' = 'Lecture du magasin central...'
     'Try again' = 'Réessayer'
-    'Nothing is written in the central store. Without internet on this computer: Install-PSGPOAdmx -CentralStore -MsiPath, with the package downloaded on another one.' = 'Rien n''est écrit dans le magasin central. Sans internet sur cet ordinateur : Install-PSGPOAdmx -CentralStore -MsiPath, avec le paquet téléchargé sur un autre.'
+    'Nothing is written in the central store. Without internet on this computer: Install-HMADAdmx -CentralStore -MsiPath, with the package downloaded on another one.' = 'Rien n''est écrit dans le magasin central. Sans internet sur cet ordinateur : Install-HMADAdmx -CentralStore -MsiPath, avec le paquet téléchargé sur un autre.'
     'The central store is written without the files that failed: the others are used now.' = 'Le magasin central est écrit, sans les fichiers en échec : les autres sont utilisés dès maintenant.'
     'The central store is ready: the console uses it now.' = 'Le magasin central est prêt : la console l''utilise dès maintenant.'
     'The central store is written, but this computer cannot read it yet: the console uses it at its next start.' = 'Le magasin central est écrit, mais cet ordinateur ne peut pas encore le lire : la console l''utilisera à son prochain démarrage.'
@@ -2737,8 +2737,8 @@
     'The zone is made again on the other DNS servers: those of Windows then lose the settings of its zone transfers (the servers allowed, the secondary servers). Set them again there if a secondary server uses them.' = 'La zone est recréée sur les autres serveurs DNS : ceux de Windows perdent alors les réglages de ses transferts de zone (les serveurs autorisés, les serveurs secondaires). Remettez-les sur ces serveurs si un serveur secondaire s''en sert.'
     'The zone is moved, but the zones cannot be read again: {0}' = 'La zone est déplacée, mais les zones ne peuvent pas être relues : {0}'
     'the zone is no longer in its partition' = 'la zone n''est plus dans sa partition'
-    'These domain controllers did not get the zone in its new partition: {0}. The zone is not moved: without it, they would no longer answer its names. Repair their replication, or move it all the same with Move-PSGPODnsZone -IgnoreReplicationError.' = 'Ces contrôleurs de domaine n''ont pas reçu la zone dans sa nouvelle partition : {0}. La zone n''est pas déplacée : sans elle, ils ne répondraient plus à ses noms. Réparez leur réplication, ou déplacez-la quand même avec Move-PSGPODnsZone -IgnoreReplicationError.'
-    'These domain controllers did not send their last changes: {0}. The zone is not moved: what was registered on them only would be lost. Repair their replication, or move it all the same with Move-PSGPODnsZone -IgnoreReplicationError.' = 'Ces contrôleurs de domaine n''ont pas envoyé leurs dernières modifications : {0}. La zone n''est pas déplacée : ce qui n''a été enregistré que sur eux serait perdu. Réparez leur réplication, ou déplacez-la quand même avec Move-PSGPODnsZone -IgnoreReplicationError.'
+    'These domain controllers did not get the zone in its new partition: {0}. The zone is not moved: without it, they would no longer answer its names. Repair their replication, or move it all the same with Move-HMADDnsZone -IgnoreReplicationError.' = 'Ces contrôleurs de domaine n''ont pas reçu la zone dans sa nouvelle partition : {0}. La zone n''est pas déplacée : sans elle, ils ne répondraient plus à ses noms. Réparez leur réplication, ou déplacez-la quand même avec Move-HMADDnsZone -IgnoreReplicationError.'
+    'These domain controllers did not send their last changes: {0}. The zone is not moved: what was registered on them only would be lost. Repair their replication, or move it all the same with Move-HMADDnsZone -IgnoreReplicationError.' = 'Ces contrôleurs de domaine n''ont pas envoyé leurs dernières modifications : {0}. La zone n''est pas déplacée : ce qui n''a été enregistré que sur eux serait perdu. Réparez leur réplication, ou déplacez-la quand même avec Move-HMADDnsZone -IgnoreReplicationError.'
     'This zone is not stored in Active Directory: its records are not shown here.' = 'Cette zone n''est pas stockée dans Active Directory : ses enregistrements ne sont pas affichés ici.'
     'You changed the properties of the zone: save them first with OK, or close this window with Cancel.' = 'Vous avez modifié les propriétés de la zone : enregistrez-les d''abord avec OK, ou fermez cette fenêtre avec Annuler.'
     'The DNS server {0} puts the zone in Active Directory with its records: every DNS server it is replicated to has it then.' = 'Le serveur DNS {0} place la zone dans Active Directory avec ses enregistrements : tous les serveurs DNS vers lesquels elle est répliquée l''ont ensuite.'
@@ -2840,11 +2840,11 @@
     '{0} is not changed: this domain controller does not write it, and names another one ({1}).' = '{0} n''est pas modifié : ce contrôleur de domaine ne l''écrit pas, et en désigne un autre ({1}).'
     '{0} is not changed: this domain controller does not write it, and refers to another one without naming it.' = '{0} n''est pas modifié : ce contrôleur de domaine ne l''écrit pas, et renvoie à un autre sans le nommer.'
 
-    # --- The DNS partitions without a domain of reference (Repair-PSGPODnsPartition) ---------------
+    # --- The DNS partitions without a domain of reference (Repair-HMADDnsPartition) ---------------
     'Nothing is changed: the partition {0} has no domain of reference for its permissions, and a DNS server of Windows cannot put a zone there. Samba leaves it out when it makes a domain (dcdiag /test:CheckSDRefDom says it too). An enterprise administrator sets it once: {1}' = 'Rien n''est modifié : la partition {0} n''a pas de domaine de référence pour ses permissions, et un serveur DNS de Windows ne peut pas y mettre de zone. Samba ne l''écrit pas quand il crée un domaine (dcdiag /test:CheckSDRefDom le signale aussi). Un administrateur de l''entreprise le règle une fois pour toutes : {1}'
     'The DNS server of {0} has a file {1} already: a zone put back in Active Directory leaves its own there. Nothing is changed: give another name, or delete this file on the server if nothing uses it.' = 'Le serveur DNS de {0} a déjà un fichier {1} : une zone remise dans Active Directory y laisse le sien. Rien n''est modifié : donnez un autre nom, ou supprimez ce fichier sur le serveur si rien ne l''utilise.'
     'The domain {0} has no DNS partition (DomainDnsZones, ForestDnsZones): there is nothing to repair.' = 'Le domaine {0} n''a pas de partition DNS (DomainDnsZones, ForestDnsZones) : il n''y a rien à réparer.'
-    'The setting is on {0}, the domain naming master of the forest. {1} has it once it has replicated the configuration of the forest: Sync-PSGPOReplication does it at once.' = 'Le réglage est sur {0}, le maître d''attribution de noms de domaine de la forêt. {1} l''aura une fois qu''il aura répliqué la configuration de la forêt : Sync-PSGPOReplication le fait aussitôt.'
+    'The setting is on {0}, the domain naming master of the forest. {1} has it once it has replicated the configuration of the forest: Sync-HMADReplication does it at once.' = 'Le réglage est sur {0}, le maître d''attribution de noms de domaine de la forêt. {1} l''aura une fois qu''il aura répliqué la configuration de la forêt : Sync-HMADReplication le fait aussitôt.'
     'The DNS servers of Windows go on answering the names of a deleted zone for a few minutes, until they have read the directory again.' = 'Les serveurs DNS de Windows répondent encore quelques minutes aux noms d''une zone supprimée, le temps de relire l''annuaire.'
     'Domain of reference of a DNS partition set' = 'Domaine de référence d''une partition DNS défini'
     'Recommended: repair the DNS partitions of the domain (optional)' = 'Recommandé : réparer les partitions DNS du domaine (facultatif)'

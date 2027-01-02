@@ -34,7 +34,7 @@ InModuleScope -ModuleName HMAD {
             $Fake = New-TestLdapServer
             Add-TestLdapForest $Fake
             $Ldap = Get-TestLdapDirectory $Fake
-            Mock Get-PSGPODirectory { $Ldap }
+            Mock Get-HMADDirectory { $Ldap }
             Mock New-PSGPODirectoryConnection { New-TestLdapConnection $Fake }
         }
         AfterAll { Clear-PSGPOActiveDirectoryCache }

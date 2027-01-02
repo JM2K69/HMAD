@@ -37,7 +37,7 @@ flowchart TB
         trees[New-PSGPODirectoryTree<br/>New-PSGPOPolicyTree<br/>Get-PSGPODirectoryDetail]
     end
     subgraph Commands[Commandes publiques]
-        cmds[Get-PSGPODirectory, Backup-PSGPO,<br/>Restore-PSGPO, Approve-PSGPO<br/>et les autres commandes PSGPO]
+        cmds[Get-HMADDirectory, Backup-HMADGpo,<br/>Restore-HMADGpo, Approve-HMADGpo<br/>et les autres commandes HMAD]
     end
     subgraph Model[Modèle - classes]
         dir[GPOToolsDirectory<br/>en mémoire]
@@ -64,9 +64,9 @@ console (`NewGpo`, `NewLink`, `RemoveLink`, `SetGpoStatus`, `NewFilteringGroups`
 `RestoreGpo`, `ApproveGpo`, `WritePolicyFile`…) : elles vérifient la demande (droits, noms, GPO par
 défaut…), puis appellent une méthode cachée `Save*` / `Load*` qui fait le travail.
 
-- En mémoire (`Import-PSGPODirectory`, l'environnement de démonstration, les tests), ces méthodes
+- En mémoire (`Import-HMADDirectory`, l'environnement de démonstration, les tests), ces méthodes
   gardent les modifications en mémoire.
-- `GPOToolsLdapDirectory` (`Get-PSGPODirectory`) les redéfinit pour écrire dans le domaine.
+- `GPOToolsLdapDirectory` (`Get-HMADDirectory`) les redéfinit pour écrire dans le domaine.
 
 La fenêtre et les commandes sont donc le même code pour un domaine et pour les tests, et une
 modification refusée par le domaine laisse le modèle tel qu'il était.
@@ -83,7 +83,7 @@ ordonne les PSO qui concernent un compte, avec les groupes que compte chaque con
 Les objets du domaine sont dans le même annuaire, dans `GPOToolsAdDirectory`, la classe dont hérite
 `GPOToolsDirectory` : les conteneurs (`GPOToolsContainer`), les utilisateurs, groupes, ordinateurs et
 contacts (`GPOToolsObject` et ses classes), leurs propriétés, autorisations, délégations et rôles, les
-zones DNS et les sites. `GPOToolsLdapDirectory` les écrit en LDAP. `Get-PSGPODirectory -SkipGpo` lit le
+zones DNS et les sites. `GPOToolsLdapDirectory` les écrit en LDAP. `Get-HMADDirectory -SkipGpo` lit le
 domaine sans ses GPO : les consoles et les commandes des objets n'en ont pas besoin. Un serveur DHCP est
 un objet à part (`GPOToolsDhcpServer`), avec une classe par sorte de serveur : Windows (RPC), Kea (son
 API REST) et ISC dhcpd (OMAPI et ses fichiers).

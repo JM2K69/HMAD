@@ -161,7 +161,7 @@ $(Get-PSGPOWindowResourceXaml)
 
                     <TextBlock Grid.Row='1' Name='directoryEmptyTextBlock' Margin='16' TextWrapping='Wrap'
                                Foreground='{DynamicResource SecondaryTextBrush}'
-                               Text='No directory loaded: read the domain with Get-PSGPODirectory (or a JSON description with Import-PSGPODirectory), then open the window with Show-GPOManagerAvalonia -Directory.'/>
+                               Text='No directory loaded: read the domain with Get-HMADDirectory (or a JSON description with Import-HMADDirectory), then open the window with Show-GPOManagerAvalonia -Directory.'/>
                     <TreeView Grid.Row='1' Name='domainTreeView' Margin='8' ScrollViewer.HorizontalScrollBarVisibility='Disabled'>
                         <TreeView.Styles>
                             <Style Selector='TreeViewItem'>
@@ -255,7 +255,7 @@ $(Get-PSGPOWindowResourceXaml)
                                 <MenuItem Name='importGpoMenuItem' Header='Import Settings...'>
                                     <MenuItem.Icon><PathIcon Data='{StaticResource Icon.document-copy}'/></MenuItem.Icon>
                                 </MenuItem>
-                                <!-- As GPMC: the report of the GPO as an HTML page (Get-PSGPOReport) -->
+                                <!-- As GPMC: the report of the GPO as an HTML page (Get-HMADReport) -->
                                 <MenuItem Name='saveReportGpoMenuItem' Header='Save report...'>
                                     <MenuItem.Icon><PathIcon Data='{StaticResource Icon.save}'/></MenuItem.Icon>
                                 </MenuItem>
@@ -930,8 +930,8 @@ $(Get-PSGPOWindowResourceXaml)
                                 <StackPanel Margin='16,8' Spacing='4'>
                                     <Grid ColumnDefinitions='*,Auto'>
                                         <TextBlock Name='settingsStatusTextBlock' TextWrapping='Wrap' VerticalAlignment='Center' Foreground='{DynamicResource SecondaryTextBrush}'/>
-                                        <!-- The report of the GPO, as GPMC saves it: an HTML page (Get-PSGPOReport) -->
-                                        <Button Grid.Column='1' Name='settingsReportButton' Margin='12,0,0,0' ToolTip.Tip='An HTML page of the GPO: its details, links, delegation and settings (Get-PSGPOReport)'>
+                                        <!-- The report of the GPO, as GPMC saves it: an HTML page (Get-HMADReport) -->
+                                        <Button Grid.Column='1' Name='settingsReportButton' Margin='12,0,0,0' ToolTip.Tip='An HTML page of the GPO: its details, links, delegation and settings (Get-HMADReport)'>
                                             <StackPanel Orientation='Horizontal' Spacing='6'>
                                                 <PathIcon Data='{StaticResource Icon.save}' Width='14' Height='14'/>
                                                 <TextBlock Text='Save report...' VerticalAlignment='Center'/>

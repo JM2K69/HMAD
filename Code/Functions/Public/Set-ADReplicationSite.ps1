@@ -131,7 +131,7 @@ function Set-ADReplicationSite {
         https://jm2k69.github.io/HMAD/en/reference/commands/set-adreplicationsite/
 
     .LINK
-        Set-PSGPOReplicationSite
+        Set-HMADReplicationSite
 
     .LINK
         Get-ADReplicationSite

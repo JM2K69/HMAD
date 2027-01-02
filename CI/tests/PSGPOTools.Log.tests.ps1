@@ -93,7 +93,7 @@ InModuleScope -ModuleName HMAD {
                 Mock Invoke-PSGPONativeCommand { [pscustomobject]@{ ExitCode = 0; Output = @(); Error = '' } }
                 Write-PSGPOSystemLog -Level Warning -EventId 2000 -Message 'HMAD warning (SYSVOL): slow.'
                 Should -Invoke Invoke-PSGPONativeCommand -Times 1 -Exactly -ParameterFilter { $FilePath -eq '/usr/bin/logger' -and ($ArgumentList -join ' ') -eq '-t hmad -p user.warning -- [2000] HMAD warning (SYSVOL): slow.' }
-                { Register-PSGPOEventSource } | Should -Throw '*syslog/journald*nothing to register*'
+                { Register-HMADEventSource } | Should -Throw '*syslog/journald*nothing to register*'
             } finally {
                 $env:PSGPOTOOLS_SKIP_SYSTEM_LOG = $SkipBefore
             }
@@ -132,10 +132,10 @@ InModuleScope -ModuleName HMAD {
                 $null = New-Item -ItemType Directory -Path ([System.IO.Path]::GetDirectoryName($Full)) -Force
                 Set-Content -LiteralPath $Full -Value $Files[$Name]
             }
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Mock Write-PSGPOAuditEntry { }
 
-            $Result = @(Invoke-PSGPOAuditRetention -Path $Log -RetentionMonths 13 -Directory $Directory -Confirm:$false)
+            $Result = @(Invoke-HMADAuditRetention -Path $Log -RetentionMonths 13 -Directory $Directory -Confirm:$false)
             @($Result.Month) | Should -Be @((& $Month 20), (& $Month 13))
             ($Result | Where-Object Month -EQ (& $Month 13)).Files | Should -Be 2
             $Zip = Join-Path $Log 'Archive' "audit-$(& $Month 13).zip"
@@ -147,7 +147,7 @@ InModuleScope -ModuleName HMAD {
 
             # Written since in a month archived: added to its archive.
             Set-Content -LiteralPath (Join-Path $Log 'Tier1' "contoso.com-$(& $Month 13)-CONTOSO_tiers2-PC3.jsonl") -Value 'late'
-            $Again = @(Invoke-PSGPOAuditRetention -Path $Log -RetentionMonths 13 -Directory $Directory -Confirm:$false)
+            $Again = @(Invoke-HMADAuditRetention -Path $Log -RetentionMonths 13 -Directory $Directory -Confirm:$false)
             $Again.Files | Should -Be 1
             $Archive = [System.IO.Compression.ZipFile]::OpenRead($Zip)
             try { @($Archive.Entries).Count | Should -Be 3 } finally { $Archive.Dispose() }
@@ -175,11 +175,11 @@ InModuleScope -ModuleName HMAD {
             $Archive = [System.IO.Compression.ZipFile]::Open($OaducZip, [System.IO.Compression.ZipArchiveMode]::Create)
             try { $null = $Archive.CreateEntry('Tier2/archived-by-oaduc.jsonl') } finally { $Archive.Dispose() }
             Mock Write-PSGPOAuditEntry { }
-            $Directory = Import-PSGPODirectory -Path $SamplePath
-            @(Invoke-PSGPOAuditRetention -Path $Log -RetentionMonths 13 -Directory $Directory -WhatIf) | Should -BeNullOrEmpty
+            $Directory = Import-HMADDirectory -Path $SamplePath
+            @(Invoke-HMADAuditRetention -Path $Log -RetentionMonths 13 -Directory $Directory -WhatIf) | Should -BeNullOrEmpty
             @(Get-ChildItem -LiteralPath $Log -Recurse -File -Filter '*.jsonl').Count | Should -Be 5
 
-            $Result = @(Invoke-PSGPOAuditRetention -Path $Log -RetentionMonths 13 -Directory $Directory -Confirm:$false)
+            $Result = @(Invoke-HMADAuditRetention -Path $Log -RetentionMonths 13 -Directory $Directory -Confirm:$false)
             @($Result | ForEach-Object { "$($_.Module) $($_.Month) $($_.Files) $(Split-Path -Leaf $_.Archive)" }) | Should -Be @("HGPM $Old 1 audit-$Old.zip", "OADUC $Old 2 audit-oaduc-$Old.zip")
             @(Get-ChildItem -LiteralPath $Log -Recurse -File -Filter '*.jsonl' | ForEach-Object Name | Sort-Object) |
                 Should -Be @("contoso.com-$Old-CONTOSO_tiers1-PC1-other.jsonl", "contoso.com-$([datetime]::UtcNow.ToString('yyyy-MM'))-CONTOSO_tiers1-PC1-oaduc.jsonl") -Because 'a file of neither is left, and the months kept'
@@ -197,12 +197,12 @@ InModuleScope -ModuleName HMAD {
             Set-Content -LiteralPath (Join-Path $Root 'hgpm' "contoso.com-$Old.jsonl") -Value $Entry.Replace('%', 'PSGPOTools')
             Set-Content -LiteralPath (Join-Path $Own "contoso.com-$Old.jsonl") -Value $Entry.Replace('%', 'OADUC')
             Set-Content -LiteralPath (Join-Path $Own "contoso.com-$Old-CONTOSO_x-PC1.jsonl") -Value $Entry.Replace('%', 'PSGPOTools')
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.WriteConfigurationFile([System.Text.Encoding]::UTF8.GetBytes("@{ Audit = @{ Path = '$(Join-Path $Root 'hgpm')' }; Oaduc = @{ AuditPath = '$Own' } }"))
             Use-PSGPODomainConfiguration -Directory $Directory -Force
             try {
                 Mock Write-PSGPOAuditEntry { }
-                $Result = @(Invoke-PSGPOAuditRetention -Directory $Directory -Confirm:$false)
+                $Result = @(Invoke-HMADAuditRetention -Directory $Directory -Confirm:$false)
                 @($Result.Archive) | Should -Be @((Join-Path $Root 'hgpm' 'Archive' "audit-$Old.zip"), (Join-Path $Own 'Archive' "audit-oaduc-$Old.zip"))
                 @(Get-ChildItem -LiteralPath $Own -File -Filter '*.jsonl').Name | Should -Be @("contoso.com-$Old-CONTOSO_x-PC1.jsonl") -Because 'only the files of OADUC, in its folder'
                 Should -Invoke Write-PSGPOAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'PurgeAuditLog' -and $Target -eq $Own }
@@ -211,7 +211,7 @@ InModuleScope -ModuleName HMAD {
                 Set-Content -LiteralPath (Join-Path $Root 'hgpm' "contoso.com-$Old.jsonl") -Value $Entry.Replace('%', 'PSGPOTools')
                 Set-Content -LiteralPath (Join-Path $Own "contoso.com-$Old.jsonl") -Value $Entry.Replace('%', 'OADUC')
                 Set-Content -LiteralPath (Join-Path $Own 'Archive' "audit-oaduc-$Old.zip") -Value 'not an archive'
-                $Result = @(Invoke-PSGPOAuditRetention -Directory $Directory -Confirm:$false -ErrorVariable Failure -ErrorAction SilentlyContinue)
+                $Result = @(Invoke-HMADAuditRetention -Directory $Directory -Confirm:$false -ErrorVariable Failure -ErrorAction SilentlyContinue)
                 $Result.Module | Should -Be @('HGPM')
                 "$($Failure[-1])" | Should -BeLike "The audit log of OADUC in $Own is not archived:*"
                 Test-Path -LiteralPath (Join-Path $Own "contoso.com-$Old.jsonl") | Should -BeTrue
@@ -239,13 +239,13 @@ InModuleScope -ModuleName HMAD {
                     default { throw "not expected: $Command" }
                 }
             }
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             foreach ($Path in '\\files.contoso.com\gpo-audit', '//files.contoso.com/gpo-audit') {
-                @(Invoke-PSGPOAuditRetention -Path $Path -RetentionMonths 13 -Directory $Directory -WhatIf) | Should -BeNullOrEmpty
+                @(Invoke-HMADAuditRetention -Path $Path -RetentionMonths 13 -Directory $Directory -WhatIf) | Should -BeNullOrEmpty
             }
             @(Get-ChildItem -LiteralPath $Remote -Recurse -File).Count | Should -Be 2 -Because '-WhatIf writes nothing'
 
-            $Result = @(Invoke-PSGPOAuditRetention -Path '\\files.contoso.com\gpo-audit' -RetentionMonths 13 -Directory $Directory -Confirm:$false)
+            $Result = @(Invoke-HMADAuditRetention -Path '\\files.contoso.com\gpo-audit' -RetentionMonths 13 -Directory $Directory -Confirm:$false)
             @($Result | ForEach-Object { "$($_.Module) $($_.Files) $($_.Archive)" }) | Should -Be @("HGPM 1 \\files.contoso.com\gpo-audit\Archive\audit-$Old.zip", "OADUC 1 \\files.contoso.com\gpo-audit\Archive\audit-oaduc-$Old.zip")
             @(Get-ChildItem -LiteralPath $Remote -Recurse -File).Name | Should -Be @("audit-$Old.zip", "audit-oaduc-$Old.zip")
         }
@@ -270,7 +270,7 @@ InModuleScope -ModuleName HMAD {
             $Log = Join-Path $TestDrive "audit-$([guid]::NewGuid())"
             $null = New-Item -ItemType Directory -Path $Log
             Set-Content -LiteralPath (Join-Path $Log 'contoso.com-2001-01.jsonl') -Value 'old'
-            @(Invoke-PSGPOAuditRetention -Path $Log -RetentionMonths 0 -Directory (Import-PSGPODirectory -Path $SamplePath) -Confirm:$false) | Should -BeNullOrEmpty
+            @(Invoke-HMADAuditRetention -Path $Log -RetentionMonths 0 -Directory (Import-HMADDirectory -Path $SamplePath) -Confirm:$false) | Should -BeNullOrEmpty
             Test-Path -LiteralPath (Join-Path $Log 'contoso.com-2001-01.jsonl') | Should -BeTrue
         }
     }

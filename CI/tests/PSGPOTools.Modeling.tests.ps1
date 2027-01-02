@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# Group Policy Modeling (Get-PSGPOModeling, PSGPOModeling.ps1), as GPMC: the order of the links of the
+# Group Policy Modeling (Get-HMADModeling, PSGPOModeling.ps1), as GPMC: the order of the links of the
 # site, the domain and the OUs, the inheritance blocked, the security filtering of a token (MS16-072
 # for a user GPO), the WMI filters, the parts disabled or empty, loopback processing. On the sample
 # directory in memory, its containers; the accounts of a real domain are tested in
@@ -27,14 +27,14 @@ InModuleScope -ModuleName HMAD {
         }
     }
 
-    Describe 'Get-PSGPOModeling' {
+    Describe 'Get-HMADModeling' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.IsReadOnly = $false
         }
 
         It 'Orders the links as Windows applies them: the enforced ones from the domain down, then the others from the OU up, the site last' {
-            $Result = Get-PSGPOModeling -Directory $Directory -Computer $Pilot -Site 'Paris-Site'
+            $Result = Get-HMADModeling -Directory $Directory -Computer $Pilot -Site 'Paris-Site'
             $Result.ComputerSom | Should -Be $Pilot
             $Result.Site | Should -Be 'Paris-Site'
             $Applied = @($Result.ComputerGpos | Where-Object Applied)
@@ -48,7 +48,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Stops at an OU that blocks the inheritance, but for the enforced links' {
-            $Result = Get-PSGPOModeling -Directory $Directory -Computer "OU=PAW,OU=Tier 0,$Domain"
+            $Result = Get-HMADModeling -Directory $Directory -Computer "OU=PAW,OU=Tier 0,$Domain"
             @($Result.ComputerGpos | Where-Object Applied).Name | Should -Contain 'C - All - LAPS'
             @($Result.ComputerGpos.Name) | Should -Not -Contain 'Default Domain Policy'
             @($Result.ComputerGpos | Where-Object Applied).Name | Should -Contain 'C - PAW - Hardening'
@@ -58,64 +58,64 @@ InModuleScope -ModuleName HMAD {
             $Gpo = $Directory.FindGpo('TEST - Edge Policies')
             $Directory.SetGpoSecurityFiltering($Gpo, 'S-1-5-11', $false)
             $Directory.SetGpoSecurityFiltering($Gpo, 'G-Pilot computers', $true)
-            (Get-Row (Get-PSGPOModeling -Directory $Directory -Computer $Pilot).ComputerGpos 'TEST - Edge Policies').Reason | Should -Be 'Not applied (security filtering)'
-            (Get-Row (Get-PSGPOModeling -Directory $Directory -Computer $Pilot -ComputerGroup 'G-Pilot computers').ComputerGpos 'TEST - Edge Policies').Reason | Should -Be 'Applied'
+            (Get-Row (Get-HMADModeling -Directory $Directory -Computer $Pilot).ComputerGpos 'TEST - Edge Policies').Reason | Should -Be 'Not applied (security filtering)'
+            (Get-Row (Get-HMADModeling -Directory $Directory -Computer $Pilot -ComputerGroup 'G-Pilot computers').ComputerGpos 'TEST - Edge Policies').Reason | Should -Be 'Applied'
             $Descriptor = $Directory.LoadGpoDescriptor($Gpo)
             $Descriptor.AddAce([GPOToolsAce]::new([GPOToolsAce]::AccessDeniedObject, [GPOToolsAce]::ContainerInherit, [GPOToolsSecurityDescriptor]::ControlAccess, 'G-Pilot computers', [GPOToolsSecurityDescriptor]::ApplyGroupPolicy))
-            (Get-Row (Get-PSGPOModeling -Directory $Directory -Computer $Pilot -ComputerGroup 'G-Pilot computers').ComputerGpos 'TEST - Edge Policies').Reason | Should -Be 'Denied (security)'
+            (Get-Row (Get-HMADModeling -Directory $Directory -Computer $Pilot -ComputerGroup 'G-Pilot computers').ComputerGpos 'TEST - Edge Policies').Reason | Should -Be 'Denied (security)'
         }
 
         It 'Says a user GPO the computer cannot read is inaccessible (MS16-072)' {
             $Gpo = $Directory.FindGpo('U - Paris - Printers')
             $Directory.SetGpoPermission($Gpo, 'S-1-5-11', 'None')
             $Directory.SetGpoSecurityFiltering($Gpo, 'G-Paris users', $true)
-            (Get-Row (Get-PSGPOModeling -Directory $Directory -User $ParisUsers -UserGroup 'G-Paris users').UserGpos 'U - Paris - Printers').Reason | Should -Be 'Applied' -Because 'without the computer, nothing says it cannot read it'
-            (Get-Row (Get-PSGPOModeling -Directory $Directory -Computer $Pilot -User $ParisUsers -UserGroup 'G-Paris users').UserGpos 'U - Paris - Printers').Reason | Should -BeLike 'Inaccessible*MS16-072*'
+            (Get-Row (Get-HMADModeling -Directory $Directory -User $ParisUsers -UserGroup 'G-Paris users').UserGpos 'U - Paris - Printers').Reason | Should -Be 'Applied' -Because 'without the computer, nothing says it cannot read it'
+            (Get-Row (Get-HMADModeling -Directory $Directory -Computer $Pilot -User $ParisUsers -UserGroup 'G-Paris users').UserGpos 'U - Paris - Printers').Reason | Should -BeLike 'Inaccessible*MS16-072*'
         }
 
         It 'Assumes the WMI filters true, but those said false, and denies a GPO whose filter is gone' {
             $Filter = $Directory.NewWmiFilter('Laptops', 'Computers with a battery', @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = 'SELECT * FROM Win32_Battery' }))
             $Gpo = $Directory.FindGpo('C - Workstations - BitLocker')
             $Directory.SetWmiFilter($Gpo, $Filter)
-            $Row = Get-Row (Get-PSGPOModeling -Directory $Directory -Computer $Pilot).ComputerGpos 'C - Workstations - BitLocker'
+            $Row = Get-Row (Get-HMADModeling -Directory $Directory -Computer $Pilot).ComputerGpos 'C - Workstations - BitLocker'
             $Row.Reason | Should -Be 'Applied'
             $Row.WmiFilter | Should -Be 'Laptops'
-            (Get-Row (Get-PSGPOModeling -Directory $Directory -Computer $Pilot -FalseWmiFilter 'laptops').ComputerGpos 'C - Workstations - BitLocker').Reason | Should -Be 'WMI filter false'
+            (Get-Row (Get-HMADModeling -Directory $Directory -Computer $Pilot -FalseWmiFilter 'laptops').ComputerGpos 'C - Workstations - BitLocker').Reason | Should -Be 'WMI filter false'
             $Gpo.WmiFilterId = [guid]::NewGuid()
-            (Get-Row (Get-PSGPOModeling -Directory $Directory -Computer $Pilot).ComputerGpos 'C - Workstations - BitLocker').Reason | Should -Be 'WMI filter not found'
+            (Get-Row (Get-HMADModeling -Directory $Directory -Computer $Pilot).ComputerGpos 'C - Workstations - BitLocker').Reason | Should -Be 'WMI filter not found'
         }
 
         It 'Says a disabled link, and a part without settings' {
             $Link = @($Directory.FindSom($Pilot).Links | Where-Object { $_.Gpo.DisplayName -eq 'TEST - Edge Policies' })[0]
             $Link.Enabled = $false
-            (Get-Row (Get-PSGPOModeling -Directory $Directory -Computer $Pilot).ComputerGpos 'TEST - Edge Policies').Reason | Should -Be 'Disabled link'
-            (Get-Row (Get-PSGPOModeling -Directory $Directory -User $ParisUsers).UserGpos 'Default Domain Policy').Reason | Should -Be 'Empty'
+            (Get-Row (Get-HMADModeling -Directory $Directory -Computer $Pilot).ComputerGpos 'TEST - Edge Policies').Reason | Should -Be 'Disabled link'
+            (Get-Row (Get-HMADModeling -Directory $Directory -User $ParisUsers).UserGpos 'Default Domain Policy').Reason | Should -Be 'Empty'
         }
 
         It 'Takes loopback processing from the computer GPOs: Replace the user GPOs by those of the computer, or Merge them after' {
             Set-Loopback $Directory 2
-            $Replace = Get-PSGPOModeling -Directory $Directory -Computer $Pilot -User $ParisUsers
+            $Replace = Get-HMADModeling -Directory $Directory -Computer $Pilot -User $ParisUsers
             $Replace.Loopback | Should -Be 'Replace'
             $Replace.LoopbackGpo | Should -Be 'TEST - Edge Policies'
             @($Replace.UserGpos.Name) | Should -Not -Contain 'U - Paris - Printers' -Because 'the GPOs of the OU of the user are replaced'
             @($Replace.UserGpos | Where-Object Applied).Name | Should -Contain 'TEST - Edge Policies'
 
             Set-Loopback $Directory 1
-            $Merge = Get-PSGPOModeling -Directory $Directory -Computer $Pilot -User $ParisUsers
+            $Merge = Get-HMADModeling -Directory $Directory -Computer $Pilot -User $ParisUsers
             $Merge.Loopback | Should -Be 'Merge'
             $Applied = @($Merge.UserGpos | Where-Object Applied).Name
             $Applied | Should -Contain 'U - Paris - Printers'
             [array]::IndexOf($Applied, 'TEST - Edge Policies') | Should -BeLessThan ([array]::IndexOf($Applied, 'U - Paris - Printers')) -Because 'the GPOs of the computer win'
 
-            (Get-PSGPOModeling -Directory $Directory -Computer $Pilot -User $ParisUsers -Loopback None).Loopback | Should -Be 'None'
-            (Get-PSGPOModeling -Directory $Directory -Computer $Pilot -User $ParisUsers -Loopback None).LoopbackGpo | Should -Be 'Given'
+            (Get-HMADModeling -Directory $Directory -Computer $Pilot -User $ParisUsers -Loopback None).Loopback | Should -Be 'None'
+            (Get-HMADModeling -Directory $Directory -Computer $Pilot -User $ParisUsers -Loopback None).LoopbackGpo | Should -Be 'Given'
         }
 
         It 'Refuses what it cannot model' {
-            { Get-PSGPOModeling -Directory $Directory } | Should -Throw '*Give -Computer, -User, or both*'
-            { Get-PSGPOModeling -Directory $Directory -Computer 'PC-PARIS-01' } | Should -Throw '*has no accounts: give the domain or an OU*'
-            { Get-PSGPOModeling -Directory $Directory -Computer $Pilot -Site 'Marseille-Site' } | Should -Throw "*No site named 'Marseille-Site'*"
-            { Get-PSGPOModeling -Directory $Directory -User $ParisUsers -Loopback Merge } | Should -Throw '*give the computer too*'
+            { Get-HMADModeling -Directory $Directory } | Should -Throw '*Give -Computer, -User, or both*'
+            { Get-HMADModeling -Directory $Directory -Computer 'PC-PARIS-01' } | Should -Throw '*has no accounts: give the domain or an OU*'
+            { Get-HMADModeling -Directory $Directory -Computer $Pilot -Site 'Marseille-Site' } | Should -Throw "*No site named 'Marseille-Site'*"
+            { Get-HMADModeling -Directory $Directory -User $ParisUsers -Loopback Merge } | Should -Throw '*give the computer too*'
         }
 
         It 'Says empty a part of a GPO of a domain that no client-side extension declares, whatever its version, as Windows' {
@@ -137,7 +137,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Takes the domain as a container, and the objects of CN=Computers in the domain' {
-            (Get-PSGPOModeling -Directory $Directory -Computer 'hardenbox.labo').ComputerSom | Should -Be $Domain
+            (Get-HMADModeling -Directory $Directory -Computer 'hardenbox.labo').ComputerSom | Should -Be $Domain
             (Find-PSGPOModelingSom -Directory $Directory -DistinguishedName "CN=PC-01,CN=Computers,$Domain").DistinguishedName | Should -Be $Domain
             (Find-PSGPOModelingSom -Directory $Directory -DistinguishedName "CN=PC-02,$Pilot").DistinguishedName | Should -Be $Pilot
         }

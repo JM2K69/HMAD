@@ -124,8 +124,8 @@ délégation, le filtrage de sécurité et l'approbation d'une GPO, le compte es
 Un nom saisi est trouvé en anglais ou en français (`Domain Admins`, `BUILTIN\Administrators`), et
 un compte bien connu du domaine par son RID quand le domaine le nomme dans une autre langue : les
 rôles par défaut de la configuration (`Domain Admins`) fonctionnent sur un contrôleur de domaine
-français. Les commandes complètent les comptes bien connus avec Tab : `Approve-PSGPO -ApplyTo` et
-`-DenyTo`, `Set-PSGPOPermission -Account`, `Set-PSGPOWmiFilterPermission -Account`.
+français. Les commandes complètent les comptes bien connus avec Tab : `Approve-HMADGpo -ApplyTo` et
+`-DenyTo`, `Set-HMADPermission -Account`, `Set-HMADWmiFilterPermission -Account`.
 
 ### Stratégies de clé publique
 

@@ -89,5 +89,5 @@ What the GPO has two levels under a key: the subkeys go through the pipeline.
 
 ## Voir aussi
 
-- [Get-PSGPOPolicyRuleSet](get-psgpopolicyruleset.md)
+- [Get-HMADPolicyRuleSet](get-hmadpolicyruleset.md)
 - [Toutes les commandes](../commands.md)

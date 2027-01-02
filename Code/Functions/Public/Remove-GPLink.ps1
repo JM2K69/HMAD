@@ -28,7 +28,7 @@ Function Remove-GPLink {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/remove-gplink/
     .LINK
-        Remove-PSGPOLink
+        Remove-HMADLink
     #>
     [CmdletBinding(DefaultParameterSetName = 'LinkbyGUID', SupportsShouldProcess)]
     [OutputType('PSGPOGpo')]

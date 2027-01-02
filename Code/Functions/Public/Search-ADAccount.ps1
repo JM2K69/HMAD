@@ -93,7 +93,7 @@ function Search-ADAccount {
         https://jm2k69.github.io/HMAD/en/reference/commands/search-adaccount/
 
     .LINK
-        Find-PSGPOObject
+        Find-HMADObject
 
     .LINK
         Unlock-ADAccount

@@ -115,7 +115,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Saves the Registry.pol with the tool of the certificates, and the extension of EFS with recovery agents' {
-            $Directory = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
+            $Directory = Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json')
             $Gpo = $Directory.FindGpo('C - Servers - Security Baseline')
             $Pol = [GPOToolsRegistryPol]::Parse($Directory.ReadPolicyFile($Gpo, 'Machine'))
             $null = Add-PSGPOPolicyCertificate -Pol $Pol -Store 'EFS' -Certificate $Agent

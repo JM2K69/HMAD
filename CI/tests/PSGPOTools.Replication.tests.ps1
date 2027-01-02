@@ -16,7 +16,7 @@ Describe 'Replication between two domain controllers' -Skip:(-not $Run) {
     BeforeAll {
         $First, $Second = "$env:PSGPOTOOLS_TEST_REPLICATION_SERVERS" -split ',' | ForEach-Object Trim
         $FirstName, $SecondName = $First, $Second | ForEach-Object { ($_ -split '\.')[0].ToUpperInvariant() }
-        $Read = Get-PSGPODirectory -Server $First
+        $Read = Get-HMADDirectory -Server $First
         $Domain = $Read.Domain.DistinguishedName
         $Unit = "HMAD-Replication-$PID"
         $ZoneName = "oaduc-moved.$($Read.DomainName)"
@@ -27,18 +27,18 @@ Describe 'Replication between two domain controllers' -Skip:(-not $Run) {
         }
         function Get-TestPartition {
             param([string]$Server)
-            @(Get-PSGPODnsZone -Directory (Get-PSGPODirectory -Server $Server) -Name $ZoneName | ForEach-Object { $_.Partition })
+            @(Get-HMADDnsZone -Directory (Get-HMADDirectory -Server $Server) -Name $ZoneName | ForEach-Object { $_.Partition })
         }
     }
     AfterAll {
         if ($Read) {
             Get-ADOrganizationalUnit -Filter "Name -like 'HMAD-Replication-*'" -Server $First | Remove-ADOrganizationalUnit -Recursive -Confirm:$false
-            foreach ($Left in Get-PSGPODnsZone -Directory (Get-PSGPODirectory -Server $First) -Name $ZoneName) { Remove-PSGPODnsZone -Directory (Get-PSGPODirectory -Server $First) -Zone $Left -Confirm:$false }
+            foreach ($Left in Get-HMADDnsZone -Directory (Get-HMADDirectory -Server $First) -Name $ZoneName) { Remove-HMADDnsZone -Directory (Get-HMADDirectory -Server $First) -Zone $Left -Confirm:$false }
         }
     }
 
     It 'Replicates every naming context of every domain controller' {
-        $Result = @(Sync-PSGPOReplication -Directory $Read)
+        $Result = @(Sync-HMADReplication -Directory $Read)
         @($Result | Where-Object Status -NE 'Success' | ForEach-Object { "$_ $($_.Message)" }) | Should -BeNullOrEmpty
         @($Result | ForEach-Object { "$($_.Source)>$($_.Destination)" } | Sort-Object -Unique) | Should -Be @("$FirstName>$SecondName", "$SecondName>$FirstName")
         @($Result.Partition | Sort-Object -Unique).Count | Should -BeGreaterOrEqual 5 -Because 'the schema, the configuration, the domain and the two partitions of the DNS'
@@ -46,7 +46,7 @@ Describe 'Replication between two domain controllers' -Skip:(-not $Run) {
 
     It 'Brings a change to the other domain controller at once' {
         New-ADOrganizationalUnit -Name $Unit -Path $Domain -ProtectedFromAccidentalDeletion $false -Server $First
-        $Result = @(Sync-PSGPOReplication -Directory $Read -DomainController $Second -Source $First -Partition $Domain)
+        $Result = @(Sync-HMADReplication -Directory $Read -DomainController $Second -Source $First -Partition $Domain)
         @($Result.Status) | Should -Be @('Success')
         (Get-ADOrganizationalUnit -Identity "OU=$Unit,$Domain" -Server $Second).Name | Should -Be $Unit
     }
@@ -62,22 +62,22 @@ Describe 'Replication between two domain controllers' -Skip:(-not $Run) {
     }
 
     It 'Moves a DNS zone to each partition, with its records: both domain controllers answer it, neither has it twice' {
-        $null = New-PSGPODnsZone -Directory $Read -Name $ZoneName -DynamicUpdate None
-        $null = Add-PSGPODnsRecord -Directory $Read -Zone $ZoneName -Name 'www' -Type A -Data '10.99.7.1' -TimeToLive 1
-        $null = Add-PSGPODnsRecord -Directory $Read -Zone $ZoneName -Name '_sip._tcp' -Type SRV -Data "sip.$ZoneName" -Port 5060 -TimeToLive 1
-        $Before = @(Get-PSGPODnsRecord -Directory $Read -Zone $ZoneName | ForEach-Object { "$($_.Name) $($_.Type) $($_.Data) $($_.TimeToLive)" } | Sort-Object)
+        $null = New-HMADDnsZone -Directory $Read -Name $ZoneName -DynamicUpdate None
+        $null = Add-HMADDnsRecord -Directory $Read -Zone $ZoneName -Name 'www' -Type A -Data '10.99.7.1' -TimeToLive 1
+        $null = Add-HMADDnsRecord -Directory $Read -Zone $ZoneName -Name '_sip._tcp' -Type SRV -Data "sip.$ZoneName" -Port 5060 -TimeToLive 1
+        $Before = @(Get-HMADDnsRecord -Directory $Read -Zone $ZoneName | ForEach-Object { "$($_.Name) $($_.Type) $($_.Data) $($_.TimeToLive)" } | Sort-Object)
         foreach ($Partition in 'Forest', 'Legacy', 'Domain') {
-            $Directory = Get-PSGPODirectory -Server $First
-            $Moved = Move-PSGPODnsZone -Directory $Directory -Zone $ZoneName -Partition $Partition -PassThru -Confirm:$false -WarningAction SilentlyContinue
+            $Directory = Get-HMADDirectory -Server $First
+            $Moved = Move-HMADDnsZone -Directory $Directory -Zone $ZoneName -Partition $Partition -PassThru -Confirm:$false -WarningAction SilentlyContinue
             $Moved.Partition | Should -Be $Partition
             foreach ($Server in $First, $Second) {
                 Get-TestPartition $Server | Should -Be @($Partition) -Because "$Server has the zone in its new partition only"
                 Get-TestDnsAnswer $Server "www.$ZoneName" | Should -Be @('10.99.7.1') -Because "$Server answers it after its move to $Partition"
             }
-            @(Get-PSGPODnsRecord -Directory (Get-PSGPODirectory -Server $Second) -Zone $ZoneName | ForEach-Object { "$($_.Name) $($_.Type) $($_.Data) $($_.TimeToLive)" } | Sort-Object) | Should -Be $Before
+            @(Get-HMADDnsRecord -Directory (Get-HMADDirectory -Server $Second) -Zone $ZoneName | ForEach-Object { "$($_.Name) $($_.Type) $($_.Data) $($_.TimeToLive)" } | Sort-Object) | Should -Be $Before
         }
         # Written where it is now
-        $null = Add-PSGPODnsRecord -Directory (Get-PSGPODirectory -Server $First) -Zone $ZoneName -Name 'after' -Type A -Data '10.99.7.2' -TimeToLive 1
+        $null = Add-HMADDnsRecord -Directory (Get-HMADDirectory -Server $First) -Zone $ZoneName -Name 'after' -Type A -Data '10.99.7.2' -TimeToLive 1
         Get-TestDnsAnswer $First "after.$ZoneName" | Should -Be @('10.99.7.2')
     }
 
@@ -86,9 +86,9 @@ Describe 'Replication between two domain controllers' -Skip:(-not $Run) {
             # The records of the zone in a partition of a domain controller, 'www 10.99.7.1'; nothing when it is not there
             function Get-TestRecord {
                 param([string]$Server, [string]$Partition)
-                $Read = Get-PSGPODirectory -Server $Server
-                foreach ($Found in @(Get-PSGPODnsZone -Directory $Read -Name $ZoneName | Where-Object Partition -EQ $Partition)) {
-                    Get-PSGPODnsRecord -Directory $Read -Zone $Found | Where-Object Type -EQ 'A' | ForEach-Object { "$($_.Name) $($_.Data)" } | Sort-Object
+                $Read = Get-HMADDirectory -Server $Server
+                foreach ($Found in @(Get-HMADDnsZone -Directory $Read -Name $ZoneName | Where-Object Partition -EQ $Partition)) {
+                    Get-HMADDnsRecord -Directory $Read -Zone $Found | Where-Object Type -EQ 'A' | ForEach-Object { "$($_.Name) $($_.Data)" } | Sort-Object
                 }
             }
             # What a move leaves under another name, in every partition of a domain controller
@@ -101,10 +101,10 @@ Describe 'Replication between two domain controllers' -Skip:(-not $Run) {
             # A record written in the zone of a partition of a domain controller, as a dynamic update there
             function Set-TestRecord {
                 param([string]$Server, [string]$Partition, [string]$Name, [string]$Data)
-                $Read = Get-PSGPODirectory -Server $Server
-                $Found = @(Get-PSGPODnsZone -Directory $Read -Name $ZoneName | Where-Object Partition -EQ $Partition)[0]
-                foreach ($Old in @(Get-PSGPODnsRecord -Directory $Read -Zone $Found | Where-Object { $_.Name -eq $Name -and $_.Type -eq 'A' })) { $null = Remove-PSGPODnsRecord -Directory $Read -Record $Old -Confirm:$false }
-                $null = Add-PSGPODnsRecord -Directory $Read -Zone $Found -Name $Name -Type A -Data $Data -TimeToLive 1
+                $Read = Get-HMADDirectory -Server $Server
+                $Found = @(Get-HMADDnsZone -Directory $Read -Name $ZoneName | Where-Object Partition -EQ $Partition)[0]
+                foreach ($Old in @(Get-HMADDnsRecord -Directory $Read -Zone $Found | Where-Object { $_.Name -eq $Name -and $_.Type -eq 'A' })) { $null = Remove-HMADDnsRecord -Directory $Read -Record $Old -Confirm:$false }
+                $null = Add-HMADDnsRecord -Directory $Read -Zone $Found -Name $Name -Type A -Data $Data -TimeToLive 1
             }
             # The rename of a zone, as the module does it: for the mocks that do it, then something else
             function Rename-TestZone {
@@ -117,18 +117,18 @@ Describe 'Replication between two domain controllers' -Skip:(-not $Run) {
         BeforeEach {
             # A zone of its own in DomainDnsZones for each one, on both domain controllers
             $ZoneName = "oaduc-stop$(Get-Random -Maximum 99999).$($Read.DomainName)"
-            $Directory = Get-PSGPODirectory -Server $First
-            $null = New-PSGPODnsZone -Directory $Directory -Name $ZoneName -DynamicUpdate None
-            $null = Add-PSGPODnsRecord -Directory $Directory -Zone $ZoneName -Name 'www' -Type A -Data '10.99.7.1' -TimeToLive 1
-            $null = Sync-PSGPOReplication -Directory $Directory -DomainController $Second -Source $First -Partition "DC=DomainDnsZones,$Domain"
+            $Directory = Get-HMADDirectory -Server $First
+            $null = New-HMADDnsZone -Directory $Directory -Name $ZoneName -DynamicUpdate None
+            $null = Add-HMADDnsRecord -Directory $Directory -Zone $ZoneName -Name 'www' -Type A -Data '10.99.7.1' -TimeToLive 1
+            $null = Sync-HMADReplication -Directory $Directory -DomainController $Second -Source $First -Partition "DC=DomainDnsZones,$Domain"
         }
         AfterEach {
-            foreach ($Left in Get-PSGPODnsZone -Directory (Get-PSGPODirectory -Server $First) -Name $ZoneName) { Remove-PSGPODnsZone -Directory (Get-PSGPODirectory -Server $First) -Zone $Left -Confirm:$false }
+            foreach ($Left in Get-HMADDnsZone -Directory (Get-HMADDirectory -Server $First) -Name $ZoneName) { Remove-HMADDnsZone -Directory (Get-HMADDirectory -Server $First) -Zone $Left -Confirm:$false }
         }
 
         It 'Takes with it what was written on the other domain controller only' {
             Set-TestRecord $Second Domain 'elsewhere' '10.99.7.3'
-            Move-PSGPODnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false
+            Move-HMADDnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false
             Get-TestRecord $First Forest | Should -Be @('elsewhere 10.99.7.3', 'www 10.99.7.1')
             Get-TestLeftover $First | Should -BeNullOrEmpty
         }
@@ -141,7 +141,7 @@ Describe 'Replication between two domain controllers' -Skip:(-not $Run) {
                 Rename-TestZone $Connection $DistinguishedName $NewDistinguishedName
                 throw 'The answer never came.'
             } -ParameterFilter { $NewDistinguishedName -like 'DC=..Deleted-*' }
-            { Move-PSGPODnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw 'The answer never came.'
+            { Move-HMADDnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw 'The answer never came.'
             Get-TestRecord $First Domain | Should -Be @('live 10.99.7.4', 'live-there 10.99.7.5', 'www 10.99.7.1') -Because 'the zone is where it was, with the records the DNS servers took in the copy, that of the other domain controller too'
             Get-TestPartition $First | Should -Be @('Domain')
             Get-TestPartition $Second | Should -Be @('Domain')
@@ -155,7 +155,7 @@ Describe 'Replication between two domain controllers' -Skip:(-not $Run) {
             Mock -ModuleName HMAD Start-Sleep { }
             Mock -ModuleName HMAD Rename-PSGPOLdapZone { throw 'No rename.' } -ParameterFilter { $DistinguishedName -like 'DC=..Deleted-*' }
             Mock -ModuleName HMAD Rename-PSGPOLdapZone { Rename-TestZone $Connection $DistinguishedName $NewDistinguishedName; throw 'The answer never came.' } -ParameterFilter { $NewDistinguishedName -like 'DC=..Deleted-*' }
-            { Move-PSGPODnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw "The answer never came. What was done could not be undone (No rename.). The zone and its copy are under these names: DC=..Deleted-$ZoneName,CN=MicrosoftDNS,DC=DomainDnsZones,$Domain ; DC=$ZoneName,CN=MicrosoftDNS,DC=ForestDnsZones,$Domain. Keep one of them*" -Because 'these are the names that are left'
+            { Move-HMADDnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw "The answer never came. What was done could not be undone (No rename.). The zone and its copy are under these names: DC=..Deleted-$ZoneName,CN=MicrosoftDNS,DC=DomainDnsZones,$Domain ; DC=$ZoneName,CN=MicrosoftDNS,DC=ForestDnsZones,$Domain. Keep one of them*" -Because 'these are the names that are left'
             Get-TestRecord $First Forest | Should -Be @('www 10.99.7.1') -Because 'the copy is the only one that answers: it stays'
             Should -Invoke -ModuleName HMAD Write-PSGPOAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'MoveDnsZone' -and $Details.NotUndone -like "DC=..Deleted-$ZoneName,* ; DC=$ZoneName,*" }
             Get-TestLeftover $First | ForEach-Object { Remove-ADObject -Identity $_ -Recursive -Server $First -Confirm:$false }
@@ -172,7 +172,7 @@ Describe 'Replication between two domain controllers' -Skip:(-not $Run) {
                 Set-TestRecord $Second Domain 'newer-there' '10.99.7.21'
                 Rename-TestZone $Connection $DistinguishedName $NewDistinguishedName
             } -ParameterFilter { $NewDistinguishedName -like 'DC=..Deleted-*' }
-            Move-PSGPODnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false
+            Move-HMADDnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false
             Get-TestRecord $First Forest | Should -Be @('newer-here 10.99.7.20', 'newer-there 10.99.7.21', 'www 10.99.7.1')
             Get-TestLeftover $First | Should -BeNullOrEmpty
         }
@@ -186,12 +186,12 @@ Describe 'Replication between two domain controllers' -Skip:(-not $Run) {
                 if ($script:Calls -le $script:Refused) { return [ordered]@{ 'behind.test' = 'refused' } }
                 & $script:Real @PesterBoundParameters
             }
-            Move-PSGPODnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue
+            Move-HMADDnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue
             $Notes | Should -BeNullOrEmpty -Because 'it followed the second time'
             Get-TestLeftover $First | Should -BeNullOrEmpty
             $script:Calls = 0
             $script:Refused = 2
-            Move-PSGPODnsZone -Directory (Get-PSGPODirectory -Server $First) -Zone $ZoneName -Partition Domain -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue
+            Move-HMADDnsZone -Directory (Get-HMADDirectory -Server $First) -Zone $ZoneName -Partition Domain -Confirm:$false -WarningVariable Notes -WarningAction SilentlyContinue
             $Kept = "DC=..Deleted-$ZoneName,CN=MicrosoftDNS,DC=ForestDnsZones,$Domain"
             Get-TestLeftover $First | Should -Be @($Kept)
             "$Notes" | Should -BeLike "*old copy of the zone is kept, as $($Kept): *behind.test (refused)*still in its old partition too on behind.test (refused)*"
@@ -203,7 +203,7 @@ Describe 'Replication between two domain controllers' -Skip:(-not $Run) {
             $Old = "DC=..Deleted-$ZoneName,CN=MicrosoftDNS,DC=DomainDnsZones,$Domain"
             New-ADObject -Name "..Deleted-$ZoneName" -Type dnsZone -Path "CN=MicrosoftDNS,DC=DomainDnsZones,$Domain" -Server $First
             Mock -ModuleName HMAD ConvertFrom-PSGPOGeneralizedTime { [datetime]::UtcNow.AddDays(-2) }
-            { Move-PSGPODnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Force -Confirm:$false -ErrorAction Stop } | Should -Throw "An old copy of the zone $ZoneName was left by its last move: $Old.*"
+            { Move-HMADDnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Force -Confirm:$false -ErrorAction Stop } | Should -Throw "An old copy of the zone $ZoneName was left by its last move: $Old.*"
             Get-TestLeftover $First | Should -Be @($Old)
             Remove-ADObject -Identity $Old -Recursive -Server $First -Confirm:$false
         }
@@ -214,11 +214,11 @@ Describe 'Replication between two domain controllers' -Skip:(-not $Run) {
             $script:Real = & (Get-Module HMAD) { ${function:Receive-PSGPODnsPartition} }
             $script:Other = { New-ADObject -Name "..InProgress-$ZoneName" -Type dnsZone -Path "CN=MicrosoftDNS,DC=ForestDnsZones,$Domain" -Server $First }
             Mock -ModuleName HMAD Receive-PSGPODnsPartition { & $script:Other; & $script:Real @PesterBoundParameters }
-            { Move-PSGPODnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw
+            { Move-HMADDnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw
             Get-TestLeftover $First | Should -Be @($Theirs) -Because 'the copy is not that of this move'
             Get-TestRecord $First Domain | Should -Be @('www 10.99.7.1')
             # While it is there, no move of the zone starts, to any partition, -Force or not
-            foreach ($Partition in 'Forest', 'Legacy') { { Move-PSGPODnsZone -Directory $Directory -Zone $ZoneName -Partition $Partition -Force -Confirm:$false -ErrorAction Stop } | Should -Throw "*is being moved, or its last move stopped less than 30 minutes ago: $Theirs is there*" }
+            foreach ($Partition in 'Forest', 'Legacy') { { Move-HMADDnsZone -Directory $Directory -Zone $ZoneName -Partition $Partition -Force -Confirm:$false -ErrorAction Stop } | Should -Throw "*is being moved, or its last move stopped less than 30 minutes ago: $Theirs is there*" }
             Remove-ADObject -Identity $Theirs -Recursive -Server $First -Confirm:$false
 
             # The zone, renamed by the other move just before this one does
@@ -228,7 +228,7 @@ Describe 'Replication between two domain controllers' -Skip:(-not $Run) {
                 Rename-TestZone $Connection $DistinguishedName $NewDistinguishedName
                 Rename-TestZone $Connection $DistinguishedName $NewDistinguishedName
             } -ParameterFilter { $NewDistinguishedName -like 'DC=..Deleted-*' }
-            { Move-PSGPODnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw
+            { Move-HMADDnsZone -Directory $Directory -Zone $ZoneName -Partition Forest -Confirm:$false -ErrorAction Stop } | Should -Throw
             Get-TestPartition $First | Should -BeNullOrEmpty -Because 'the other move has the zone, and the copy of this one is deleted'
             Get-TestLeftover $First | Should -Be @("DC=..Deleted-$ZoneName,CN=MicrosoftDNS,DC=DomainDnsZones,$Domain")
             Get-TestLeftover $First | ForEach-Object { Remove-ADObject -Identity $_ -Recursive -Server $First -Confirm:$false }
@@ -242,7 +242,7 @@ Describe 'Replication between two domain controllers' -Skip:(-not $Run) {
                         Import-Module $Manifest
                         # As a domain controller that takes long to answer
                         & (Get-Module HMAD) { function script:Send-PSGPODnsPartition { Start-Sleep -Seconds 60; [ordered]@{} } }
-                        Move-PSGPODnsZone -Zone $Name -Partition Forest -Server $Server -Confirm:$false
+                        Move-HMADDnsZone -Zone $Name -Partition Forest -Server $Server -Confirm:$false
                     }).AddArgument((Get-Module HMAD).Path).AddArgument($First).AddArgument($ZoneName)
                 $Running = $Shell.BeginInvoke()
                 $Clock = [System.Diagnostics.Stopwatch]::StartNew()
@@ -258,7 +258,7 @@ Describe 'Replication between two domain controllers' -Skip:(-not $Run) {
     }
 
     It 'Does not convert a zone of a DNS server of Samba, and changes nothing' {
-        { Convert-PSGPODnsZone -Directory (Get-PSGPODirectory -Server $First) -Zone $ZoneName -ZoneFile 'moved.dns' -Confirm:$false -ErrorAction Stop } | Should -Throw '*domain controller of Samba*Nothing was changed*'
+        { Convert-HMADDnsZone -Directory (Get-HMADDirectory -Server $First) -Zone $ZoneName -ZoneFile 'moved.dns' -Confirm:$false -ErrorAction Stop } | Should -Throw '*domain controller of Samba*Nothing was changed*'
         Get-TestPartition $First | Should -Be @('Domain')
         Get-TestDnsAnswer $First "www.$ZoneName" | Should -Be @('10.99.7.1')
     }

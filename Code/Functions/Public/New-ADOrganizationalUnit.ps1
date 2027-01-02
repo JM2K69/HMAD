@@ -82,7 +82,7 @@ function New-ADOrganizationalUnit {
         https://jm2k69.github.io/HMAD/en/reference/commands/new-adorganizationalunit/
 
     .LINK
-        New-PSGPOOrganizationalUnit
+        New-HMADOrganizationalUnit
 
     .LINK
         Remove-ADOrganizationalUnit

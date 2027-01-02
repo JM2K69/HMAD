@@ -50,109 +50,109 @@ chacune avec sa raison.
 
 | Commande | Commande de HMAD derrière | Différences |
 | --- | --- | --- |
-| `Get-ADUser` | `Get-PSGPOObject` | Ne renvoie jamais les ordinateurs. Dans un filtre, `LockedOut` est lu dans lockoutTime, qui reste jusqu'à la prochaine ouverture de session : `Search-ADAccount -LockedOut` donne les comptes verrouillés maintenant. `AccountExpirationDate -notlike "*"` trouve les comptes qui n'expirent jamais ; le module de Microsoft peut n'en trouver aucun. |
-| `New-ADUser` | `New-PSGPOUser` | Quand un attribut ou le mot de passe est refusé, il ne reste rien ; le module de Microsoft laisse un utilisateur désactivé. Un utilisateur activé sans mot de passe est refusé, sauf avec `-PasswordNotRequired $true`. |
-| `Set-ADUser` | `Set-PSGPOObject` | Une valeur vide d'un paramètre vide son attribut. |
-| `Remove-ADUser` | `Remove-PSGPOObject` | Aucune connue. |
-| `Get-ADGroup` | `Get-PSGPOObject` | `-ShowMemberTimeToLive` est une erreur : les membres temporaires ne sont pas lus. |
-| `New-ADGroup` | `New-PSGPOGroup` | Quand un attribut est refusé, le groupe est supprimé. |
-| `Set-ADGroup` | `Set-PSGPOObject` | Une valeur vide d'un paramètre vide son attribut. |
-| `Remove-ADGroup` | `Remove-PSGPOObject` | Aucune connue. |
-| `Get-ADComputer` | `Get-PSGPOObject` | Le mot de passe LAPS n'est pas renvoyé : `Get-PSGPOLapsPassword` le lit et l'inscrit au journal d'audit. Les adresses viennent du DNS de cet ordinateur. |
-| `New-ADComputer` | `New-PSGPOComputer` | Quand un attribut est refusé, le compte est supprimé. |
-| `Set-ADComputer` | `Set-PSGPOObject` | Une valeur vide d'un paramètre vide son attribut. |
-| `Remove-ADComputer` | `Remove-PSGPOObject` | Un ordinateur qui contient d'autres objets est refusé : `Remove-ADObject -Recursive` les supprime avec lui. |
-| `Add-ADGroupMember` | `Add-PSGPOGroupMember` | `-MemberTimeToLive` est une erreur : un membre temporaire n'est pas écrit. Quand un membre est introuvable, aucun n'est ajouté. |
-| `Remove-ADGroupMember` | `Remove-PSGPOGroupMember` | Quand un membre est introuvable, aucun n'est retiré. |
-| `Get-ADGroupMember` | `Get-PSGPOObjectProperty` | Un membre d'un autre domaine n'est pas renvoyé. Une identité connue (`Utilisateurs authentifiés`) est renvoyée comme son objet du domaine, nommé par son SID. `-Recursive` donne aussi les comptes dont le groupe principal est un groupe imbriqué : avec le module de Microsoft, `Users`, qui contient `Domain Users`, n'en a aucun. |
-| `Get-ADPrincipalGroupMembership` | `Get-PSGPOObjectProperty` | Les groupes du domaine seulement. |
-| `Add-ADPrincipalGroupMembership` | `Add-PSGPOGroupMember` | Quand un groupe est introuvable, le compte n'est ajouté à aucun. |
-| `Remove-ADPrincipalGroupMembership` | `Remove-PSGPOGroupMember` | Quand un groupe est introuvable, le compte n'est retiré d'aucun. |
-| `Get-ADAccountAuthorizationGroup` | `Get-PSGPOObject` | Un groupe d'un autre domaine, ou une identité connue qui n'est pas un objet du domaine (`Tout le monde`, `Utilisateurs authentifiés`), n'est pas renvoyé, ni un groupe dont le compte est membre par elle. |
+| `Get-ADUser` | `Get-HMADObject` | Ne renvoie jamais les ordinateurs. Dans un filtre, `LockedOut` est lu dans lockoutTime, qui reste jusqu'à la prochaine ouverture de session : `Search-ADAccount -LockedOut` donne les comptes verrouillés maintenant. `AccountExpirationDate -notlike "*"` trouve les comptes qui n'expirent jamais ; le module de Microsoft peut n'en trouver aucun. |
+| `New-ADUser` | `New-HMADUser` | Quand un attribut ou le mot de passe est refusé, il ne reste rien ; le module de Microsoft laisse un utilisateur désactivé. Un utilisateur activé sans mot de passe est refusé, sauf avec `-PasswordNotRequired $true`. |
+| `Set-ADUser` | `Set-HMADObject` | Une valeur vide d'un paramètre vide son attribut. |
+| `Remove-ADUser` | `Remove-HMADObject` | Aucune connue. |
+| `Get-ADGroup` | `Get-HMADObject` | `-ShowMemberTimeToLive` est une erreur : les membres temporaires ne sont pas lus. |
+| `New-ADGroup` | `New-HMADGroup` | Quand un attribut est refusé, le groupe est supprimé. |
+| `Set-ADGroup` | `Set-HMADObject` | Une valeur vide d'un paramètre vide son attribut. |
+| `Remove-ADGroup` | `Remove-HMADObject` | Aucune connue. |
+| `Get-ADComputer` | `Get-HMADObject` | Le mot de passe LAPS n'est pas renvoyé : `Get-HMADLapsPassword` le lit et l'inscrit au journal d'audit. Les adresses viennent du DNS de cet ordinateur. |
+| `New-ADComputer` | `New-HMADComputer` | Quand un attribut est refusé, le compte est supprimé. |
+| `Set-ADComputer` | `Set-HMADObject` | Une valeur vide d'un paramètre vide son attribut. |
+| `Remove-ADComputer` | `Remove-HMADObject` | Un ordinateur qui contient d'autres objets est refusé : `Remove-ADObject -Recursive` les supprime avec lui. |
+| `Add-ADGroupMember` | `Add-HMADGroupMember` | `-MemberTimeToLive` est une erreur : un membre temporaire n'est pas écrit. Quand un membre est introuvable, aucun n'est ajouté. |
+| `Remove-ADGroupMember` | `Remove-HMADGroupMember` | Quand un membre est introuvable, aucun n'est retiré. |
+| `Get-ADGroupMember` | `Get-HMADObjectProperty` | Un membre d'un autre domaine n'est pas renvoyé. Une identité connue (`Utilisateurs authentifiés`) est renvoyée comme son objet du domaine, nommé par son SID. `-Recursive` donne aussi les comptes dont le groupe principal est un groupe imbriqué : avec le module de Microsoft, `Users`, qui contient `Domain Users`, n'en a aucun. |
+| `Get-ADPrincipalGroupMembership` | `Get-HMADObjectProperty` | Les groupes du domaine seulement. |
+| `Add-ADPrincipalGroupMembership` | `Add-HMADGroupMember` | Quand un groupe est introuvable, le compte n'est ajouté à aucun. |
+| `Remove-ADPrincipalGroupMembership` | `Remove-HMADGroupMember` | Quand un groupe est introuvable, le compte n'est retiré d'aucun. |
+| `Get-ADAccountAuthorizationGroup` | `Get-HMADObject` | Un groupe d'un autre domaine, ou une identité connue qui n'est pas un objet du domaine (`Tout le monde`, `Utilisateurs authentifiés`), n'est pas renvoyé, ni un groupe dont le compte est membre par elle. |
 
 ### Comptes
 
 | Commande | Commande de HMAD derrière | Différences |
 | --- | --- | --- |
-| `Enable-ADAccount` | `Enable-PSGPOAccount` | Aucune connue. |
-| `Disable-ADAccount` | `Disable-PSGPOAccount` | Aucune connue. |
-| `Unlock-ADAccount` | `Unlock-PSGPOAccount` | Aucune connue. |
-| `Search-ADAccount` | `Find-PSGPOObject` | `-PasswordExpired` donne les comptes dont la propriété `PasswordExpired` est vraie, y compris ceux qui doivent changer leur mot de passe à la prochaine ouverture de session. Le module de Microsoft peut n'en renvoyer aucun, alors que son `Get-ADUser` les dit expirés : vérifiez ce qu'un script fait d'eux. Un compte qui n'a jamais ouvert de session est inactif. Sans `-DateTime` ni `-TimeSpan` : 10 jours à venir pour `-AccountExpiring`, 15 jours passés pour `-AccountInactive`. |
-| `Set-ADAccountPassword` | `Set-PSGPOAccountPassword` | Ne demande jamais de mot de passe : sans `-NewPassword`, ou sans `-Reset` ni `-OldPassword`, c'est une erreur. Le mot de passe ne passe que par une connexion chiffrée. |
-| `Set-ADAccountControl` | `Set-PSGPOObject` | Aucune connue. |
-| `Set-ADAccountExpiration` | `Set-PSGPOObject` | Aucune connue. |
-| `Clear-ADAccountExpiration` | `Set-PSGPOObject` | Aucune connue. |
+| `Enable-ADAccount` | `Enable-HMADAccount` | Aucune connue. |
+| `Disable-ADAccount` | `Disable-HMADAccount` | Aucune connue. |
+| `Unlock-ADAccount` | `Unlock-HMADAccount` | Aucune connue. |
+| `Search-ADAccount` | `Find-HMADObject` | `-PasswordExpired` donne les comptes dont la propriété `PasswordExpired` est vraie, y compris ceux qui doivent changer leur mot de passe à la prochaine ouverture de session. Le module de Microsoft peut n'en renvoyer aucun, alors que son `Get-ADUser` les dit expirés : vérifiez ce qu'un script fait d'eux. Un compte qui n'a jamais ouvert de session est inactif. Sans `-DateTime` ni `-TimeSpan` : 10 jours à venir pour `-AccountExpiring`, 15 jours passés pour `-AccountInactive`. |
+| `Set-ADAccountPassword` | `Set-HMADAccountPassword` | Ne demande jamais de mot de passe : sans `-NewPassword`, ou sans `-Reset` ni `-OldPassword`, c'est une erreur. Le mot de passe ne passe que par une connexion chiffrée. |
+| `Set-ADAccountControl` | `Set-HMADObject` | Aucune connue. |
+| `Set-ADAccountExpiration` | `Set-HMADObject` | Aucune connue. |
+| `Clear-ADAccountExpiration` | `Set-HMADObject` | Aucune connue. |
 
 ### Objets et unités d'organisation
 
 | Commande | Commande de HMAD derrière | Différences |
 | --- | --- | --- |
-| `Get-ADObject` | `Get-PSGPODirectoryEntry` | `-IncludeDeletedObjects` trouve les objets supprimés ; HMAD ne les restaure pas. |
-| `New-ADObject` | `New-PSGPOContact`, `New-PSGPOUser`, `New-PSGPOGroup`… | Un utilisateur, un groupe et un ordinateur reçoivent les valeurs par défaut de `New-ADUser`, `New-ADGroup` et `New-ADComputer`. |
-| `Set-ADObject` | `Set-PSGPOObject` | Les noms, les mots de passe et le schéma sont refusés. |
-| `Remove-ADObject` | `Remove-PSGPOObject` | `-IncludeDeletedObjects` est une erreur : un objet déjà supprimé n'est pas effacé pour de bon. |
-| `Rename-ADObject` | `Rename-PSGPOObject` | Aucune connue. |
-| `Move-ADObject` | `Move-PSGPOObject` | `-TargetServer` est une erreur : un objet reste dans son domaine. |
-| `Get-ADOrganizationalUnit` | `Get-PSGPODirectory` | Aucune connue. |
-| `New-ADOrganizationalUnit` | `New-PSGPOOrganizationalUnit` | Protégée contre la suppression accidentelle par défaut, comme avec le module de Microsoft. Quand un attribut est refusé, l'unité est supprimée. |
-| `Set-ADOrganizationalUnit` | `Set-PSGPOObject` | Une valeur vide d'un paramètre vide son attribut. |
-| `Remove-ADOrganizationalUnit` | `Remove-PSGPOObject` | Aucune connue. |
+| `Get-ADObject` | `Get-HMADDirectoryEntry` | `-IncludeDeletedObjects` trouve les objets supprimés ; HMAD ne les restaure pas. |
+| `New-ADObject` | `New-HMADContact`, `New-HMADUser`, `New-HMADGroup`… | Un utilisateur, un groupe et un ordinateur reçoivent les valeurs par défaut de `New-ADUser`, `New-ADGroup` et `New-ADComputer`. |
+| `Set-ADObject` | `Set-HMADObject` | Les noms, les mots de passe et le schéma sont refusés. |
+| `Remove-ADObject` | `Remove-HMADObject` | `-IncludeDeletedObjects` est une erreur : un objet déjà supprimé n'est pas effacé pour de bon. |
+| `Rename-ADObject` | `Rename-HMADObject` | Aucune connue. |
+| `Move-ADObject` | `Move-HMADObject` | `-TargetServer` est une erreur : un objet reste dans son domaine. |
+| `Get-ADOrganizationalUnit` | `Get-HMADDirectory` | Aucune connue. |
+| `New-ADOrganizationalUnit` | `New-HMADOrganizationalUnit` | Protégée contre la suppression accidentelle par défaut, comme avec le module de Microsoft. Quand un attribut est refusé, l'unité est supprimée. |
+| `Set-ADOrganizationalUnit` | `Set-HMADObject` | Une valeur vide d'un paramètre vide son attribut. |
+| `Remove-ADOrganizationalUnit` | `Remove-HMADObject` | Aucune connue. |
 
 ### Domaine, forêt et contrôleurs de domaine
 
 | Commande | Commande de HMAD derrière | Différences |
 | --- | --- | --- |
-| `Get-ADRootDSE` | `Get-PSGPODirectory` | Les niveaux fonctionnels sont des textes. `supportedControl` et `supportedCapabilities` ont les OID sans leur nom. |
-| `Get-ADDomain` | `Get-PSGPODirectory` | `-Current` donne le domaine avec lequel HMAD travaille, pour l'ordinateur comme pour l'utilisateur. `DomainMode` est un texte. |
-| `Get-ADForest` | `Get-PSGPOReplicationSite` | Idem pour `-Current`. `ForestMode` est un texte. `CrossForestReferences` est toujours vide. |
-| `Get-ADDomainController` | `Get-PSGPOReplicationServer` | `-Discover` choisit parmi les contrôleurs de domaine de l'annuaire sans leur demander s'ils répondent ; `-Service ADWS` n'est pas vérifié. `-Server` et `-Credential` sont acceptés aussi avec `-Discover`. |
-| `Move-ADDirectoryServer` | `Move-PSGPOReplicationServer` | Ne fait rien quand le serveur est déjà dans le site. |
-| `Get-ADDomainControllerPasswordReplicationPolicy` | `Get-PSGPOObject` | Un contrôleur de domaine en écriture est une erreur. `-Allowed` est le choix par défaut. |
-| `Get-ADOptionalFeature` | `Get-PSGPOObject` | Aucune connue. |
-| `Get-ADTrust` | `Get-PSGPOObject` | Lecture dans l'annuaire ; la relation d'approbation n'est pas testée. |
-| `Get-ADServiceAccount` | `Get-PSGPOObject` | Jamais le mot de passe d'un compte de service administré de groupe. |
-| `Get-ADComputerServiceAccount` | `Get-PSGPOObject` | Les comptes autonomes, liés à l'ordinateur. Ceux de groupe ne sont pas liés à un ordinateur. |
+| `Get-ADRootDSE` | `Get-HMADDirectory` | Les niveaux fonctionnels sont des textes. `supportedControl` et `supportedCapabilities` ont les OID sans leur nom. |
+| `Get-ADDomain` | `Get-HMADDirectory` | `-Current` donne le domaine avec lequel HMAD travaille, pour l'ordinateur comme pour l'utilisateur. `DomainMode` est un texte. |
+| `Get-ADForest` | `Get-HMADReplicationSite` | Idem pour `-Current`. `ForestMode` est un texte. `CrossForestReferences` est toujours vide. |
+| `Get-ADDomainController` | `Get-HMADReplicationServer` | `-Discover` choisit parmi les contrôleurs de domaine de l'annuaire sans leur demander s'ils répondent ; `-Service ADWS` n'est pas vérifié. `-Server` et `-Credential` sont acceptés aussi avec `-Discover`. |
+| `Move-ADDirectoryServer` | `Move-HMADReplicationServer` | Ne fait rien quand le serveur est déjà dans le site. |
+| `Get-ADDomainControllerPasswordReplicationPolicy` | `Get-HMADObject` | Un contrôleur de domaine en écriture est une erreur. `-Allowed` est le choix par défaut. |
+| `Get-ADOptionalFeature` | `Get-HMADObject` | Aucune connue. |
+| `Get-ADTrust` | `Get-HMADObject` | Lecture dans l'annuaire ; la relation d'approbation n'est pas testée. |
+| `Get-ADServiceAccount` | `Get-HMADObject` | Jamais le mot de passe d'un compte de service administré de groupe. |
+| `Get-ADComputerServiceAccount` | `Get-HMADObject` | Les comptes autonomes, liés à l'ordinateur. Ceux de groupe ne sont pas liés à un ordinateur. |
 
 ### Stratégies de mot de passe
 
 | Commande | Commande de HMAD derrière | Différences |
 | --- | --- | --- |
-| `Get-ADDefaultDomainPasswordPolicy` | `Get-PSGPODefaultPasswordPolicy` | Lecture à la tête du domaine. `-Current` donne le domaine avec lequel HMAD travaille. |
-| `Set-ADDefaultDomainPasswordPolicy` | `Set-PSGPOObject` | Les paramètres sont d'abord vérifiés ensemble. Voir [plus bas](#la-strategie-de-mot-de-passe-du-domaine) ce qu'une stratégie de groupe en fait. |
-| `Get-ADFineGrainedPasswordPolicy` | `Get-PSGPOFineGrainedPasswordPolicy` | Un compte qui n'a pas le droit de lire les stratégies n'obtient rien, et pas d'erreur. |
-| `New-ADFineGrainedPasswordPolicy` | `New-PSGPOFineGrainedPasswordPolicy` | `ReversibleEncryptionEnabled` vaut faux quand il n'est pas donné ; donnez-le dans un script qui doit faire la même chose avec les deux modules. Les paramètres sont d'abord vérifiés ensemble. |
-| `Set-ADFineGrainedPasswordPolicy` | `Set-PSGPOFineGrainedPasswordPolicy` | Les paramètres sont d'abord vérifiés ensemble. |
-| `Remove-ADFineGrainedPasswordPolicy` | `Remove-PSGPOFineGrainedPasswordPolicy` | Aucune connue. |
-| `Get-ADFineGrainedPasswordPolicySubject` | `Get-PSGPOFineGrainedPasswordPolicy` | Aucune connue. |
-| `Add-ADFineGrainedPasswordPolicySubject` | `Add-PSGPOFineGrainedPasswordPolicySubject` | Un ordinateur est refusé. HMAD avertit pour un groupe dont les membres ne reçoivent pas la stratégie. |
-| `Remove-ADFineGrainedPasswordPolicySubject` | `Remove-PSGPOFineGrainedPasswordPolicySubject` | Aucune connue. |
-| `Get-ADUserResultantPasswordPolicy` | `Get-PSGPOResultantPasswordPolicy` | Aucune connue. |
+| `Get-ADDefaultDomainPasswordPolicy` | `Get-HMADDefaultPasswordPolicy` | Lecture à la tête du domaine. `-Current` donne le domaine avec lequel HMAD travaille. |
+| `Set-ADDefaultDomainPasswordPolicy` | `Set-HMADObject` | Les paramètres sont d'abord vérifiés ensemble. Voir [plus bas](#la-strategie-de-mot-de-passe-du-domaine) ce qu'une stratégie de groupe en fait. |
+| `Get-ADFineGrainedPasswordPolicy` | `Get-HMADFineGrainedPasswordPolicy` | Un compte qui n'a pas le droit de lire les stratégies n'obtient rien, et pas d'erreur. |
+| `New-ADFineGrainedPasswordPolicy` | `New-HMADFineGrainedPasswordPolicy` | `ReversibleEncryptionEnabled` vaut faux quand il n'est pas donné ; donnez-le dans un script qui doit faire la même chose avec les deux modules. Les paramètres sont d'abord vérifiés ensemble. |
+| `Set-ADFineGrainedPasswordPolicy` | `Set-HMADFineGrainedPasswordPolicy` | Les paramètres sont d'abord vérifiés ensemble. |
+| `Remove-ADFineGrainedPasswordPolicy` | `Remove-HMADFineGrainedPasswordPolicy` | Aucune connue. |
+| `Get-ADFineGrainedPasswordPolicySubject` | `Get-HMADFineGrainedPasswordPolicy` | Aucune connue. |
+| `Add-ADFineGrainedPasswordPolicySubject` | `Add-HMADFineGrainedPasswordPolicySubject` | Un ordinateur est refusé. HMAD avertit pour un groupe dont les membres ne reçoivent pas la stratégie. |
+| `Remove-ADFineGrainedPasswordPolicySubject` | `Remove-HMADFineGrainedPasswordPolicySubject` | Aucune connue. |
+| `Get-ADUserResultantPasswordPolicy` | `Get-HMADResultantPasswordPolicy` | Aucune connue. |
 
 ### Sites et réplication
 
 | Commande | Commande de HMAD derrière | Différences |
 | --- | --- | --- |
-| `Get-ADReplicationSite` | `Get-PSGPOReplicationSite` | Sans paramètre, le site du sous-réseau de cet ordinateur, sinon celui du contrôleur de domaine. Hors de Windows, le planning est celui d'HMAD. |
-| `New-ADReplicationSite` | `New-PSGPOReplicationSite` | Quand une étape est refusée, les précédentes sont annulées. |
-| `Set-ADReplicationSite` | `Set-PSGPOReplicationSite` | Le KCC de Samba ne lit qu'une partie des options. Quand une étape est refusée, les précédentes sont annulées. |
-| `Remove-ADReplicationSite` | `Remove-PSGPOReplicationSite` | Un site qui a des contrôleurs de domaine est refusé, tout comme le dernier. Le site est d'abord retiré de ses liens de sites et de ses sous-réseaux. |
-| `Get-ADReplicationSubnet` | `Get-PSGPOReplicationSubnet` | Aucune connue. |
-| `New-ADReplicationSubnet` | `New-PSGPOReplicationSubnet` | Une adresse qui n'est pas celle de son réseau est refusée avant l'envoi. |
-| `Set-ADReplicationSubnet` | `Set-PSGPOReplicationSubnet` | Aucune connue. |
-| `Remove-ADReplicationSubnet` | `Remove-PSGPOReplicationSubnet` | Aucune connue. |
-| `Get-ADReplicationSiteLink` | `Get-PSGPOReplicationSiteLink` | Hors de Windows, le planning est celui d'HMAD. |
-| `New-ADReplicationSiteLink` | `New-PSGPOReplicationSiteLink` | Un lien d'un seul site est accepté ; un lien sans site est refusé. |
-| `Set-ADReplicationSiteLink` | `Set-PSGPOReplicationSiteLink` | Un lien d'un seul site est accepté ; un lien sans site est refusé. |
-| `Remove-ADReplicationSiteLink` | `Remove-PSGPOReplicationSiteLink` | Le lien est d'abord retiré de ses ponts. |
-| `Get-ADReplicationSiteLinkBridge` | `Get-PSGPOReplicationSiteLinkBridge` | Aucune connue. |
-| `New-ADReplicationSiteLinkBridge` | `New-PSGPOReplicationSiteLinkBridge` | Aucune connue. |
-| `Set-ADReplicationSiteLinkBridge` | `Set-PSGPOReplicationSiteLinkBridge` | Aucune connue. |
-| `Remove-ADReplicationSiteLinkBridge` | `Remove-PSGPOReplicationSiteLinkBridge` | Aucune connue. |
-| `Get-ADReplicationConnection` | `Get-PSGPOReplicationConnection` | Hors de Windows, le planning est celui d'HMAD. |
-| `Set-ADReplicationConnection` | `Set-PSGPOReplicationConnection` | Une connexion du KCC devient une connexion faite à la main. Microsoft n'a pas de commande pour en créer ou en supprimer une : `New-PSGPOReplicationConnection` et `Remove-PSGPOReplicationConnection` le font. |
-| `Get-ADReplicationPartnerMetadata` | `Get-PSGPOReplicationConnection` | Lecture dans les attributs repsFrom et repsTo de chaque contrôleur de domaine, avec les droits d'un administrateur. `IntersiteTransport` n'est pas donné, et `Writable` vaut faux sur un contrôleur de domaine Samba. |
-| `Get-ADReplicationUpToDatenessVectorTable` | `Get-PSGPOReplicationServer` | Lecture dans l'attribut replUpToDateVector, avec les droits d'un administrateur. Les anciens contrôleurs de domaine y figurent, sans partenaire. |
-| `Sync-ADObject` | `Sync-PSGPOReplication` | Un contrôleur de domaine Samba réplique tout le contexte de nommage de l'objet, pas l'objet seul. `-PasswordOnly` y est une erreur, et Linux a besoin de python3-samba pour le solliciter. |
+| `Get-ADReplicationSite` | `Get-HMADReplicationSite` | Sans paramètre, le site du sous-réseau de cet ordinateur, sinon celui du contrôleur de domaine. Hors de Windows, le planning est celui d'HMAD. |
+| `New-ADReplicationSite` | `New-HMADReplicationSite` | Quand une étape est refusée, les précédentes sont annulées. |
+| `Set-ADReplicationSite` | `Set-HMADReplicationSite` | Le KCC de Samba ne lit qu'une partie des options. Quand une étape est refusée, les précédentes sont annulées. |
+| `Remove-ADReplicationSite` | `Remove-HMADReplicationSite` | Un site qui a des contrôleurs de domaine est refusé, tout comme le dernier. Le site est d'abord retiré de ses liens de sites et de ses sous-réseaux. |
+| `Get-ADReplicationSubnet` | `Get-HMADReplicationSubnet` | Aucune connue. |
+| `New-ADReplicationSubnet` | `New-HMADReplicationSubnet` | Une adresse qui n'est pas celle de son réseau est refusée avant l'envoi. |
+| `Set-ADReplicationSubnet` | `Set-HMADReplicationSubnet` | Aucune connue. |
+| `Remove-ADReplicationSubnet` | `Remove-HMADReplicationSubnet` | Aucune connue. |
+| `Get-ADReplicationSiteLink` | `Get-HMADReplicationSiteLink` | Hors de Windows, le planning est celui d'HMAD. |
+| `New-ADReplicationSiteLink` | `New-HMADReplicationSiteLink` | Un lien d'un seul site est accepté ; un lien sans site est refusé. |
+| `Set-ADReplicationSiteLink` | `Set-HMADReplicationSiteLink` | Un lien d'un seul site est accepté ; un lien sans site est refusé. |
+| `Remove-ADReplicationSiteLink` | `Remove-HMADReplicationSiteLink` | Le lien est d'abord retiré de ses ponts. |
+| `Get-ADReplicationSiteLinkBridge` | `Get-HMADReplicationSiteLinkBridge` | Aucune connue. |
+| `New-ADReplicationSiteLinkBridge` | `New-HMADReplicationSiteLinkBridge` | Aucune connue. |
+| `Set-ADReplicationSiteLinkBridge` | `Set-HMADReplicationSiteLinkBridge` | Aucune connue. |
+| `Remove-ADReplicationSiteLinkBridge` | `Remove-HMADReplicationSiteLinkBridge` | Aucune connue. |
+| `Get-ADReplicationConnection` | `Get-HMADReplicationConnection` | Hors de Windows, le planning est celui d'HMAD. |
+| `Set-ADReplicationConnection` | `Set-HMADReplicationConnection` | Une connexion du KCC devient une connexion faite à la main. Microsoft n'a pas de commande pour en créer ou en supprimer une : `New-HMADReplicationConnection` et `Remove-HMADReplicationConnection` le font. |
+| `Get-ADReplicationPartnerMetadata` | `Get-HMADReplicationConnection` | Lecture dans les attributs repsFrom et repsTo de chaque contrôleur de domaine, avec les droits d'un administrateur. `IntersiteTransport` n'est pas donné, et `Writable` vaut faux sur un contrôleur de domaine Samba. |
+| `Get-ADReplicationUpToDatenessVectorTable` | `Get-HMADReplicationServer` | Lecture dans l'attribut replUpToDateVector, avec les droits d'un administrateur. Les anciens contrôleurs de domaine y figurent, sans partenaire. |
+| `Sync-ADObject` | `Sync-HMADReplication` | Un contrôleur de domaine Samba réplique tout le contexte de nommage de l'objet, pas l'objet seul. `-PasswordOnly` y est une erreur, et Linux a besoin de python3-samba pour le solliciter. |
 
 ## La stratégie de mot de passe du domaine
 

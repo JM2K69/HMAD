@@ -41,7 +41,7 @@ Function Set-GPPermission {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/set-gppermission/
     .LINK
-        Set-PSGPOPermission
+        Set-HMADPermission
     #>
     [CmdletBinding(DefaultParameterSetName = 'PermissionOne(GUID)', SupportsShouldProcess)]
     [Alias('Set-GPPermissions')]

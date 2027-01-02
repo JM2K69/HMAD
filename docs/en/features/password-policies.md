@@ -116,7 +116,7 @@ For a group, the view shows the PSO its members get through it, when no closer P
 
 By default, only the administrators of the domain read and change the PSOs: another account sees
 an empty container, and **New...** is greyed. The changes go to the audit log of HMAD
-(`Get-PSGPOAuditLog`): `NewPasswordPolicy`, `SetPasswordPolicy` (what changed, the subjects added
+(`Get-HMADAuditLog`): `NewPasswordPolicy`, `SetPasswordPolicy` (what changed, the subjects added
 and removed), `RemovePasswordPolicy`.
 
 ## The commands
@@ -125,14 +125,14 @@ The same, from the command line:
 
 | Command | |
 |---|---|
-| [`Get-PSGPOFineGrainedPasswordPolicy`](../reference/commands/get-psgpofinegrainedpasswordpolicy.md) | the PSOs, by order of priority |
-| [`Get-PSGPODefaultPasswordPolicy`](../reference/commands/get-psgpodefaultpasswordpolicy.md) | the password policy of the domain |
-| [`New-PSGPOFineGrainedPasswordPolicy`](../reference/commands/new-psgpofinegrainedpasswordpolicy.md) | creates a PSO, with the settings of the Administrative Center by default |
-| [`Set-PSGPOFineGrainedPasswordPolicy`](../reference/commands/set-psgpofinegrainedpasswordpolicy.md) | changes, renames, protects a PSO |
-| [`Remove-PSGPOFineGrainedPasswordPolicy`](../reference/commands/remove-psgpofinegrainedpasswordpolicy.md) | deletes a PSO |
-| [`Add-PSGPOFineGrainedPasswordPolicySubject`](../reference/commands/add-psgpofinegrainedpasswordpolicysubject.md) | applies a PSO to users and groups |
-| [`Remove-PSGPOFineGrainedPasswordPolicySubject`](../reference/commands/remove-psgpofinegrainedpasswordpolicysubject.md) | stops applying it |
-| [`Get-PSGPOResultantPasswordPolicy`](../reference/commands/get-psgporesultantpasswordpolicy.md) | the PSO that applies to a user, and why |
+| [`Get-HMADFineGrainedPasswordPolicy`](../reference/commands/get-hmadfinegrainedpasswordpolicy.md) | the PSOs, by order of priority |
+| [`Get-HMADDefaultPasswordPolicy`](../reference/commands/get-hmaddefaultpasswordpolicy.md) | the password policy of the domain |
+| [`New-HMADFineGrainedPasswordPolicy`](../reference/commands/new-hmadfinegrainedpasswordpolicy.md) | creates a PSO, with the settings of the Administrative Center by default |
+| [`Set-HMADFineGrainedPasswordPolicy`](../reference/commands/set-hmadfinegrainedpasswordpolicy.md) | changes, renames, protects a PSO |
+| [`Remove-HMADFineGrainedPasswordPolicy`](../reference/commands/remove-hmadfinegrainedpasswordpolicy.md) | deletes a PSO |
+| [`Add-HMADFineGrainedPasswordPolicySubject`](../reference/commands/add-hmadfinegrainedpasswordpolicysubject.md) | applies a PSO to users and groups |
+| [`Remove-HMADFineGrainedPasswordPolicySubject`](../reference/commands/remove-hmadfinegrainedpasswordpolicysubject.md) | stops applying it |
+| [`Get-HMADResultantPasswordPolicy`](../reference/commands/get-hmadresultantpasswordpolicy.md) | the PSO that applies to a user, and why |
 
 A duration is a `TimeSpan` (`180.00:00:00` is 180 days); a `MaxPasswordAge` of zero means that the
 passwords never expire, a `LockoutDuration` of zero that the account stays locked until an

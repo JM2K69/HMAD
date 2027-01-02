@@ -74,7 +74,7 @@ function Initialize-PSGPOPolicyAnalyzerView {
             return
         }
         try {
-            $analyzer.Directory = Get-PSGPODirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
+            $analyzer.Directory = Get-HMADDirectory @read -ErrorAction Stop -WarningAction SilentlyContinue
         } catch {
             $analyzerGposErrorTextBlock.Text = Get-PSGPOText 'The domain could not be read: {0}' $_.Exception.GetBaseException().Message
         }
@@ -251,7 +251,7 @@ function Initialize-PSGPOPolicyAnalyzerView {
         Update-AnalyzerSetsList
     }
 
-    # --- The settings of a set written in a GPO of the domain (Import-PSGPOPolicyRuleSet) ----------
+    # --- The settings of a set written in a GPO of the domain (Import-HMADPolicyRuleSet) ----------
 
     function Open-AnalyzerApplyForm {
         $item = $analyzerSetsList.SelectedItem
@@ -335,7 +335,7 @@ function Initialize-PSGPOPolicyAnalyzerView {
         if (-not $path) { $analyzerFileErrorTextBlock.Text = Get-PSGPOText 'Give the path.'; return }
         try {
             if ($analyzer.FileMode -eq 'Gpmc') {
-                $set = Get-PSGPOPolicyRuleSet -GpmcBackupPath $path -ErrorAction Stop -WarningAction SilentlyContinue
+                $set = Get-HMADPolicyRuleSet -GpmcBackupPath $path -ErrorAction Stop -WarningAction SilentlyContinue
                 $analyzer.Sets.Add([AvaloniaPolicyRuleSetItem]@{ Name = $set.Name; Detail = Get-AnalyzerSetDetail -RuleSet $set -Kind Gpmc; Path = $set.Path; Kind = 'Gpmc'; RuleSet = $set; IsChecked = $true })
                 $analyzerFilePanel.IsVisible = $false
                 Update-AnalyzerSetsList
@@ -349,7 +349,7 @@ function Initialize-PSGPOPolicyAnalyzerView {
             }
             if ($analyzer.FileMode -eq 'Save') {
                 $item = $analyzer.SetToSave
-                $file = Export-PSGPOPolicyRuleSet -RuleSet $item.RuleSet -Path $path -Force -Confirm:$false -ErrorAction Stop
+                $file = Export-HMADPolicyRuleSet -RuleSet $item.RuleSet -Path $path -Force -Confirm:$false -ErrorAction Stop
                 # The set is now this file: listed with the others of the folder when it is there.
                 $item.RuleSet.Path = $file.FullName
                 $item.Path = $file.FullName
@@ -360,7 +360,7 @@ function Initialize-PSGPOPolicyAnalyzerView {
                 }
                 $analyzerSetsStatusTextBlock.Text = Get-PSGPOText 'Saved: {0}' $file.FullName
             } else {
-                $file = Export-PSGPOPolicyRuleComparison -InputObject @($analyzer.Shown | ForEach-Object { $_.Source }) -Path $path -All:([bool]$analyzerFileAllCheckBox.IsChecked) -Force -Confirm:$false -ErrorAction Stop
+                $file = Export-HMADPolicyRuleComparison -InputObject @($analyzer.Shown | ForEach-Object { $_.Source }) -Path $path -All:([bool]$analyzerFileAllCheckBox.IsChecked) -Force -Confirm:$false -ErrorAction Stop
                 $analyzerSummaryTextBlock.Text = Get-PSGPOText 'Exported: {0}' $file.FullName
             }
             $analyzerFilePanel.IsVisible = $false
@@ -455,7 +455,7 @@ function Initialize-PSGPOPolicyAnalyzerView {
                         $saved = $null
                         if ($folder) {
                             try {
-                                $saved = Export-PSGPOPolicyRuleSet -RuleSet $set -Path (Join-Path $folder "$($set.Name).PolicyRules") -Confirm:$false -ErrorAction Stop
+                                $saved = Export-HMADPolicyRuleSet -RuleSet $set -Path (Join-Path $folder "$($set.Name).PolicyRules") -Confirm:$false -ErrorAction Stop
                                 $set.Path = $saved.FullName
                                 $notes.Add((Get-PSGPOText 'The effective state is saved in {0}.' $saved.FullName))
                             } catch {

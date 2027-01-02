@@ -11,7 +11,7 @@ function Sync-ADObject {
 
         A domain controller of Windows replicates the object alone. One of Samba has no such
         operation: it replicates the whole naming context the object is in, and the object with it.
-        To replicate everything, between any domain controllers, use Sync-PSGPOReplication. The
+        To replicate everything, between any domain controllers, use Sync-HMADReplication. The
         replication is written to the audit log of HMAD.
 
     .PARAMETER Object
@@ -54,7 +54,7 @@ function Sync-ADObject {
         https://jm2k69.github.io/HMAD/en/reference/commands/sync-adobject/
 
     .LINK
-        Sync-PSGPOReplication
+        Sync-HMADReplication
 
     .LINK
         Get-ADReplicationPartnerMetadata

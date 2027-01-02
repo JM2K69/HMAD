@@ -88,6 +88,6 @@ The users of a group, with their office.
 
 ## Voir aussi
 
-- [Get-PSGPOObjectProperty](get-psgpoobjectproperty.md)
+- [Get-HMADObjectProperty](get-hmadobjectproperty.md)
 - [Add-ADGroupMember](add-adgroupmember.md)
 - [Toutes les commandes](../commands.md)

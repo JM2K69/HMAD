@@ -18,9 +18,9 @@ vous avez dans HMAD ce qu'il vous faut : `Uninstall-PSResource -Name OADUC`.
 
 ## Les commandes
 
-Une commande garde son verbe et ses paramètres : `OADUC` devient `PSGPO` dans son nom. `Get-OADUCObject`
-est [`Get-PSGPOObject`](../reference/commands/get-psgpoobject.md), `New-OADUCUser` est
-[`New-PSGPOUser`](../reference/commands/new-psgpouser.md). Les consoles ont leurs propres noms :
+Une commande garde son verbe et ses paramètres : `OADUC` devient `HMAD` dans son nom. `Get-OADUCObject`
+est [`Get-HMADObject`](../reference/commands/get-hmadobject.md), `New-OADUCUser` est
+[`New-HMADUser`](../reference/commands/new-hmaduser.md). Les consoles ont leurs propres noms :
 
 | OADUC | HMAD |
 |---|---|
@@ -51,8 +51,8 @@ HMAD retrouve les rôles de la délégation et les serveurs DHCP qu'OADUC a écr
   entier : un avertissement, et les consoles, disent pourquoi ; ceux de HMAD servent comme avant.
 
 ```powershell
-(Get-PSGPOConfiguration).Oaduc                             # ce que HMAD a trouvé, ou pourquoi il ne le lit pas
-Get-PSGPODelegationRole | Format-Table Name, Source        # Source : HMAD ou OADUC
+(Get-HMADConfiguration).Oaduc                             # ce que HMAD a trouvé, ou pourquoi il ne le lit pas
+Get-HMADDelegationRole | Format-Table Name, Source        # Source : HMAD ou OADUC
 ```
 
 Les rôles déjà accordés dans le domaine ne demandent rien : ce sont des autorisations de l'annuaire, HMAD
@@ -66,7 +66,7 @@ ils se règlent dans [la fenêtre de la configuration](../features/configuration
 
 - Les modifications écrites par OADUC sont affichées avec celles de HMAD, par [la fenêtre du journal
   d'audit](../features/audit-log.md#les-modifications-doaduc) et par
-  [`Get-PSGPOAuditLog`](../reference/commands/get-psgpoauditlog.md) : **Module** dit lequel des deux a
+  [`Get-HMADAuditLog`](../reference/commands/get-hmadauditlog.md) : **Module** dit lequel des deux a
   écrit une modification. HMAD les lit sur un partage commun aux deux, et dans le dossier d'OADUC quand il
   a le sien.
 - [La rétention](../features/audit-log.md#retention-et-archives) de HMAD archive aussi les anciens mois

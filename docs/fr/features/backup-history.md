@@ -25,7 +25,7 @@ montre en frise.
 saisi au-dessus de la frise. La même chose en ligne de commande, pour une tâche planifiée :
 
 ```powershell
-Backup-PSGPO -Path /srv/gpo-backups -Comment 'CHG-1024 : signature SMB'
+Backup-HMADGpo -Path /srv/gpo-backups -Comment 'CHG-1024 : signature SMB'
 ```
 
 ## La frise
@@ -43,8 +43,8 @@ comparés par SID : un groupe renommé n'est pas un changement, et les Admins du
 domaine ne sont pas ceux de celui-ci.
 
 ```powershell
-$Backups = Get-PSGPOBackup -Path /srv/gpo-backups -Name 'Default Domain Policy'
-Compare-PSGPOBackup -ReferenceBackup $Backups[1] -DifferenceBackup $Backups[0]
+$Backups = Get-HMADBackup -Path /srv/gpo-backups -Name 'Default Domain Policy'
+Compare-HMADBackup -ReferenceBackup $Backups[1] -DifferenceBackup $Backups[0]
 ```
 
 ## Restaurer
@@ -70,8 +70,8 @@ absolu) : une sauvegarde dont le manifeste en nomme un autre est ignorée, avec 
 comme un manifeste abîmé ; les autres sauvegardes sont listées.
 
 ```powershell
-Get-PSGPOBackup -Path /srv/gpo-backups -Name 'T1 - Servers - Baseline' |
-    Where-Object { $_.Modified.Date -eq [datetime]'2026-10-15' } | Select-Object -First 1 | Restore-PSGPO
+Get-HMADBackup -Path /srv/gpo-backups -Name 'T1 - Servers - Baseline' |
+    Where-Object { $_.Modified.Date -eq [datetime]'2026-10-15' } | Select-Object -First 1 | Restore-HMADGpo
 ```
 
 ## Les notes : commentaires et étiquettes
@@ -88,8 +88,8 @@ Sur la frise, les étiquettes sont sous chaque nœud, le commentaire apparaît a
 version approuvée est en vert.
 
 ```powershell
-Get-PSGPOBackup -Path /srv/gpo-backups -Name 'Default Domain Policy' | Select-Object -First 1 |
-    Set-PSGPOBackup -Approve -Comment "Relue avec l'équipe sécurité"
+Get-HMADBackup -Path /srv/gpo-backups -Name 'Default Domain Policy' | Select-Object -First 1 |
+    Set-HMADBackup -Approve -Comment "Relue avec l'équipe sécurité"
 ```
 
 ## Écart avec la version approuvée
@@ -105,7 +105,7 @@ dans la console, avec GPMC, `samba-tool`, un script, quel que soit l'auteur du c
 | `NotApproved` | aucune sauvegarde ne porte encore l'étiquette approuvée |
 
 ```powershell
-Get-PSGPODrift -Path /srv/gpo-backups | Where-Object State -EQ 'Drifted'
+Get-HMADDrift -Path /srv/gpo-backups | Where-Object State -EQ 'Drifted'
 ```
 
 Voir [le workflow d'écart](../workflows/drift.md) et le [workflow d'approbation](../workflows/approval.md).
@@ -164,8 +164,8 @@ administrateurs du domaine :
 `Backup.Path = '\\fichiers.contoso.com\gpo-backups'` dans **Paramètres** de la console, puis :
 
 ```powershell
-Initialize-PSGPOBackupShare -WhatIf
-Initialize-PSGPOBackupShare                                   # Backup.Path de la configuration
+Initialize-HMADBackupShare -WhatIf
+Initialize-HMADBackupShare                                   # Backup.Path de la configuration
 ```
 
 Il donne le partage à SYSTEM, Administrateurs et Admins du domaine (contrôle total) et aux groupes
@@ -201,11 +201,11 @@ dossier `Audit` des sauvegardes du compte, que seule sa console voit. Un journal
 
 Le journal est activé par défaut (`Audit.Enabled`). L'outil [Journal d'audit](audit-log.md) le
 montre dans une fenêtre, filtré par période, domaine, action et une recherche ;
-`Get-PSGPOAuditLog` le lit dans un script :
+`Get-HMADAuditLog` le lit dans un script :
 
 ```powershell
-Get-PSGPOAuditLog -After (Get-Date).AddDays(-7) | Format-Table Time, Account, Action, GpoName, Target
-Get-PSGPOAuditLog -Name 'C - Servers - Baseline' -Action SaveGpoFile, ApproveGpo
+Get-HMADAuditLog -After (Get-Date).AddDays(-7) | Format-Table Time, Account, Action, GpoName, Target
+Get-HMADAuditLog -Name 'C - Servers - Baseline' -Action SaveGpoFile, ApproveGpo
 ```
 
 !!! note

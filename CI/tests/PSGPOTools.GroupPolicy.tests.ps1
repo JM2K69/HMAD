@@ -19,7 +19,7 @@ InModuleScope -ModuleName HMAD {
         $Unicode = [System.Text.UnicodeEncoding]::new($false, $true)
 
         function New-TestDirectory {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.IsReadOnly = $false
             $Directory
         }
@@ -319,7 +319,7 @@ InModuleScope -ModuleName HMAD {
             }
 
             It 'Is taken by the commands of HMAD through the pipeline' {
-                Get-GPO -Name $Kiosks | Set-PSGPO -Directory $Directory -Status ComputerOnly -Confirm:$false
+                Get-GPO -Name $Kiosks | Set-HMADGpo -Directory $Directory -Status ComputerOnly -Confirm:$false
                 $Directory.FindGpo($Kiosks).Flags -band 3 | Should -Be 1
             }
         }
@@ -362,7 +362,7 @@ InModuleScope -ModuleName HMAD {
             It 'Starts a GPO from a Starter GPO: by its name, its GUID and the pipeline' {
                 $Source = $Directory.FindGpo($Kiosks)
                 $Directory.WritePolicyFile($Source, 'Machine', (Get-TestPol))
-                $null = New-PSGPOStarterGpo -Name 'Base' -FromGpo $Kiosks -Directory $Directory -Confirm:$false
+                $null = New-HMADStarterGpo -Name 'Base' -FromGpo $Kiosks -Directory $Directory -Confirm:$false
                 $Starter = Get-GPStarterGPO -Name 'Base'
                 $Created = @(
                     New-GPO -Name 'S1' -StarterGpoName 'base'
@@ -551,10 +551,10 @@ InModuleScope -ModuleName HMAD {
                 & $Order (Get-ChildItem -LiteralPath $Root -Recurse -Filter Backup.xml).FullName | Should -Be (& $Order (Join-Path $Fixture '{80F43592-2458-436C-8E1A-2E8CBFC4C6AE}' 'Backup.xml'))
             }
 
-            It 'Is read by Get-PSGPOGpmcBackup, with the permissions and the files of the GPO' {
+            It 'Is read by Get-HMADGpmcBackup, with the permissions and the files of the GPO' {
                 $Directory.SetGpoPermission($Source, 'S-1-5-21-1-2-3-1500', 'GpoEdit')
                 $Backup = Get-GPO -Name $Kiosks | Backup-GPO -Path $Root
-                $Read = @(Get-PSGPOGpmcBackup -Path $Root)
+                $Read = @(Get-HMADGpmcBackup -Path $Root)
                 $Read.Count | Should -Be 1
                 $Read[0].DisplayName | Should -BeExactly $Kiosks
                 $Read[0].BackupId | Should -Be $Backup.Id
@@ -600,7 +600,7 @@ InModuleScope -ModuleName HMAD {
                 $Kept = Backup-GPO -Name 'U - Lyon - Printers' -Path $Root
                 ([xml]$Backup.GenerateReport('Xml')).GPO.Name | Should -BeExactly $Kiosks
                 $Backup.Delete()
-                @(Get-PSGPOGpmcBackup -Path $Root).BackupId | Should -Be $Kept.Id
+                @(Get-HMADGpmcBackup -Path $Root).BackupId | Should -Be $Kept.Id
                 ([xml](Get-Content -LiteralPath (Join-Path $Root 'manifest.xml') -Raw)).Backups.BackupInst.GPODisplayName.'#cdata-section' | Should -Be 'U - Lyon - Printers'
             }
         }
@@ -654,7 +654,7 @@ InModuleScope -ModuleName HMAD {
                 $Root = New-TestFolder
                 $Source = $Directory.FindGpo($Kiosks)
                 $Directory.WritePolicyFile($Source, 'Machine', (Get-TestPol 7))
-                $Backup = Backup-PSGPO -Name $Kiosks -Path $Root -Directory $Directory
+                $Backup = Backup-HMADGpo -Name $Kiosks -Path $Root -Directory $Directory
                 $Gpo = Import-GPO -BackupGpoName $Kiosks -Path $Root -TargetName 'C - Copy' -CreateIfNeeded
                 $Directory.ReadGpoFile($Gpo.Source, 'Machine\Registry.pol') | Should -Be (Get-TestPol 7)
                 $Gpo = Import-GPO -BackupId (Split-Path $Backup.Path -Leaf) -Path $Root -TargetName 'C - Copy 2' -CreateIfNeeded
@@ -751,7 +751,7 @@ InModuleScope -ModuleName HMAD {
                 $Directory.SetGpoPermission($Source, 'S-1-5-21-1-2-3-1500', 'GpoEdit')
                 $Before = Get-PermissionText $Directory $Source
                 $Before | Should -Contain 'S-1-5-21-1-2-3-1500=GpoEdit/True'
-                $null = Backup-PSGPO -Name $Kiosks -Path $Root -Directory $Directory
+                $null = Backup-HMADGpo -Name $Kiosks -Path $Root -Directory $Directory
                 $Directory.SetGpoSecurityFiltering($Source, 'S-1-5-21-1-2-3-1500', $false)
                 $null = Restore-GPO -Name $Kiosks -Path $Root -WarningVariable Warnings
                 Get-PermissionText $Directory $Source | Should -Be $Before
@@ -769,7 +769,7 @@ InModuleScope -ModuleName HMAD {
                 $Directory.SetGpoPermission($Source, $Editor, 'GpoEdit')
                 $Before = Get-PermissionText $Directory $Source
                 $Before | Should -Contain "$Editor=GpoEdit/$Applies"
-                $null = Backup-PSGPO -Name $Kiosks -Path $Root -Directory $Directory
+                $null = Backup-HMADGpo -Name $Kiosks -Path $Root -Directory $Directory
                 $Directory.SetGpoSecurityFiltering($Source, $Editor, $true)
                 $Directory.LoadGpoDescriptor($Source).AddAce([GPOToolsAce]::new([GPOToolsAce]::AccessDeniedObject, 0, [GPOToolsSecurityDescriptor]::ControlAccess, $Editor, [GPOToolsSecurityDescriptor]::ApplyGroupPolicy))
                 $null = Restore-GPO -Name $Kiosks -Path $Root -WarningVariable Warnings
@@ -779,14 +779,14 @@ InModuleScope -ModuleName HMAD {
             }
 
             It 'Says the denial given since to an account the backup of HMAD does not know: it stays' {
-                $null = Backup-PSGPO -Name $Kiosks -Path $Root -Directory $Directory
+                $null = Backup-HMADGpo -Name $Kiosks -Path $Root -Directory $Directory
                 $Directory.LoadGpoDescriptor($Source).AddAce([GPOToolsAce]::new([GPOToolsAce]::AccessDenied, 0, 0x14, 'S-1-5-21-1-2-3-1701', [guid]::Empty))
                 $null = Restore-GPO -Name $Kiosks -Path $Root -WarningVariable Warnings -WarningAction SilentlyContinue
                 "$Warnings" | Should -BeLike "Not restored on the GPO '$Kiosks': the removal of the permission of S-1-5-21-1-2-3-1701 (GpoCustom, denied), given since."
             }
 
             It 'Puts a GPO back from a backup of HMAD' {
-                $null = Backup-PSGPO -Name $Kiosks -Path $Root -Directory $Directory
+                $null = Backup-HMADGpo -Name $Kiosks -Path $Root -Directory $Directory
                 Edit-TestGpo
                 Assert-TestRestored (Restore-GPO -Guid $KiosksId -Path $Root)
             }
@@ -843,7 +843,7 @@ InModuleScope -ModuleName HMAD {
                 $Read = Get-GPStarterGPO -Name 'BASE'
                 $Read.Id | Should -Be $Starter.Id
                 (Get-GPStarterGPO -Guid $Starter.Id).DisplayName | Should -BeExactly 'Base'
-                @(Get-GPStarterGPO -All).Count | Should -Be @(Get-PSGPOStarterGpo -Directory $Directory).Count
+                @(Get-GPStarterGPO -All).Count | Should -Be @(Get-HMADStarterGpo -Directory $Directory).Count
             }
 
             It 'Refuses a name taken, a missing Starter GPO, and creates nothing with -WhatIf' {
@@ -945,7 +945,7 @@ Describe 'The preferences of the calling script' {
     BeforeAll {
         $global:PSGPOTestDirectory = InModuleScope HMAD -Parameters @{ Path = (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'Directory.sample.json') } {
             param($Path)
-            $Directory = Import-PSGPODirectory -Path $Path
+            $Directory = Import-HMADDirectory -Path $Path
             $Directory.IsReadOnly = $false
             $Directory
         }
@@ -1016,7 +1016,7 @@ InModuleScope -ModuleName HMAD {
             $script:TestLdap.IsReadOnly = $false
             Mock Get-PSGPOPlatform { [pscustomobject]@{ DomainName = 'hardenbox.labo' } }
             Mock Use-PSGPODomainConfiguration { }
-            Mock Get-PSGPODirectory { $script:TestLdap = New-TestLdapDirectory; $script:TestLdap }
+            Mock Get-HMADDirectory { $script:TestLdap = New-TestLdapDirectory; $script:TestLdap }
             Mock Find-PSGPOGpoServer { @{ Server = 'dc.hardenbox.labo'; DomainName = 'hardenbox.labo'; DistinguishedName = $TestLdapDomainDN; Configuration = $null; Usn = [long]$script:LdapUsn } }
             Mock New-PSGPODirectoryConnection { [pscustomobject]@{} | Add-Member -MemberType ScriptMethod -Name Dispose -Value { } -PassThru }
             Mock Get-PSGPODomainSecurityDescriptor { [GPOToolsSecurityDescriptor]::new() }
@@ -1036,7 +1036,7 @@ InModuleScope -ModuleName HMAD {
             $First = Get-PSGPOGpoDirectory
             Get-PSGPOGpoDirectory | Should -Be $First
             Get-PSGPOGpoDirectory -Domain 'HARDENBOX.labo' | Should -Be $First -Because 'it is the domain of the computer'
-            Should -Invoke Get-PSGPODirectory -Times 1 -Exactly
+            Should -Invoke Get-HMADDirectory -Times 1 -Exactly
         }
 
         It 'Follows a GPO another program changed, in the objects a script holds' {
@@ -1052,7 +1052,7 @@ InModuleScope -ModuleName HMAD {
             $Gpo.DisplayName | Should -BeExactly 'Renamed elsewhere'
             $Gpo.Flags | Should -Be 3
             $After.FindGpo('Renamed elsewhere') | Should -Be $Gpo
-            Should -Invoke Get-PSGPODirectory -Times 1 -Exactly
+            Should -Invoke Get-HMADDirectory -Times 1 -Exactly
         }
 
         It 'Sees a GPO and a link made by another program' {
@@ -1070,7 +1070,7 @@ InModuleScope -ModuleName HMAD {
             $After.Gpos.Count | Should -Be ($Count + 1)
             $Gpo = $After.FindGpo('Made elsewhere')
             @($After.GetLinksOf($Gpo)).Som.Name | Should -Be 'Lyon'
-            Should -Invoke Get-PSGPODirectory -Times 1 -Exactly
+            Should -Invoke Get-HMADDirectory -Times 1 -Exactly
         }
 
         It 'Reads the domain again when a GPO is gone, after a time, and on another database' {
@@ -1079,21 +1079,21 @@ InModuleScope -ModuleName HMAD {
             $script:LdapUsn = 110
             $After = Get-PSGPOGpoDirectory
             [object]::ReferenceEquals($After, $Read) | Should -BeFalse
-            Should -Invoke Get-PSGPODirectory -Times 2 -Exactly
+            Should -Invoke Get-HMADDirectory -Times 2 -Exactly
             $script:LdapDeleted = @()
             $script:LdapUsn = 50
             $null = Get-PSGPOGpoDirectory
-            Should -Invoke Get-PSGPODirectory -Times 3 -Exactly -Because 'a lower number is another database'
+            Should -Invoke Get-HMADDirectory -Times 3 -Exactly -Because 'a lower number is another database'
             foreach ($Entry in $script:PSGPOGpoDirectories.Values) { $Entry.Read = $Entry.Read.AddMinutes(-6) }
             $null = Get-PSGPOGpoDirectory
-            Should -Invoke Get-PSGPODirectory -Times 4 -Exactly -Because 'the domain is kept for five minutes'
+            Should -Invoke Get-HMADDirectory -Times 4 -Exactly -Because 'the domain is kept for five minutes'
         }
 
         It 'Keeps nothing with the approval workflow, nor when the domain controller does not answer' {
-            Mock Get-PSGPODirectory { $script:TestLdap = New-TestLdapDirectory; $script:TestLdap.Workflow = [pscustomobject]@{ Enabled = $true }; $script:TestLdap }
+            Mock Get-HMADDirectory { $script:TestLdap = New-TestLdapDirectory; $script:TestLdap.Workflow = [pscustomobject]@{ Enabled = $true }; $script:TestLdap }
             $null = Get-PSGPOGpoDirectory
             $null = Get-PSGPOGpoDirectory
-            Should -Invoke Get-PSGPODirectory -Times 2 -Exactly
+            Should -Invoke Get-HMADDirectory -Times 2 -Exactly
             $script:PSGPOGpoDirectories.Count | Should -Be 0
         }
 

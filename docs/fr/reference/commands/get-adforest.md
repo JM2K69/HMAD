@@ -83,6 +83,6 @@ Reads the forest from a domain controller.
 
 ## Voir aussi
 
-- [Get-PSGPOReplicationSite](get-psgporeplicationsite.md)
+- [Get-HMADReplicationSite](get-hmadreplicationsite.md)
 - [Get-ADDomain](get-addomain.md)
 - [Toutes les commandes](../commands.md)

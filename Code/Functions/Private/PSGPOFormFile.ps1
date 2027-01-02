@@ -1,6 +1,6 @@
 <#
-    What the commands on Forms.json share (Get-PSGPOForm, Test-PSGPOForm, Export-PSGPOForm,
-    Import-PSGPOForm).
+    What the commands on Forms.json share (Get-HMADForm, Test-HMADForm, Export-HMADForm,
+    Import-HMADForm).
 #>
 
 # The full path of a file given to a command; an error when there is none.
@@ -14,7 +14,7 @@ function Get-PSGPOFormFile {
     $file.FullName
 }
 
-# A field as Get-PSGPOForm gives it: $Field of the catalog, $Change of Forms.json (alone: an attribute
+# A field as Get-HMADForm gives it: $Field of the catalog, $Change of Forms.json (alone: an attribute
 # added).
 function ConvertTo-PSGPOFormFieldObject {
     [CmdletBinding()]

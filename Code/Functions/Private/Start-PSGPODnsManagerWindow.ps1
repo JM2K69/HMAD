@@ -24,13 +24,13 @@
 function Start-PSGPODnsManagerWindow {
     [CmdletBinding()]
     param(
-        # The domain (Get-PSGPODirectory, Import-PSGPODirectory); $null when it could not be read.
+        # The domain (Get-HMADDirectory, Import-HMADDirectory); $null when it could not be read.
         [AllowNull()] [GPOToolsDirectory]$Directory,
 
         # Why the domain could not be read.
         [string]$DirectoryError,
 
-        # Parameters of Get-PSGPODirectory (Server, Credential, UseSsl): what Refresh reads again
+        # Parameters of Get-HMADDirectory (Server, Credential, UseSsl): what Refresh reads again
         # when the domain could not be read.
         [hashtable]$DomainParameters = @{},
 
@@ -296,7 +296,7 @@ function Start-PSGPODnsManagerWindow {
                 foreach ($name in $dns.DomainParameters.Keys) { $read[$name] = $dns.DomainParameters[$name] }
             }
             try {
-                $dns.Directory = Get-PSGPODirectory @read -SkipGpo -ErrorAction Stop -WarningAction SilentlyContinue
+                $dns.Directory = Get-HMADDirectory @read -SkipGpo -ErrorAction Stop -WarningAction SilentlyContinue
                 $dns.DirectoryError = $null
                 Use-PSGPODomainConfiguration -Directory $dns.Directory
             } catch {
@@ -480,7 +480,7 @@ function Start-PSGPODnsManagerWindow {
         param([GPOToolsDnsZone]$Zone)
         Show-DnsStatus -Text ''
         if (Test-PSGPODnsCriticalZone -Directory $dns.Directory -Zone $Zone) {
-            Show-DnsStatus -Text (Get-PSGPOText 'The zone {0} is what the domain needs to work: it is not deleted here (Remove-PSGPODnsZone -Force).' $Zone.Name) -Problem
+            Show-DnsStatus -Text (Get-PSGPOText 'The zone {0} is what the domain needs to work: it is not deleted here (Remove-HMADDnsZone -Force).' $Zone.Name) -Problem
             return
         }
         $action = New-PSGPOObjectActionWindow -Kind Confirm -Icon 'delete' -Title (Get-PSGPOText 'DNS') -Context $Zone `

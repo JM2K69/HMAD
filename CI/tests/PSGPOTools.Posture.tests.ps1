@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# The security posture of the management of the GPOs (Test-PSGPOSecurityPosture): a domain as the
+# The security posture of the management of the GPOs (Test-HMADSecurityPosture): a domain as the
 # workflow leaves it, then each right too wide, in the directory (CN=Policies, the GPOs, the links)
 # and in SYSVOL (Policies, the central store, the configuration of HMAD). The directory and SYSVOL
 # are mocked: their descriptors are built here.
@@ -277,7 +277,7 @@ InModuleScope -ModuleName HMAD {
                 $script:TestPosture.Folders['hardenbox.labo\PSGPOTools'] = 'NT_STATUS_ACCESS_DENIED'
                 $script:Result = Get-PSGPOPostureData -Directory $Directory
                 (Get-TestFinding 'CentralStore').Severity | Should -Be 'Medium'
-                (Get-TestFinding 'CentralStore').Detail | Should -BeLike 'There is no central store*Install-PSGPOAdmx -CentralStore*'
+                (Get-TestFinding 'CentralStore').Detail | Should -BeLike 'There is no central store*Install-HMADAdmx -CentralStore*'
                 (Get-TestFinding 'ConfigurationFolder').Detail | Should -BeLike 'Its permissions cannot be read (NT_STATUS_ACCESS_DENIED)*'
 
                 # No creators: nobody could create it.
@@ -308,7 +308,7 @@ InModuleScope -ModuleName HMAD {
             }
         }
 
-        Context 'Test-PSGPOSecurityPosture' {
+        Context 'Test-HMADSecurityPosture' {
             BeforeEach {
                 Mock Use-PSGPODomainConfiguration { }
                 Mock Write-PSGPOSystemLog { }
@@ -321,25 +321,25 @@ InModuleScope -ModuleName HMAD {
             }
 
             It 'Returns the findings, and sends nothing to the log of the system without -SystemLog' {
-                $Found = @(Test-PSGPOSecurityPosture -Directory $Directory)
+                $Found = @(Test-HMADSecurityPosture -Directory $Directory)
                 $Found.Count | Should -Be 3
                 $Found[0].PSObject.TypeNames | Should -Contain 'PSGPOTools.PostureFinding'
                 Should -Invoke Write-PSGPOSystemLog -Times 0
             }
 
             It 'Sends a summary (4000) and each High finding (4001) with -SystemLog' {
-                $null = Test-PSGPOSecurityPosture -Directory $Directory -SystemLog
+                $null = Test-HMADSecurityPosture -Directory $Directory -SystemLog
                 Should -Invoke Write-PSGPOSystemLog -Times 1 -Exactly -ParameterFilter { $EventId -eq 4000 -and $Level -eq 'Warning' -and $Message -like '*2 high, 0 medium, 1 low*' }
                 Should -Invoke Write-PSGPOSystemLog -Times 2 -Exactly -ParameterFilter { $EventId -eq 4001 -and $Level -eq 'Warning' }
                 Should -Invoke Write-PSGPOSystemLog -Times 1 -Exactly -ParameterFilter { $EventId -eq 4001 -and $Message -like '*CentralStore: \\dc\SYSVOL\x - tech1: It owns the central store.' }
 
                 $script:Findings = @($script:Findings | Where-Object Severity -NE 'High')
-                $null = Test-PSGPOSecurityPosture -Directory $Directory -SystemLog
+                $null = Test-HMADSecurityPosture -Directory $Directory -SystemLog
                 Should -Invoke Write-PSGPOSystemLog -Times 1 -Exactly -ParameterFilter { $EventId -eq 4000 -and $Level -eq 'Information' }
             }
 
             It 'Refuses a directory that is not read over LDAP' {
-                { Test-PSGPOSecurityPosture -Directory ([GPOToolsDirectory]::new('contoso.com')) } | Should -Throw '*read over LDAP*'
+                { Test-HMADSecurityPosture -Directory ([GPOToolsDirectory]::new('contoso.com')) } | Should -Throw '*read over LDAP*'
             }
         }
     }

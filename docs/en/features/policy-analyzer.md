@@ -53,30 +53,30 @@ not part of it, as in Policy Analyzer.
 
 | Rule set from | Command |
 |---|---|
-| `.PolicyRules` files, or all those of a folder (`Documents\PolicyAnalyzer` for Policy Analyzer) | `Get-PSGPOPolicyRuleSet -Path` |
-| GPOs of the domain, as they are now | `Get-PSGPOPolicyRuleSet -Name` |
-| Backups of HMAD | `Get-PSGPOBackup ... \| Get-PSGPOPolicyRuleSet` |
-| Backups of GPMC (the `GPOs` folder of a security baseline) or of HMAD (their folder, a GPO, one backup) | `Get-PSGPOPolicyRuleSet -BackupPath` |
-| The GPOs that apply to a domain or an OU, by precedence | `Get-PSGPOPolicyRuleSet -Container` |
-| The effective state of this computer for the settings of other sets (Windows only) | `Get-PSGPOPolicyRuleSet -EffectiveState` |
+| `.PolicyRules` files, or all those of a folder (`Documents\PolicyAnalyzer` for Policy Analyzer) | `Get-HMADPolicyRuleSet -Path` |
+| GPOs of the domain, as they are now | `Get-HMADPolicyRuleSet -Name` |
+| Backups of HMAD | `Get-HMADBackup ... \| Get-HMADPolicyRuleSet` |
+| Backups of GPMC (the `GPOs` folder of a security baseline) or of HMAD (their folder, a GPO, one backup) | `Get-HMADPolicyRuleSet -BackupPath` |
+| The GPOs that apply to a domain or an OU, by precedence | `Get-HMADPolicyRuleSet -Container` |
+| The effective state of this computer for the settings of other sets (Windows only) | `Get-HMADPolicyRuleSet -EffectiveState` |
 
-`Export-PSGPOPolicyRuleSet` saves sets as a `.PolicyRules` file, as `GPO2PolicyRules.exe` writes
+`Export-HMADPolicyRuleSet` saves sets as a `.PolicyRules` file, as `GPO2PolicyRules.exe` writes
 it: Policy Analyzer opens it, and `LGPO.exe /p` applies it to the local policy of a computer.
 Several sets are merged in one file, as `Merge-PolicyRules.ps1` does.
 
 ```powershell
 # The GPOs of the domain that harden the workstations, saved for Policy Analyzer
-Get-PSGPOPolicyRuleSet -Name 'Workstations - *' -SetName 'Workstations' |
-    Export-PSGPOPolicyRuleSet -Path "$HOME\Documents\PolicyAnalyzer\Workstations.PolicyRules"
+Get-HMADPolicyRuleSet -Name 'Workstations - *' -SetName 'Workstations' |
+    Export-HMADPolicyRuleSet -Path "$HOME\Documents\PolicyAnalyzer\Workstations.PolicyRules"
 
 # The baseline of Microsoft, from its GPO backups (what its .PolicyRules file holds)
-Get-PSGPOPolicyRuleSet -GpmcBackupPath '.\Windows 11 v25H2 Security Baseline\GPOs'
+Get-HMADPolicyRuleSet -GpmcBackupPath '.\Windows 11 v25H2 Security Baseline\GPOs'
 ```
 
 ## The GPOs of an OU, by precedence
 
 Policy Analyzer does not say which GPO of a set wins. HMAD does for the GPOs that apply to a domain
-or an OU: `Get-PSGPOPolicyRuleSet -Container`, or *The GPOs that apply to a domain or an OU, by
+or an OU: `Get-HMADPolicyRuleSet -Container`, or *The GPOs that apply to a domain or an OU, by
 precedence* in **GPOs of the domain...** of the window, orders them as the *Group Policy
 Inheritance* tab of GPMC:
 
@@ -94,14 +94,14 @@ security filtering, the WMI filters and the loopback processing depend on each c
 they are not taken into account, nor the links of the sites.
 
 ```powershell
-$baseline = Get-PSGPOPolicyRuleSet -Path .\MSFT-Win11-v25H2.PolicyRules
-$laptops = Get-PSGPOPolicyRuleSet -Container 'OU=Laptops,OU=Workstations,DC=contoso,DC=com'
-Compare-PSGPOPolicyRuleSet -RuleSet $baseline, $laptops -ConflictOnly
+$baseline = Get-HMADPolicyRuleSet -Path .\MSFT-Win11-v25H2.PolicyRules
+$laptops = Get-HMADPolicyRuleSet -Container 'OU=Laptops,OU=Workstations,DC=contoso,DC=com'
+Compare-HMADPolicyRuleSet -RuleSet $baseline, $laptops -ConflictOnly
 ```
 
 ## Comparing rule sets
 
-`Compare-PSGPOPolicyRuleSet` gives a row per setting one of the sets configures, and a column per
+`Compare-HMADPolicyRuleSet` gives a row per setting one of the sets configures, and a column per
 set with its value:
 
 | Cell | Meaning | In Excel |
@@ -125,17 +125,17 @@ Policy Analyzer:
   disagree, not which one wins.
 
 Each setting is shown as GPMC shows it: the registry values as the policy and option of the
-administrative templates loaded with `Initialize-PSGPOAdmx` (otherwise, and for the values no ADMX
+administrative templates loaded with `Initialize-HMADAdmx` (otherwise, and for the values no ADMX
 explains, as *Extra Registry Settings*), the security settings and the audit subcategories by
 their names, the accounts by name rather than SID. The row also keeps the setting as Policy
 Analyzer lists it (`PolicyType`: HKLM, HKCU, Security Template, Audit Policy; `Group`: the key or
 the section; `Setting`), its explanation and, in `Cells`, the value each GPO gives it.
 
 ```powershell
-Initialize-PSGPOAdmx -Path C:\Windows\PolicyDefinitions
-$baseline = Get-PSGPOPolicyRuleSet -Path .\MSFT-Win11-v25H2.PolicyRules
-$domain = Get-PSGPOPolicyRuleSet -Name 'Workstations - *' -SetName 'Domain'
-Compare-PSGPOPolicyRuleSet -RuleSet $baseline, $domain -DifferenceOnly |
+Initialize-HMADAdmx -Path C:\Windows\PolicyDefinitions
+$baseline = Get-HMADPolicyRuleSet -Path .\MSFT-Win11-v25H2.PolicyRules
+$domain = Get-HMADPolicyRuleSet -Name 'Workstations - *' -SetName 'Domain'
+Compare-HMADPolicyRuleSet -RuleSet $baseline, $domain -DifferenceOnly |
     Format-Table Scope, Name, Option, MSFT-Win11-v25H2, Domain
 ```
 
@@ -146,7 +146,7 @@ setting.
 
 !!! note "Windows only"
     The effective state is the one of the Windows computer HMAD runs on: the button
-    **Compare to effective state** is shown on Windows only, and `Get-PSGPOPolicyRuleSet
+    **Compare to effective state** is shown on Windows only, and `Get-HMADPolicyRuleSet
     -EffectiveState` stops on Linux.
 
 As **Compare to Effective State** of Policy Analyzer, **Compare to effective state** compares the
@@ -175,15 +175,15 @@ sets, HMAD reads:
 
 ```powershell
 # PowerShell run as an administrator
-$baseline = Get-PSGPOPolicyRuleSet -Path .\MSFT-Win11-v25H2.PolicyRules
-$state = Get-PSGPOPolicyRuleSet -EffectiveState -RuleSet $baseline
-Compare-PSGPOPolicyRuleSet -RuleSet $baseline, $state -DifferenceOnly | Format-Table Name, MSFT-Win11-v25H2, $state.Name
-Export-PSGPOPolicyRuleSet -RuleSet $state -Path ".\$($state.Name).PolicyRules"
+$baseline = Get-HMADPolicyRuleSet -Path .\MSFT-Win11-v25H2.PolicyRules
+$state = Get-HMADPolicyRuleSet -EffectiveState -RuleSet $baseline
+Compare-HMADPolicyRuleSet -RuleSet $baseline, $state -DifferenceOnly | Format-Table Name, MSFT-Win11-v25H2, $state.Name
+Export-HMADPolicyRuleSet -RuleSet $state -Path ".\$($state.Name).PolicyRules"
 ```
 
 ## Writing a rule set in a GPO
 
-`Import-PSGPOPolicyRuleSet` writes the settings of a rule set in a GPO of the domain, as
+`Import-HMADPolicyRuleSet` writes the settings of a rule set in a GPO of the domain, as
 `LGPO.exe /p` applies a `.PolicyRules` file to the local policy of a computer, on Active Directory
 and Samba AD alike: a security baseline of Microsoft becomes a GPO without its GPMC backups, and
 without Windows. In the window, **Write in a GPO...** does it for the selected set.
@@ -203,21 +203,21 @@ without Windows. In the window, **Write in a GPO...** does it for the selected s
 - A `REG_DWORD_BIG_ENDIAN` is not written: Policy Analyzer does not keep its data.
 
 ```powershell
-Get-PSGPOPolicyRuleSet -Path .\MSFT-Win11-v25H2.PolicyRules |
-    Import-PSGPOPolicyRuleSet -TargetName 'Workstations - Baseline' -PolicyName '*- Computer' -CreateIfNeeded -WhatIf
+Get-HMADPolicyRuleSet -Path .\MSFT-Win11-v25H2.PolicyRules |
+    Import-HMADPolicyRuleSet -TargetName 'Workstations - Baseline' -PolicyName '*- Computer' -CreateIfNeeded -WhatIf
 ```
 
 ![The settings of a security baseline written in a GPO of the domain](../assets/screenshots/55-policy-analyzer-write.png)
 
 ## Excel workbook
 
-`Export-PSGPOPolicyRuleComparison` saves a comparison as an Excel workbook, written by HMAD
+`Export-HMADPolicyRuleComparison` saves a comparison as an Excel workbook, written by HMAD
 (neither Excel nor any module is needed, on any platform): a sheet *Comparison* with the colours
 above, the header frozen and filters on every column, and a sheet *GPOs* with the GPOs of each set.
 With `-All`, as "Export all data to Excel", it also has the value of each GPO, the explanation and
 the reference of each setting.
 
 ```powershell
-Compare-PSGPOPolicyRuleSet -RuleSet $baseline, $domain |
-    Export-PSGPOPolicyRuleComparison -Path ./Baseline-vs-domain.xlsx -All
+Compare-HMADPolicyRuleSet -RuleSet $baseline, $domain |
+    Export-HMADPolicyRuleComparison -Path ./Baseline-vs-domain.xlsx -All
 ```

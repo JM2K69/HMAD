@@ -399,7 +399,7 @@ function ConvertFrom-PSGPOFormJson {
     $catalog = Get-PSGPOFormCatalog
     foreach ($name in $file.forms.Keys) {
         try {
-            if (-not $catalog.Contains($name)) { throw "HMAD has no form '$name': Get-PSGPOForm shows their names." }
+            if (-not $catalog.Contains($name)) { throw "HMAD has no form '$name': Get-HMADForm shows their names." }
             $form = $catalog[$name]
             if ($result.Forms.Contains($name) -or $result.Problems.Contains($name)) { throw "The form '$name' is twice in Forms.json." }
             $table = Get-PSGPOFormTable -Data $file.forms[$name] -What "The form $($form.Name)" -Key $script:PSGPOFormKey.Form

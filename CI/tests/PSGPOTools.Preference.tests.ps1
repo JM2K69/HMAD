@@ -254,7 +254,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'Preferences of a GPO' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Gpo = $Directory.FindGpo('C - Servers - Security Baseline')
         }
 

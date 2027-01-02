@@ -65,7 +65,7 @@ function Get-ADTrust {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-adtrust/
 
     .LINK
-        Get-PSGPOObject
+        Get-HMADObject
 
     .LINK
         Get-ADDomain

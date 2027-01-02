@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# The Directory Editor (Show-DirectoryEditorAvalonia, Get-PSGPODirectoryEntry), the equivalent of ADSI
+# The Directory Editor (Show-DirectoryEditorAvalonia, Get-HMADDirectoryEntry), the equivalent of ADSI
 # Edit: the entries of every naming context of a directory in memory, the tree of its naming
 # contexts read as it is opened, the changes of its entries and their guards (the schema never
 # written, the objects the system protects).
@@ -19,37 +19,37 @@ InModuleScope -ModuleName HMAD {
     }
 
     Describe 'Entries of every naming context of a directory in memory' {
-        BeforeEach { $Directory = Import-PSGPODirectory -Path $SamplePath }
+        BeforeEach { $Directory = Import-HMADDirectory -Path $SamplePath }
 
         It 'Gives the containers and the objects of the domain as entries, not the other naming contexts below it' {
-            $Children = @(Get-PSGPODirectoryEntry -Directory $Directory -SearchBase Default -Scope OneLevel -Property name, objectClass)
+            $Children = @(Get-HMADDirectoryEntry -Directory $Directory -SearchBase Default -Scope OneLevel -Property name, objectClass)
             @($Children.DistinguishedName) | Should -Contain "CN=Users,$Domain"
             @($Children.DistinguishedName) | Should -Not -Contain $Configuration -Because 'the configuration is a naming context of its own'
             @($Children.DistinguishedName) | Should -Not -Contain "DC=DomainDnsZones,$Domain"
             @($Children | Where-Object DistinguishedName -EQ "CN=Users,$Domain").ObjectClass | Should -Be 'container'
-            $Alice = @(Get-PSGPODirectoryEntry -Directory $Directory -SearchBase Default -Scope Subtree -Filter '(&(objectClass=user)(sAMAccountName=Administrator))')
+            $Alice = @(Get-HMADDirectoryEntry -Directory $Directory -SearchBase Default -Scope Subtree -Filter '(&(objectClass=user)(sAMAccountName=Administrator))')
             $Alice.Count | Should -Be 1
             $Alice[0].GetValue('sAMAccountName') | Should -Be 'Administrator'
         }
 
         It 'Makes the schema when it is first searched: the classes and attributes HMAD knows' {
             $Directory.MemoryEntries.ContainsKey($Schema) | Should -BeFalse -Because 'the sample imports faster without it'
-            $User = @(Get-PSGPODirectoryEntry -Directory $Directory -SearchBase Schema -Scope OneLevel -Filter '(lDAPDisplayName=user)')
+            $User = @(Get-HMADDirectoryEntry -Directory $Directory -SearchBase Schema -Scope OneLevel -Filter '(lDAPDisplayName=user)')
             $User.Count | Should -Be 1
             $User[0].ObjectClass | Should -Be 'classSchema'
             [guid]::new([byte[]]$User[0].GetValue('schemaIDGUID')) | Should -Be ([guid]'bf967aba-0de6-11d0-a285-00aa003049e2')
-            (Get-PSGPODirectoryEntry -Directory $Directory -SearchBase Schema).ObjectClass | Should -Be 'dMD'
+            (Get-HMADDirectoryEntry -Directory $Directory -SearchBase Schema).ObjectClass | Should -Be 'dMD'
         }
 
         It 'Searches the configuration by its name; refuses a base that is not there' {
-            @(Get-PSGPODirectoryEntry -Directory $Directory -SearchBase Configuration -Scope OneLevel).Name | Should -Contain 'Sites'
-            Get-PSGPODirectoryEntry -Directory $Directory -SearchBase "CN=Nowhere,$Configuration" -ErrorAction SilentlyContinue -ErrorVariable Missing
+            @(Get-HMADDirectoryEntry -Directory $Directory -SearchBase Configuration -Scope OneLevel).Name | Should -Contain 'Sites'
+            Get-HMADDirectoryEntry -Directory $Directory -SearchBase "CN=Nowhere,$Configuration" -ErrorAction SilentlyContinue -ErrorVariable Missing
             "$Missing" | Should -BeLike '*is not in the directory*'
         }
     }
 
     Describe 'The tree of the Directory Editor' {
-        BeforeEach { $Directory = Import-PSGPODirectory -Path $SamplePath }
+        BeforeEach { $Directory = Import-HMADDirectory -Path $SamplePath }
 
         It 'Has the naming contexts as its roots, those ADSI Edit names first' {
             $Roots = New-PSGPODirectoryEditorTree -NamingContexts $Directory.GetNamingContexts() -Server 'dc01'
@@ -81,19 +81,19 @@ InModuleScope -ModuleName HMAD {
             Mock Write-PSGPOAuditEntry { }
             $Item = $Directory.FindObject("CN=Lyon,CN=Sites,$Configuration")
             $Directory.SetAttributes($Item, @{ location = 'FR/Lyon/Part-Dieu' }, @{}, @{})
-            (Get-PSGPOReplicationSite -Directory $Directory -Name Lyon).Location | Should -Be 'FR/Lyon/Part-Dieu'
+            (Get-HMADReplicationSite -Directory $Directory -Name Lyon).Location | Should -Be 'FR/Lyon/Part-Dieu'
             Should -Invoke Write-PSGPOAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'SetAttributes' -and $Target -eq "CN=Lyon,CN=Sites,$Configuration" }
         }
     }
 
     Describe 'Changes of the Directory Editor in memory' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Mock Write-PSGPOAuditEntry { }
         }
 
         It 'Never writes the schema; leaves the heads of the naming contexts as they are' {
-            $null = @(Get-PSGPODirectoryEntry -Directory $Directory -SearchBase Schema -Scope OneLevel)
+            $null = @(Get-HMADDirectoryEntry -Directory $Directory -SearchBase Schema -Scope OneLevel)
             $Guard = Get-PSGPODirectoryEntryGuard -Directory $Directory -DistinguishedName "CN=user,$Schema"
             @($Guard.Delete, $Guard.Rename, $Guard.Move) | Should -Be @($false, $false, $false)
             $Guard.Reason | Should -Be 'The schema is read-only here.'
@@ -144,7 +144,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Changes the containers and objects of the domain as the console of the users and computers' {
-            $Ou = @(Get-PSGPODirectoryEntry -Directory $Directory -SearchBase Default -Scope OneLevel -Filter '(objectClass=organizationalUnit)')[0].DistinguishedName
+            $Ou = @(Get-HMADDirectoryEntry -Directory $Directory -SearchBase Default -Scope OneLevel -Filter '(objectClass=organizationalUnit)')[0].DistinguishedName
             $New = Rename-PSGPODirectoryEditorEntry -Directory $Directory -DistinguishedName $Ou -NewName 'HMAD Renamed'
             $New | Should -Be "OU=HMAD Renamed,$Domain"
             $Directory.FindContainer($New) | Should -Not -BeNullOrEmpty

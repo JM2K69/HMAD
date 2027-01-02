@@ -80,10 +80,10 @@ function Get-ADObject {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-adobject/
 
     .LINK
-        Get-PSGPODirectoryEntry
+        Get-HMADDirectoryEntry
 
     .LINK
-        Get-PSGPOObject
+        Get-HMADObject
     #>
     [CmdletBinding(DefaultParameterSetName = 'Filter')]
     [OutputType('Microsoft.ActiveDirectory.Management.ADObject')]

@@ -52,15 +52,15 @@ The [users and computers](users-and-computers.md), from the console or its comma
 
 | Action | Shown as | Written by |
 |---|---|---|
-| `EnableAccount`, `DisableAccount` | Account enabled, Account disabled | Enable Account, Disable Account; `Enable-PSGPOAccount`, `Disable-PSGPOAccount` |
-| `UnlockAccount` | Account unlocked | Reset Password, the account unlocked; `Unlock-PSGPOAccount` |
-| `ResetPassword` | Password reset | Reset Password; `Set-PSGPOAccountPassword`; never the password |
-| `NewUser`, `NewGroup`, `NewComputer`, `NewContact`, `NewOrganizationalUnit` | User created, Group created, Computer created, Contact created, Organizational unit created | New; `New-PSGPOUser`, `New-PSGPOGroup`... |
-| `RenameObject`, `MoveObject`, `RemoveObject` | Object renamed, Object moved, Object deleted | Rename, Move, Delete; `Rename-PSGPOObject`, `Move-PSGPOObject`, `Remove-PSGPOObject` |
-| `SetDeletionProtection` | Protection from accidental deletion changed | Delete of an object protected; `Set-PSGPOObject` |
-| `AddGroupMember`, `RemoveGroupMember` | Members added to a group, Members removed from a group | Add to a group, Members, Member Of; `Add-PSGPOGroupMember`, `Remove-PSGPOGroupMember` |
-| `ReadLapsPassword`, `SetLapsPasswordExpiration` | LAPS password read, LAPS password expiration changed | `Get-PSGPOLapsPassword` (a read that gives a password, never the password), `Set-PSGPOLapsPasswordExpiration` |
-| `AddPermission`, `RemovePermission`, `SetOwner`, `SetInheritance` | Permission added, Permission removed, Owner changed, Inheritance of the permissions changed | `Add-PSGPOObjectPermission`, `Remove-PSGPOObjectPermission` (the account and the entry in SDDL), `Set-PSGPOObjectOwner` (the owner before and after), `Disable-PSGPOObjectInheritance`, `Enable-PSGPOObjectInheritance` |
+| `EnableAccount`, `DisableAccount` | Account enabled, Account disabled | Enable Account, Disable Account; `Enable-HMADAccount`, `Disable-HMADAccount` |
+| `UnlockAccount` | Account unlocked | Reset Password, the account unlocked; `Unlock-HMADAccount` |
+| `ResetPassword` | Password reset | Reset Password; `Set-HMADAccountPassword`; never the password |
+| `NewUser`, `NewGroup`, `NewComputer`, `NewContact`, `NewOrganizationalUnit` | User created, Group created, Computer created, Contact created, Organizational unit created | New; `New-HMADUser`, `New-HMADGroup`... |
+| `RenameObject`, `MoveObject`, `RemoveObject` | Object renamed, Object moved, Object deleted | Rename, Move, Delete; `Rename-HMADObject`, `Move-HMADObject`, `Remove-HMADObject` |
+| `SetDeletionProtection` | Protection from accidental deletion changed | Delete of an object protected; `Set-HMADObject` |
+| `AddGroupMember`, `RemoveGroupMember` | Members added to a group, Members removed from a group | Add to a group, Members, Member Of; `Add-HMADGroupMember`, `Remove-HMADGroupMember` |
+| `ReadLapsPassword`, `SetLapsPasswordExpiration` | LAPS password read, LAPS password expiration changed | `Get-HMADLapsPassword` (a read that gives a password, never the password), `Set-HMADLapsPasswordExpiration` |
+| `AddPermission`, `RemovePermission`, `SetOwner`, `SetInheritance` | Permission added, Permission removed, Owner changed, Inheritance of the permissions changed | `Add-HMADObjectPermission`, `Remove-HMADObjectPermission` (the account and the entry in SDDL), `Set-HMADObjectOwner` (the owner before and after), `Disable-HMADObjectInheritance`, `Enable-HMADObjectInheritance` |
 
 The [DNS](dns.md) (`AddDnsRecord`, `NewDnsZone`...), the [DHCP](dhcp.md) (`NewDhcpScope`,
 `SetDhcpOption`...), the [sites](sites-and-services.md) (`NewReplicationSite`...) and the
@@ -83,13 +83,13 @@ checked and filtered the same way:
   it wrote on this computer without a central log. They are read with the folder of the configuration of
   HMAD, not with another one chosen (`-Path`, **Browse...**).
 
-`Get-PSGPOAuditLog` gives them too, their `Module` with each one, and the CSV file has a column `Module`.
+`Get-HMADAuditLog` gives them too, their `Module` with each one, and the CSV file has a column `Module`.
 A folder of OADUC that cannot be reached is said, the changes of HMAD shown all the same.
 
 ![The changes of OADUC with those of HMAD](../assets/screenshots/164-audit-log-oaduc.png)
 
 ```powershell
-Get-PSGPOAuditLog | Where-Object Module -EQ 'OADUC'
+Get-HMADAuditLog | Where-Object Module -EQ 'OADUC'
 ```
 
 ## Where the log is
@@ -104,7 +104,7 @@ the changes still made. See [the audit log](backup-history.md#audit-log) for wha
 
 ```powershell
 # The same changes in a script
-Get-PSGPOAuditLog -After (Get-Date).AddDays(-7) -Action SaveGpoFile, ApproveGpo |
+Get-HMADAuditLog -After (Get-Date).AddDays(-7) -Action SaveGpoFile, ApproveGpo |
     Export-Csv .\audit.csv -NoTypeInformation
 ```
 
@@ -190,16 +190,16 @@ Audit = @{
 
 ### 3. The folders and their permissions
 
-`Initialize-PSGPOAuditShare` makes the folders of the tiers and adds their permissions from the
+`Initialize-HMADAuditShare` makes the folders of the tiers and adds their permissions from the
 roles to those already there (the same entry is not doubled). Again each time the groups of the
 tiers change: the files are kept, the new groups added; the permissions of a group taken out of the
 configuration stay, to remove by hand. The share can also be the one of the audit log of
 [OADUC](#the-changes-of-oaduc): its files and its permissions stay.
 
 ```powershell
-Initialize-PSGPOAuditShare -WhatIf
-Initialize-PSGPOAuditShare                                   # Audit.Path of the configuration
-Initialize-PSGPOAuditShare -Path //files.contoso.com/gpo-audit -Server dc.contoso.com    # Linux
+Initialize-HMADAuditShare -WhatIf
+Initialize-HMADAuditShare                                   # Audit.Path of the configuration
+Initialize-HMADAuditShare -Path //files.contoso.com/gpo-audit -Server dc.contoso.com    # Linux
 ```
 
 ### 4. The logs of the consoles, moved into it
@@ -207,8 +207,8 @@ Initialize-PSGPOAuditShare -Path //files.contoso.com/gpo-audit -Server dc.contos
 The changes the consoles wrote before, in the folder `Audit` of the backups of their account:
 
 ```powershell
-Import-PSGPOAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -WhatIf
-Import-PSGPOAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -Remove
+Import-HMADAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -WhatIf
+Import-HMADAuditLog -Path "$HOME/PSGPOTools Backups/Audit" -Remove
 ```
 
 Each change goes to the file of its account, computer and month, in the folder of the tier of its
@@ -238,7 +238,7 @@ The log is evidence: a technician must not change what it did, nor write in the 
   next change (a warning says how many wait).
 - **A file of its name someone else made** (a technician of the same tier can create a file in its
   folder): the change goes to a file of a new name next to it, and a warning says so.
-- `Initialize-PSGPOAuditShare` makes the files already on the share append-only too (Samba does
+- `Initialize-HMADAuditShare` makes the files already on the share append-only too (Samba does
   not pass the permissions of a folder to its files; Windows does).
 
 The chain shows a line changed, not a whole file rewritten with a new chain: the Samba limit above
@@ -248,7 +248,7 @@ reach of the technicians. [Hardening](../technical/hardening.md#audit-log) says 
 ## Retention and archives
 
 The central log keeps `Audit.RetentionMonths` months (13 by default; `0` keeps everything): this
-month and the ones before it. `Invoke-PSGPOAuditRetention` puts the files of an older month,
+month and the ones before it. `Invoke-HMADAuditRetention` puts the files of an older month,
 from every tier, in `Archive\audit-<yyyy-MM>.zip` (their folder in it), checks the archive holds
 them, then deletes them; a month already archived gets the files written since. The folder `Archive` has
 the permissions of the share: Tier 0 and the readers read it. The retention is written to the log
@@ -262,7 +262,7 @@ archived all the same.
 
 Only the administrators of the domain and the purgers delete files of the share. Plan it as a
 purger, not as an administrator: put a dedicated account in a group of `Audit.Purgers`, then run
-`Initialize-PSGPOAuditShare` again. The purgers read every tier, delete the files of the old
+`Initialize-HMADAuditShare` again. The purgers read every tier, delete the files of the old
 months and write the archives, with no other right in the domain.
 
 === "Windows (a gMSA)"
@@ -275,9 +275,9 @@ months and write the archives, with no other right in the domain.
     Add-ADGroupMember -Identity 'GPO-Audit-Purgers' -Members 'hmad-purge$'   # Audit.Purgers = 'GPO-Audit-Purgers'
     Install-ADServiceAccount hmad-purge                                       # on ADMIN-SERVER
 
-    Invoke-PSGPOAuditRetention -WhatIf
+    Invoke-HMADAuditRetention -WhatIf
     # Each month, as the gMSA: -LogonType Password with no password, Windows gets it
-    $action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -Command "Import-Module HMAD; Invoke-PSGPOAuditRetention"'
+    $action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -Command "Import-Module HMAD; Invoke-HMADAuditRetention"'
     $principal = New-ScheduledTaskPrincipal -UserId 'CONTOSO\hmad-purge$' -LogonType Password
     Register-ScheduledTask -TaskName 'HMAD audit retention' -Action $action -Principal $principal -Trigger (New-ScheduledTaskTrigger -Weekly -WeeksInterval 4 -DaysOfWeek Sunday -At 3am)
     ```
@@ -296,7 +296,7 @@ months and write the archives, with no other right in the domain.
     sudo install -o hmad -g hmad -m 600 hmad-purge.keytab /etc/hmad/hmad-purge.keytab
 
     # Each month
-    echo '0 3 1 * * hmad kinit -k -t /etc/hmad/hmad-purge.keytab hmad-purge && pwsh -NoProfile -Command "Import-Module HMAD; Invoke-PSGPOAuditRetention -Server dc.contoso.com"' | sudo tee /etc/cron.d/hmad-audit-retention
+    echo '0 3 1 * * hmad kinit -k -t /etc/hmad/hmad-purge.keytab hmad-purge && pwsh -NoProfile -Command "Import-Module HMAD; Invoke-HMADAuditRetention -Server dc.contoso.com"' | sudo tee /etc/cron.d/hmad-audit-retention
     ```
 
 ## The log of the system, for a SIEM
@@ -310,8 +310,8 @@ log also goes to the log of the system, where a SIEM collects it (the changes ma
 | Where | the event log **Application**, source **HMAD** | syslog / journald, tag **hmad** (`logger`) |
 | A change | Information, the event ID of its action | `user.notice`, `[<event ID>]` |
 | A warning, an error | Warning 2000, Error 3000 | `user.warning`, `user.err` |
-| The [posture](../technical/hardening.md#posture) (`Test-PSGPOSecurityPosture -SystemLog`) | 4000 a summary (Information; Warning with a *High* finding), Warning 4001 each *High* finding | `[4000]`, `[4001]` |
-| Once per computer | `Register-PSGPOEventSource`, as an administrator | nothing |
+| The [posture](../technical/hardening.md#posture) (`Test-HMADSecurityPosture -SystemLog`) | 4000 a summary (Information; Warning with a *High* finding), Warning 4001 each *High* finding | `[4000]`, `[4001]` |
+| Once per computer | `Register-HMADEventSource`, as an administrator | nothing |
 
 ![The events of HMAD in the Event Viewer](../assets/screenshots/67-event-viewer.png)
 
@@ -382,7 +382,7 @@ HMAD audit: ApproveGpo by HARDENBOX\Administrator from dc on hardenbox.labo: T1 
 | 4000 | the posture: a summary | 4001 | the posture: a *High* finding |
 
 ```powershell
-Register-PSGPOEventSource                                                # Windows, once, as an administrator
+Register-HMADEventSource                                                # Windows, once, as an administrator
 Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'HMAD' } -MaxEvents 20
 ```
 
@@ -392,7 +392,7 @@ journalctl -t hmad --since today                                         # Linux
 
 Up to 0.5.2 the module was named HGPM: its events had the source `HGPM` and the tag `hgpm`. A computer
 of Windows where only the source `HGPM` is registered goes on writing with it, so that nothing is
-lost, until `Register-PSGPOEventSource` registers `HMAD` there; a rule of a SIEM that filters on the
+lost, until `Register-HMADEventSource` registers `HMAD` there; a rule of a SIEM that filters on the
 source or the tag takes both meanwhile.
 
 ## The technical log

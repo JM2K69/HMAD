@@ -51,7 +51,7 @@ configuration of HMAD.
 
 ### The predefined roles { #predefined-roles }
 
-A domain starts with no role. **Add the predefined roles** (or `New-PSGPODelegationRole -Predefined`)
+A domain starts with no role. **Add the predefined roles** (or `New-HMADDelegationRole -Predefined`)
 writes those of HMAD it has not yet, by their name; once added, they are roles as the others,
 changed or deleted as the domain needs:
 
@@ -137,14 +137,14 @@ entry of these groups is one of a role.
   groups `L-S-Tx-DELEG_LAPS_PwdRead` and `L-S-Tx-DELEG_LAPS_PwdReset` no entry: grant them
   **LAPS readers** and **LAPS expiration** with HMAD.
 - HMAD defines the roles; it creates neither the groups nor the units: grant each role to the
-  domain local group of its tier on its units (**Delegate this role...**, or `Grant-PSGPODelegation`).
+  domain local group of its tier on its units (**Delegate this role...**, or `Grant-HMADDelegation`).
 
 ```powershell
-New-PSGPODelegationRole -Predefined
+New-HMADDelegationRole -Predefined
 $Tier12 = 'OU=Harden_T12,DC=corp,DC=contoso,DC=com'
-Grant-PSGPODelegation -Identity "OU=Workstations,$Tier12" -Principal 'L-S-T2-DELEG_Computer - Join Domain' -Role 'Domain join'
-Grant-PSGPODelegation -Identity "OU=Workstations,$Tier12" -Principal 'L-S-T2-DELEG_LAPS_PwdRead' -Role 'LAPS readers'
-Get-PSGPORoleAssignment -SearchBase $Tier12 | Format-Table Role, Principal, State, DistinguishedName
+Grant-HMADDelegation -Identity "OU=Workstations,$Tier12" -Principal 'L-S-T2-DELEG_Computer - Join Domain' -Role 'Domain join'
+Grant-HMADDelegation -Identity "OU=Workstations,$Tier12" -Principal 'L-S-T2-DELEG_LAPS_PwdRead' -Role 'LAPS readers'
+Get-HMADRoleAssignment -SearchBase $Tier12 | Format-Table Role, Principal, State, DistinguishedName
 ```
 
 ## The window of a role
@@ -208,14 +208,14 @@ with it.
 
 | What | Commands |
 |---|---|
-| The roles | [`Get-PSGPODelegationRole`](../reference/commands/get-psgpodelegationrole.md), [`New-PSGPODelegationRole`](../reference/commands/new-psgpodelegationrole.md), [`Set-PSGPODelegationRole`](../reference/commands/set-psgpodelegationrole.md), [`Remove-PSGPODelegationRole`](../reference/commands/remove-psgpodelegationrole.md) |
-| Grant, take back | [`Grant-PSGPODelegation -Role`](../reference/commands/grant-psgpodelegation.md), [`Revoke-PSGPODelegation -Role`](../reference/commands/revoke-psgpodelegation.md) |
-| Who holds what | [`Get-PSGPORoleAssignment`](../reference/commands/get-psgporoleassignment.md) (the roles), [`Get-PSGPODelegation`](../reference/commands/get-psgpodelegation.md) (the tasks of a container) |
+| The roles | [`Get-HMADDelegationRole`](../reference/commands/get-hmaddelegationrole.md), [`New-HMADDelegationRole`](../reference/commands/new-hmaddelegationrole.md), [`Set-HMADDelegationRole`](../reference/commands/set-hmaddelegationrole.md), [`Remove-HMADDelegationRole`](../reference/commands/remove-hmaddelegationrole.md) |
+| Grant, take back | [`Grant-HMADDelegation -Role`](../reference/commands/grant-hmaddelegation.md), [`Revoke-HMADDelegation -Role`](../reference/commands/revoke-hmaddelegation.md) |
+| Who holds what | [`Get-HMADRoleAssignment`](../reference/commands/get-hmadroleassignment.md) (the roles), [`Get-HMADDelegation`](../reference/commands/get-hmaddelegation.md) (the tasks of a container) |
 
 ```powershell
-New-PSGPODelegationRole -Name 'Helpdesk' -Description 'Passwords and unlocking' -Task ResetUserPasswords, UnlockUsers `
+New-HMADDelegationRole -Name 'Helpdesk' -Description 'Passwords and unlocking' -Task ResetUserPasswords, UnlockUsers `
     -Permission @{ rights = 'ReadProperty', 'WriteProperty'; objectType = 'telephoneNumber'; appliesTo = 'Descendants'; inheritedObjectType = 'user' }
-Grant-PSGPODelegation -Identity 'OU=Users,OU=Lyon,OU=Sites,DC=corp,DC=contoso,DC=com' -Principal 'GG-Lyon-Helpdesk' -Role 'Helpdesk'
-Get-PSGPORoleAssignment -Role 'Helpdesk' | Where-Object State -EQ 'Partial'    # the drift
-New-PSGPODelegationRole -Predefined -PassThru | Format-Table Name, Description    # the predefined roles
+Grant-HMADDelegation -Identity 'OU=Users,OU=Lyon,OU=Sites,DC=corp,DC=contoso,DC=com' -Principal 'GG-Lyon-Helpdesk' -Role 'Helpdesk'
+Get-HMADRoleAssignment -Role 'Helpdesk' | Where-Object State -EQ 'Partial'    # the drift
+New-HMADDelegationRole -Predefined -PassThru | Format-Table Name, Description    # the predefined roles
 ```

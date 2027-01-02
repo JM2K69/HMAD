@@ -89,6 +89,6 @@ Whose passwords the read-only domain controllers never keep.
 
 ## Related
 
-- [Get-PSGPOObject](get-psgpoobject.md)
+- [Get-HMADObject](get-hmadobject.md)
 - [Get-ADDomainController](get-addomaincontroller.md)
 - [All the commands](../commands.md)

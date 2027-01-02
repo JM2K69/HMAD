@@ -147,7 +147,7 @@ InModuleScope -ModuleName HMAD {
     }
 
     BeforeAll {
-        $Sample = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'UsersAndComputers.sample.json')
+        $Sample = Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'UsersAndComputers.sample.json')
         # The filter of a script: its variables are those of the caller.
         function ConvertTo-TestFilter {
             param([object]$Filter, [string]$Type = 'User', [System.Management.Automation.SessionState]$SessionState = $ExecutionContext.SessionState)

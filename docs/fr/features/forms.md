@@ -18,19 +18,19 @@ change.
 
 ```powershell
 # 1. Un fichier de départ : le formulaire avec tous ses champs
-Export-PSGPOForm -Name NewUser -Path ./Forms.json
+Export-HMADForm -Name NewUser -Path ./Forms.json
 
 # 2. Le modifier, et le vérifier
-Test-PSGPOForm -Path ./Forms.json
+Test-HMADForm -Path ./Forms.json
 
 # 3. L'essayer : seule cette fenêtre l'utilise. Enregistrer le fichier et rouvrir le formulaire pour voir un changement
 Start-HMAD -View Users -FormPath ./Forms.json
 
 # 4. Le donner au domaine (un administrateur du domaine)
-Import-PSGPOForm -Path ./Forms.json -Directory (Get-PSGPODirectory)
+Import-HMADForm -Path ./Forms.json -Directory (Get-HMADDirectory)
 ```
 
-`Export-PSGPOForm -Directory` enregistre le fichier qu'a le domaine, `Remove-PSGPOForm` le supprime : les formulaires
+`Export-HMADForm -Directory` enregistre le fichier qu'a le domaine, `Remove-HMADForm` le supprime : les formulaires
 sont de nouveau ceux de HMAD. Une console ouverte utilise un nouveau fichier du domaine après **F5**.
 
 ## Un exemple
@@ -73,13 +73,13 @@ sont de nouveau ceux de HMAD. Une console ouverte utilise un nouveau fichier du 
 ```
 
 Un éditeur qui connaît les schémas JSON (Visual Studio Code) complète les clés et souligne les erreurs, grâce à
-l'adresse de `$schema`. Les commentaires et une dernière virgule sont acceptés. `Test-PSGPOForm` vérifie plus : les noms
-des formulaires et des champs, leurs valeurs, et le PowerShell. Avec `-Directory (Get-PSGPODirectory)`, il vérifie aussi que
-la forêt a les attributs, comme `Import-PSGPOForm`.
+l'adresse de `$schema`. Les commentaires et une dernière virgule sont acceptés. `Test-HMADForm` vérifie plus : les noms
+des formulaires et des champs, leurs valeurs, et le PowerShell. Avec `-Directory (Get-HMADDirectory)`, il vérifie aussi que
+la forêt a les attributs, comme `Import-HMADForm`.
 
 ## Les formulaires et leurs champs
 
-`Get-PSGPOForm` liste les formulaires, `(Get-PSGPOForm -Name NewUser).Fields` les champs de l'un d'eux. Un champ est
+`Get-HMADForm` liste les formulaires, `(Get-HMADForm -Name NewUser).Fields` les champs de l'un d'eux. Un champ est
 désigné par son nom, avec `field`, ou `attribute` quand c'est un attribut de l'annuaire.
 
 Un **attribut que le formulaire n'a pas y est ajouté**, par son nom LDAP, dans les formulaires qui créent ou modifient un
@@ -144,14 +144,14 @@ Ce que la commande renvoie :
 | `$Request.Language` | la langue de l'interface (`fr-FR`) |
 
 Tous les champs du formulaire y sont, ceux que `Forms.json` ne nomme pas et ceux qui sont masqués aussi, sauf les quelques
-champs du genre `Other` dans `Get-PSGPOForm` (un planning, les membres d'un groupe des préférences) ; une case à cocher vaut `$true` ou `$false`. **Un mot de passe n'est jamais donné.** Une commande qui commence par `param($Request)` le
+champs du genre `Other` dans `Get-HMADForm` (un planning, les membres d'un groupe des préférences) ; une case à cocher vaut `$true` ou `$false`. **Un mot de passe n'est jamais donné.** Une commande qui commence par `param($Request)` le
 reçoit en argument. `$Request` est une copie : la modifier ne change rien dans le formulaire.
 
 Les noms de ce tableau passent avant les champs : un champ nommé `action`, comme dans les préférences d'un GPO, se lit avec
-`$Request.Values.action`. `$Request.Action` reste celle du formulaire, et `Test-PSGPOForm` y refuse `$Request.action`.
+`$Request.Values.action`. `$Request.Action` reste celle du formulaire, et `Test-HMADForm` y refuse `$Request.action`.
 
 Les commandes s'exécutent dans le PowerShell de HMAD, à côté de la fenêtre, l'une après l'autre, avec les commandes de HMAD et
-des modules de l'ordinateur : `Get-ADUser`, `Get-PSGPOObject`... Donnez-leur `-Server $Request.Server`.
+des modules de l'ordinateur : `Get-ADUser`, `Get-HMADObject`... Donnez-leur `-Server $Request.Server`.
 Elles s'exécutent avec le compte de la session PowerShell, pas avec celui de `Start-HMAD -Credential`.
 
 **Écrivez des commandes qui ne font que lire.** HMAD exécute ce qu'elles contiennent sans rien demander, à chaque
@@ -223,7 +223,7 @@ avant, reste et l'erreur est affichée. Un attribut à plusieurs valeurs qui a u
 plusieurs garde sa zone de texte. La liste d'un nombre n'accepte que des nombres.
 
 Les listes déroulantes de HMAD gardent leurs propres valeurs : une `list` choisit parmi elles, et peut les nommer. Leurs noms
-sont les mêmes dans toutes les langues : `(Get-PSGPOForm -Name PreferenceRegistry).Fields` les montre dans `Values`. Celles du
+sont les mêmes dans toutes les langues : `(Get-HMADForm -Name PreferenceRegistry).Fields` les montre dans `Values`. Celles du
 domaine sont désignées par leur nom : un site par `Paris`, un GPO Starter par `Starter GPO: Baseline`.
 
 ## Les valeurs calculées
@@ -252,13 +252,13 @@ vidé.
 - **Les commandes de `Forms.json` s'exécutent avec le compte de l'administrateur qui ouvre le formulaire**, comme le ferait un
   script d'ouverture de session. Qui peut écrire `SYSVOL\<domaine>\PSGPOTools` peut exécuter du code dans la session du
   Tier 0. SYSVOL laisse les administrateurs du domaine y écrire, personne d'autre : gardez-le ainsi.
-  `Test-PSGPOSecurityPosture` vérifie ce dossier avec les autres de HMAD.
+  `Test-HMADSecurityPosture` vérifie ce dossier avec les autres de HMAD.
 - HMAD n'exécute que les commandes du domaine de l'ordinateur, ou du compte de la session. Connecté à un autre domaine, il en utilise les formulaires
   sans leurs commandes et le dit ; `Start-HMAD -FormCommand Always` les exécute, pour un domaine de confiance. Le nom du
   contrôleur de domaine où le fichier est lu doit aussi être dans le domaine (`dc1.hardenbox.labo` pour
   `hardenbox.labo`) : un serveur dit lui-même de quel domaine il est. Sous Linux, le compte est celui du ticket Kerberos.
   `-FormCommand Never` n'en exécute aucune.
-- `Import-PSGPOForm` figure dans le journal d'audit (`SaveForms`), et refuse un fichier qui n'est pas valide.
+- `Import-HMADForm` figure dans le journal d'audit (`SaveForms`), et refuse un fichier qui n'est pas valide.
 - **`Forms.json` aide à remplir les formulaires, ce n'est pas un contrôle de sécurité.** Les commandes (`New-ADUser`,
   `Set-ADUser`...), l'éditeur d'attributs et les autres outils du domaine ne le lisent pas. Les fenêtres
   qu'ouvre l'éditeur AD le lisent : un nouvel objet, son nouveau nom, ses propriétés. Les droits de l'annuaire décident de ce qu'un compte peut écrire.

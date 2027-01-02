@@ -151,6 +151,6 @@ Empties the description of a bridge.
 
 ## Voir aussi
 
-- [Set-PSGPOReplicationSiteLinkBridge](set-psgporeplicationsitelinkbridge.md)
+- [Set-HMADReplicationSiteLinkBridge](set-hmadreplicationsitelinkbridge.md)
 - [Get-ADReplicationSiteLinkBridge](get-adreplicationsitelinkbridge.md)
 - [Toutes les commandes](../commands.md)

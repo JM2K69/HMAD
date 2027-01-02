@@ -48,7 +48,7 @@ function Get-ADPrincipalGroupMembership {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-adprincipalgroupmembership/
 
     .LINK
-        Get-PSGPOObjectProperty
+        Get-HMADObjectProperty
 
     .LINK
         Add-ADPrincipalGroupMembership

@@ -39,9 +39,9 @@ InModuleScope -ModuleName HMAD {
 
         It 'Ignores a backup whose manifest names a file outside the GPO folder, and lists the others' {
             $Root = Join-Path $TestDrive "backups-$([guid]::NewGuid())"
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Gpo = $Directory.FindGpo('C - Servers - Security Baseline')
-            $Good = Backup-PSGPO -Directory $Directory -Path $Root -Name $Gpo.DisplayName
+            $Good = Backup-HMADGpo -Directory $Directory -Path $Root -Name $Gpo.DisplayName
             $Hostile = Join-Path (Split-Path -Parent $Good.Path) 'hostile'
             Copy-Item -LiteralPath $Good.Path -Destination $Hostile -Recurse
             $Manifest = Get-Content -LiteralPath (Join-Path $Hostile 'manifest.json') -Raw | ConvertFrom-Json -AsHashtable
@@ -49,20 +49,20 @@ InModuleScope -ModuleName HMAD {
             $Manifest.Files = @(@{ Path = '..\{31B2F340-016D-11D2-945F-00C04FB984F9}\Machine\Registry.pol'; Size = 0; Sha256 = 'E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855' })
             $Manifest | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $Hostile 'manifest.json')
 
-            $Warnings = @(Get-PSGPOBackup -Path $Root 3>&1 | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
+            $Warnings = @(Get-HMADBackup -Path $Root 3>&1 | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
             "$Warnings" | Should -BeLike '*Backup ignored, its manifest is not valid*Not a path of a file in a GPO folder*'
-            @(Get-PSGPOBackup -Path $Root 3>$null).Path | Should -Be @($Good.Path)
+            @(Get-HMADBackup -Path $Root 3>$null).Path | Should -Be @($Good.Path)
         }
     }
 
     Describe 'Backups of another domain' {
         It 'Never restores one on a GPO of this domain with its GUID (the default GPOs)' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Gpo = $Directory.FindGpo('C - Servers - Security Baseline')
-            $Backup = Backup-PSGPO -Directory $Directory -Path (Join-Path $TestDrive "own-$([guid]::NewGuid())") -Name $Gpo.DisplayName
+            $Backup = Backup-HMADGpo -Directory $Directory -Path (Join-Path $TestDrive "own-$([guid]::NewGuid())") -Name $Gpo.DisplayName
             $Backup.Domain = 'fabrikam.com'
             $Version = $Gpo.Version
-            { Restore-PSGPO -Backup $Backup -Directory $Directory -Confirm:$false } | Should -Throw -ExpectedMessage '*of fabrikam.com, not of hardenbox.labo*not restored here*'
+            { Restore-HMADGpo -Backup $Backup -Directory $Directory -Confirm:$false } | Should -Throw -ExpectedMessage '*of fabrikam.com, not of hardenbox.labo*not restored here*'
             $Gpo.Version | Should -Be $Version
         }
     }
@@ -81,12 +81,12 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Backs up and compares each of two GPOs with the same name' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Gpo = $Directory.FindGpo('C - Servers - Security Baseline')
             $Twin = [GPOToolsGpo]@{ DisplayName = $Gpo.DisplayName; Id = [guid]::NewGuid() }
             [void]$Directory.AddExistingGpo($Twin)
             @(Find-PSGPOByName -Directory $Directory -Name $Gpo.DisplayName, 'C - Servers - Security*').Id | Should -Be @($Gpo.Id, $Twin.Id)
-            $Backups = @(Backup-PSGPO -Directory $Directory -Path (Join-Path $TestDrive "twins-$([guid]::NewGuid())") -Name $Gpo.DisplayName)
+            $Backups = @(Backup-HMADGpo -Directory $Directory -Path (Join-Path $TestDrive "twins-$([guid]::NewGuid())") -Name $Gpo.DisplayName)
             @($Backups.Id) | Should -Be @($Gpo.Id, $Twin.Id)
         }
     }
@@ -250,7 +250,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Stamps what an approver reviews: the files of the GPO and the attributes that make it apply' {
-            $Memory = Import-PSGPODirectory -Path $SamplePath
+            $Memory = Import-HMADDirectory -Path $SamplePath
             $Reviewed = $Memory.Gpos[0]
             $First = Get-PSGPOReviewStamp -Directory $Memory -Gpo $Reviewed
             $First | Should -Match '^[0-9A-F]{64}$'
@@ -313,7 +313,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Does not approve a redirected GPO, and says it in the tree and in its details' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.Workflow = [pscustomobject]@{ Enabled = $true; IsApprover = $true; IsCreator = $false; ApprovedOwner = 'Domain Admins'; ApprovedOwnerSid = 'S-1-5-21-1-2-3-512' }
             $Gpo = $Directory.Gpos[0]
             $Gpo.ApprovalState = 'Pending'

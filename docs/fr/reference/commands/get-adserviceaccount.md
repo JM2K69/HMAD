@@ -140,6 +140,6 @@ A group managed service account, with who may read its password.
 
 ## Voir aussi
 
-- [Get-PSGPOObject](get-psgpoobject.md)
+- [Get-HMADObject](get-hmadobject.md)
 - [Get-ADUser](get-aduser.md)
 - [Toutes les commandes](../commands.md)

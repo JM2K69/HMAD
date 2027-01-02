@@ -51,7 +51,7 @@ function Remove-ADPrincipalGroupMembership {
         https://jm2k69.github.io/HMAD/en/reference/commands/remove-adprincipalgroupmembership/
 
     .LINK
-        Remove-PSGPOGroupMember
+        Remove-HMADGroupMember
 
     .LINK
         Get-ADPrincipalGroupMembership

@@ -94,7 +94,7 @@ On both labs, with a decoy folder `SYSVOL\<domain>\HMAD-decoy` (one file):
 The configuration of the domain (`SYSVOL\<domain>\PSGPOTools\Configuration.psd1`) sets the
 approval workflow, the roles, the central audit log and the backups of Tier 0. Without it, the
 defaults apply, and the default of `Workflow.Enabled` is `$false`: no GPO waits for an approval.
-The domain still delegates the creation of GPOs to the creators (`Initialize-PSGPOWorkflow`), so a
+The domain still delegates the creation of GPOs to the creators (`Initialize-HMADWorkflow`), so a
 GPO they create would apply at once. Up to 0.1.13, a console fell back to the defaults when the
 configuration:
 
@@ -172,13 +172,13 @@ On both labs, the configuration of the domain saved first and restored at the en
 - **The content reviewed is the content approved**: the approval form takes a SHA-256 of the GPO
   when it opens (`Get-PSGPOReviewStamp`): the attributes that make it apply (`versionNumber`,
   `flags`, the client-side extensions, the WMI filter, `gPCFileSysPath`), read again from the
-  domain, and every file of its SYSVOL folder. `Approve-PSGPO` takes it before its confirmation.
+  domain, and every file of its SYSVOL folder. `Approve-HMADGpo` takes it before its confirmation.
   The approval gives the SYSVOL folder to Tier 0 first, so that the creator cannot write it
   anymore, then takes it again: if it differs, *the GPO changed since it was reviewed*, it is not
   approved and stays pending, its folder given to Tier 0. The approver reviews it again.
 - **The groups proposed**: `APPLY_<GPO>` and `DENY_<GPO>` are proposed only when an approver or an
   administrator of the domain owns them. Otherwise the form says who owns it, proposes nobody (not
-  Authenticated Users in its place) and does not create them; `Approve-PSGPO` refuses without
+  Authenticated Users in its place) and does not create them; `Approve-HMADGpo` refuses without
   `-ApplyTo`.
 - **The roles**: the configuration refuses a group in both roles, and a group of every account
   (by name); the workflow checks them again by SID once found in the domain, with the owner of the
@@ -207,7 +207,7 @@ both labs, `tiers1` (creator) and the administrator (approver):
 | `tiers1` creates a GPO, the administrator opens its approval (the stamp) | yes | yes |
 | `tiers1` changes it then (its Registry.pol) | allowed | allowed |
 | The administrator approves it with the stamp of its review | **refused**: *changed since it was reviewed*, still pending | **refused**: *changed since it was reviewed*, still pending |
-| A group `APPLY_<GPO>` owned by `tiers1` | not proposed, `Approve-PSGPO` refuses | not proposed, `Approve-PSGPO` refuses |
+| A group `APPLY_<GPO>` owned by `tiers1` | not proposed, `Approve-HMADGpo` refuses | not proposed, `Approve-HMADGpo` refuses |
 | The group deleted, the GPO reviewed again and approved | approved, owned by Domain Admins | approved, owned by Domain Admins |
 | `GPO-Tier1-Admins` in both roles: `tiers1` | *the approval workflow is unknown*: no GPO created | *the approval workflow is unknown*: no GPO created |
 | The configuration restored | the same bytes | the same bytes |
@@ -231,9 +231,9 @@ both labs, `tiers1` (creator) and the administrator (approver):
   GPO none of its readers reads (by its size and SHA-256; not its comments nor the ADM templates
   copied there, which apply nothing). In the **Settings** tab, in a box of its own; in the details
   of the GPO (*Not interpreted*, from its extensions, without reading SYSVOL); in its report
-  (`Get-PSGPOReport`, *Save report...*); in a comparison of two backups, for the extensions.
+  (`Get-HMADReport`, *Save report...*); in a comparison of two backups, for the extensions.
 - **The approval asks for it**: the approval form lists them, and approves only once *I reviewed
-  these settings with GPMC, or in the files of the GPO* is checked; `Approve-PSGPO` says them in a
+  these settings with GPMC, or in the files of the GPO* is checked; `Approve-HMADGpo` says them in a
   warning and in its confirmation. They come from the same reading of the folder as the stamp of
   the review ([the approval](#approval)).
 - **The scripts are read**: each startup, shutdown, logon and logoff script with its parameters,
@@ -260,12 +260,12 @@ its pending GPO, the administrator approves it:
 | Read back from the domain, the report (object, HTML, XML) | the 4 scripts, their files and SHA-256 | the same |
 | `gpupdate` on the member computer | (no Windows member) | the computer registers both startup scripts, the PowerShell one first (`PSScriptOrder=2`) |
 | `Get-GPOReport` of GPMC | | the extension *Scripts* of both configurations, the 3 scripts, `RunPSFirst` |
-| The file of a script changed between two backups | `Compare-PSGPOBackup`: *Changed*, its size and SHA-256 | the same |
+| The file of a script changed between two backups | `Compare-HMADBackup`: *Changed*, its size and SHA-256 | the same |
 | `tiers1` adds Folder Redirection (`fdeploy1.ini`) to its pending GPO | listed: the extension and the file | the same |
-| `Approve-PSGPO -WhatIf`, then the approval | the warning and the confirmation say both; approved | the same |
+| `Approve-HMADGpo -WhatIf`, then the approval | the warning and the confirmation say both; approved | the same |
 | Cleaned up | both GPOs deleted | both GPOs deleted, `gpupdate`: no startup script left |
 
-`Approve-PSGPO -WhatIf` on Linux did not read the GPO before (the temporary folder of its copy was
+`Approve-HMADGpo -WhatIf` on Linux did not read the GPO before (the temporary folder of its copy was
 not made under `-WhatIf`): fixed, with a test.
 
 ## The audit log { #audit-log }
@@ -308,7 +308,7 @@ changes that wait in `audit-waiting.jsonl`, a file of a new name when its name i
   someone else made: a file of a new name (on Windows too);
 - the owner of a file appends only (`0x12019d`), `Unassigned` is for Domain Users.
 
-On both labs, after `Initialize-PSGPOAuditShare` (the files there made append-only too), `tiers1`
+On both labs, after `Initialize-HMADAuditShare` (the files there made append-only too), `tiers1`
 on its own file of this month:
 
 | Step | hardenbox.labo (Samba AD) | powershell.labo (Active Directory) |
@@ -406,13 +406,13 @@ not the one in the directory):
 
 ### What the console does
 
-- **`Get-PSGPOReplicationStatus`**: each domain controller of the domain is read, its directory
+- **`Get-HMADReplicationStatus`**: each domain controller of the domain is read, its directory
   and its SYSVOL (one listing of `Policies`; on Linux, the `GPT.INI` of every GPO in one
   `smbclient`), and compared to the baseline, the domain controller the domain was read from (its
   PDC emulator): one row per GPO and domain controller, *InSync*, *DirectoryDiffers*,
   *SysvolDiffers*, *Missing*, *Extra*, *OrphanFolder* or *Unreachable*, with its versions and what
   it means.
-- **`Test-PSGPOHealth`**: on the baseline, a GPO redirected, without its folder or its `GPT.INI`,
+- **`Test-HMADHealth`**: on the baseline, a GPO redirected, without its folder or its `GPT.INI`,
   or whose versions differ (errors); a file of settings (`Registry.pol` with entries,
   `GptTmpl.inf`, `audit.csv`, `scripts.ini`, the preferences) whose extension the GPO does not
   declare, a folder without a GPO, a link to a GPO of the domain that does not exist, a folder
@@ -449,7 +449,7 @@ GPO without `GPT.INI`; a folder of `Policies` without a GPO:
 | The GPO without `GPT.INI` | *Error, Folder*: *the folder of the GPO has no GPT.INI* | the same |
 | The folder without a GPO | *Warning, OrphanFolder* | the same |
 | Anything else | nothing | nothing |
-| `Get-PSGPOReplicationStatus` | the two GPOs *SysvolDiffers*, the folder *OrphanFolder* | the same |
+| `Get-HMADReplicationStatus` | the two GPOs *SysvolDiffers*, the folder *OrphanFolder* | the same |
 | Cleaned up | the GPOs and the folder deleted, no problem left | the same |
 
 The permissions of the folders: a test GPO whose folder gives `tiers1` full control, its GPO not
@@ -479,7 +479,7 @@ The permissions of the folders: a test GPO whose folder gives `tiers1` full cont
 
 ### What the console does
 
-- **`Test-PSGPOSecurityPosture`** reads the owner and the DACL of `CN=Policies`, of each GPO, of
+- **`Test-HMADSecurityPosture`** reads the owner and the DACL of `CN=Policies`, of each GPO, of
   the domain and of each OU, the members of Group Policy Creator Owners, and the ACLs of the
   `Policies` folder, of the central store and of the configuration of HMAD in SYSVOL. It says what
   an account outside of Tier 0 can do there (*High*): create GPOs beyond the creators, change a GPO
@@ -493,9 +493,9 @@ The permissions of the folders: a test GPO whose folder gives `tiers1` full cont
   task](../getting-started/production.md#the-posture-each-day).
 - **`-SystemLog`**: a summary (event 4000) and each *High* finding (event 4001) to the [log of the
   system](../features/audit-log.md#the-log-of-the-system-for-a-siem), for a SIEM.
-- **`Initialize-PSGPOWorkflow`** gives the creators nothing while the central store is missing:
+- **`Initialize-HMADWorkflow`** gives the creators nothing while the central store is missing:
   it stops, and says why (a script that delegates stops too). It does not create it: an empty
-  central store hides the administrative templates of GPMC (`Install-PSGPOAdmx -CentralStore`
+  central store hides the administrative templates of GPMC (`Install-HMADAdmx -CentralStore`
   fills it). Its last row says whether Tier 0 owns it, and how to take it back otherwise.
 
 ### Tested
@@ -515,8 +515,8 @@ On both labs, problems made on purpose, then undone:
 | Step | hardenbox.labo (Samba AD) | powershell.labo (Active Directory) |
 |---|---|---|
 | The domain as it is | *Medium, CentralStore*: no central store while the creators create folders (0.5 s; the same as `tiers2`, an account of no other group) | no finding (0.5 s): the central store exists, owned by Administrators |
-| `Initialize-PSGPOWorkflow` | the central store *Missing*, and why | the central store *Present* [Administrators] |
-| `tiers1` creates the central store | *High, CentralStore* [tiers1]; `Initialize-PSGPOWorkflow`: *Missing* [tiers1], and how to take it back | (the central store exists: no technician can create it) |
+| `Initialize-HMADWorkflow` | the central store *Missing*, and why | the central store *Present* [Administrators] |
+| `tiers1` creates the central store | *High, CentralStore* [tiers1]; `Initialize-HMADWorkflow`: *Missing* [tiers1], and how to take it back | (the central store exists: no technician can create it) |
 | Domain Users can change a GPO | *High, GpoEditableByAll* [Domain Users] | the same |
 | `GPO-Tier1-Admins` can link GPOs to the domain controllers OU | *High, Tier0Link* [GPO-Tier1-Admins] | the same |
 | `tiers1` in Group Policy Creator Owners | *High, GroupPolicyCreatorOwners* [tiers1] | the same |
@@ -621,9 +621,9 @@ These were found by the same review, and are not fixed yet:
 - on Samba, the owner of a file of the central audit log can still write in it with a tool that
   opens it to append: the chain shows a line changed, not a whole file written again with a new
   chain. The log of the system (SIEM) keeps a copy of each change;
-- `Test-PSGPOSecurityPosture` reads the groups of an account (`tokenGroups`): a group it cannot
+- `Test-HMADSecurityPosture` reads the groups of an account (`tokenGroups`): a group it cannot
   read counts as outside of Tier 0 (a finding to check, never one missed);
-- `Test-PSGPOHealth` compares the domain controllers to the baseline, it does not replicate them: a
+- `Test-HMADHealth` compares the domain controllers to the baseline, it does not replicate them: a
   domain controller behind stays behind until the replication (or a copy of SYSVOL with Samba)
   catches up;
 - a change made with another tool than HMAD is not in its audit log: the drift shows what changed,

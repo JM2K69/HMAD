@@ -7,7 +7,7 @@ function Show-GPOManagerAvalonia {
         links, and the Group Policy Objects container. Its context menu edits a GPO in the
         policy editor and, on a writable directory, creates GPOs.
 
-        Without -Directory, the domain is detected and read at launch (Get-PSGPODirectory),
+        Without -Directory, the domain is detected and read at launch (Get-HMADDirectory),
         whether its domain controllers run Windows (Active Directory) or Samba (Samba AD): on a
         computer of a domain, on a domain controller, or with -Server. When the domain cannot
         be read (no Kerberos ticket, server unreachable...), the window still opens and says
@@ -21,13 +21,13 @@ function Show-GPOManagerAvalonia {
         not read.
 
         The policy editor displays the security settings of the computer (Windows Settings >
-        Security Settings) and the policies loaded by Initialize-PSGPOAdmx (scope > categories >
+        Security Settings) and the policies loaded by Initialize-HMADAdmx (scope > categories >
         policies) with their setting form and details. When no ADMX file is loaded, a window asks
         for the PolicyDefinitions folder and the language of its ADML files (detected from the
         names of its language folders), remembering the choice for the next time; the console does
         not open without them. When the domain has no central store and the account administers it,
         the console opens and proposes to create the store, with the ADMX files of Windows and of
-        the products chosen (as Install-PSGPOAdmx -CentralStore and Install-PSGPOProductAdmx do);
+        the products chosen (as Install-HMADAdmx -CentralStore and Install-HMADProductAdmx do);
         the menu of the domain does it later (Central Store (ADMX)...). The central store of the
         domain shown (as GPMC), or the folder chosen instead in that window, is not asked for
         again: the console opens at once and reads them the first time it needs them (the policy
@@ -45,16 +45,16 @@ function Show-GPOManagerAvalonia {
         SHA-512. For a computer without internet, run .\Avalonia\Get-AvaloniaBinaries.ps1 on
         another one (see that script's help for details).
     .PARAMETER Directory
-        Directory to show instead of reading the domain: from Get-PSGPODirectory, or from
-        Import-PSGPODirectory (offline description, for demonstrations).
+        Directory to show instead of reading the domain: from Get-HMADDirectory, or from
+        Import-HMADDirectory (offline description, for demonstrations).
     .PARAMETER Server
-        Domain controller to read the domain from (see Get-PSGPODirectory).
+        Domain controller to read the domain from (see Get-HMADDirectory).
     .PARAMETER Credential
-        Account to read the domain with (see Get-PSGPODirectory).
+        Account to read the domain with (see Get-HMADDirectory).
     .PARAMETER UseSsl
-        Reads the domain over LDAPS (see Get-PSGPODirectory).
+        Reads the domain over LDAPS (see Get-HMADDirectory).
     .PARAMETER PolicyDefinitions
-        PolicyDefinitions folder to load the ADMX files from, without asking (see Initialize-PSGPOAdmx).
+        PolicyDefinitions folder to load the ADMX files from, without asking (see Initialize-HMADAdmx).
     .PARAMETER UICulture
         Language of the ADML files of -PolicyDefinitions (en-US, fr-FR...); detected when not given.
     .PARAMETER Language
@@ -69,7 +69,7 @@ function Show-GPOManagerAvalonia {
         Show-GPOManagerAvalonia -Language fr-FR
     .EXAMPLE
         # The domain of the computer (Windows session, or a Kerberos ticket on Linux)
-        Initialize-PSGPOAdmx -UICulture 'en-US'
+        Initialize-HMADAdmx -UICulture 'en-US'
         Show-GPOManagerAvalonia
     .EXAMPLE
         # Linux: the ADMX files of a copy of PolicyDefinitions, in the language of the session
@@ -79,11 +79,11 @@ function Show-GPOManagerAvalonia {
         Show-GPOManagerAvalonia -Server dc.hardenbox.labo
     .EXAMPLE
         $Sample = Join-Path (Split-Path (Get-Module HMAD).Path) 'Samples' 'Directory.sample.json'
-        Show-GPOManagerAvalonia -Directory (Import-PSGPODirectory -Path $Sample)
+        Show-GPOManagerAvalonia -Directory (Import-HMADDirectory -Path $Sample)
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/show-gpomanageravalonia/
     .LINK
-        Get-PSGPODirectory
+        Get-HMADDirectory
     #>
     [CmdletBinding(DefaultParameterSetName = 'Domain')]
     Param(
@@ -113,14 +113,14 @@ function Show-GPOManagerAvalonia {
     # The language of the interface, for the ADMX window too.
     $Language = Set-PSGPOLanguage -Language $Language
 
-    if ($Directory -and $Directory.IsGpoSkipped) { throw 'The domain was read without its GPOs (Get-PSGPODirectory -SkipGpo): read it without this switch.' }
+    if ($Directory -and $Directory.IsGpoSkipped) { throw 'The domain was read without its GPOs (Get-HMADDirectory -SkipGpo): read it without this switch.' }
 
     # The ADMX files given: loaded before the console opens.
     if ($PolicyDefinitions -or $UICulture) {
         $admx = @{}
         if ($PolicyDefinitions) { $admx.Path = $PolicyDefinitions }
         if ($UICulture) { $admx.UICulture = $UICulture }
-        Initialize-PSGPOAdmx @admx -WarningAction SilentlyContinue
+        Initialize-HMADAdmx @admx -WarningAction SilentlyContinue
     }
 
     $directoryError = $null
@@ -132,7 +132,7 @@ function Show-GPOManagerAvalonia {
                 if ($PSBoundParameters.ContainsKey($name)) { $read[$name] = $PSBoundParameters[$name] }
             }
             try {
-                $Directory = Get-PSGPODirectory @read -ErrorAction Stop
+                $Directory = Get-HMADDirectory @read -ErrorAction Stop
                 Write-Verbose "Domain read: $($Directory.Source)"
             } catch {
                 $directoryError = $_.Exception.Message
@@ -143,7 +143,7 @@ function Show-GPOManagerAvalonia {
             $sample = Join-Path $PSScriptRoot 'Samples' 'Directory.sample.json'
             Write-Verbose "$platform`: no domain discovered, demonstration directory $sample."
             try {
-                $Directory = Import-PSGPODirectory -Path $sample -ErrorAction Stop
+                $Directory = Import-HMADDirectory -Path $sample -ErrorAction Stop
                 $Directory.IsDemonstration = $true
             } catch {
                 Write-Warning "No domain discovered and the demonstration directory cannot be read: $($_.Exception.Message)"
@@ -161,7 +161,7 @@ function Show-GPOManagerAvalonia {
     $centralStore = 'None'
     if ([GPOToolsUtility]::Policies.Count -eq 0) {
         # The store of the domain read, through its domain controller too; of the computer for a
-        # description (Import-PSGPODirectory).
+        # description (Import-HMADDirectory).
         $start = @{}
         if ($Directory -is [GPOToolsLdapDirectory]) { $start.DomainName = $Directory.DomainName; $start.Server = $Directory.Server }
         $source = Get-PSGPOAdmxStartSource @start
@@ -169,7 +169,7 @@ function Show-GPOManagerAvalonia {
             $admxSource = @{ Path = $source.Path; UICulture = $source.UICulture }
             # The editor alone shows them at once: loaded now.
             if ($NoDirectory) {
-                try { Initialize-PSGPOAdmx @admxSource -WarningAction SilentlyContinue -ErrorAction Stop }
+                try { Initialize-HMADAdmx @admxSource -WarningAction SilentlyContinue -ErrorAction Stop }
                 catch { Write-Warning "The ADMX files of $($source.Path) are not loaded: $($_.Exception.Message)" }
                 $admxSource = $null
             }
@@ -183,7 +183,7 @@ function Show-GPOManagerAvalonia {
             if ($null -ne $source.CentralStore) { $window.CentralStore = $source.CentralStore }
             if ($source.StoreProblem) { $window.StoreProblem = $source.StoreProblem }
             if (-not (Show-PSGPOAdmxWindow @window)) {
-                $warning = 'No ADMX file loaded: the console is not opened. Choose a PolicyDefinitions folder, give -PolicyDefinitions, or install the ADMX files of Windows with Install-PSGPOAdmx (from the package of Microsoft).'
+                $warning = 'No ADMX file loaded: the console is not opened. Choose a PolicyDefinitions folder, give -PolicyDefinitions, or install the ADMX files of Windows with Install-HMADAdmx (from the package of Microsoft).'
                 if ($source.StoreProblem) { $warning += ' ' + (Format-PSGPOAdmxStoreProblem -Problem $source.StoreProblem -English) }
                 Write-Warning $warning
                 return

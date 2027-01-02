@@ -3,7 +3,7 @@
     Move-ADObject...) share: the directory of a command, from its -Server, -Credential and
     -AuthType, and its errors, as those of Microsoft's module.
 
-    These commands do what those of HMAD do (Get-PSGPOObject, Set-PSGPOObject...), over LDAP: no Active Directory Web Services (ADWS), which a
+    These commands do what those of HMAD do (Get-HMADObject, Set-HMADObject...), over LDAP: no Active Directory Web Services (ADWS), which a
     Samba domain controller does not have. Each one takes the directory here, resolves what it is
     given (PSGPOActiveDirectoryObject.ps1) and calls the commands of HMAD, which ask the add-ons,
     check the protections and write the audit log.
@@ -159,7 +159,7 @@ function Get-PSGPOActiveDirectory {
         if ($port) { $read.Port = $port }
         if ($useSsl) { $read.UseSsl = $true }
         if ($credential) { $read.Credential = $credential }
-        try { $directory = Get-PSGPODirectory @read -SkipGpo -ErrorAction Stop }
+        try { $directory = Get-HMADDirectory @read -SkipGpo -ErrorAction Stop }
         catch { throw (New-PSGPOActiveDirectoryException -Type 'ADServerDownException' -Message $_.Exception.GetBaseException().Message -InnerException $_.Exception) }
         $script:PSGPOActiveDirectoryCache[$key] = @{ Directory = $directory; Read = [datetime]::UtcNow }
     }

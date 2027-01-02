@@ -20,7 +20,7 @@ console), each with its tasks and permissions in short and how often it is grant
 details of the selected one: its tasks (those of the Delegation of Control Wizard), its
 own permissions, and the accounts that hold it, on which container. A right-click on the
 list opens its menu: New role, Add the predefined roles (those of HMAD the domain has not
-yet: New-PSGPODelegationRole -Predefined), Edit role (or a double-click), Delete role, for
+yet: New-HMADDelegationRole -Predefined), Edit role (or a double-click), Delete role, for
 an administrator of the domain; Delegate this role, on a container chosen in the tree of
 the domain, in the window Delegation of Control.
 - Who holds what: each role and each task the containers of the domain give, to which
@@ -64,7 +64,7 @@ LDAPS (port 636): the certificate of the server must be trusted by the system.
 
 ### -Directory
 
-The domain (Get-PSGPODirectory, Import-PSGPODirectory), already read.
+The domain (Get-HMADDirectory, Import-HMADDirectory), already read.
 
 | Type | Required | Position | Default value | Accepts pipeline input |
 |---|---|---|---|---|
@@ -104,8 +104,8 @@ Show-DelegationAvalonia -Server dc.hardenbox.labo -View Assignments
 
 ## Related
 
-- [Get-PSGPODelegationRole](get-psgpodelegationrole.md)
-- [Get-PSGPORoleAssignment](get-psgporoleassignment.md)
-- [Grant-PSGPODelegation](grant-psgpodelegation.md)
+- [Get-HMADDelegationRole](get-hmaddelegationrole.md)
+- [Get-HMADRoleAssignment](get-hmadroleassignment.md)
+- [Grant-HMADDelegation](grant-hmaddelegation.md)
 - [Start-HMAD](start-hmad.md)
 - [All the commands](../commands.md)

@@ -83,10 +83,10 @@ The same, with the commands of the module:
 
 ```powershell
 $Server = 'dc.hardenbox.labo'
-New-PSGPOFineGrainedPasswordPolicy -Server $Server -Name 'PSO - Tier 2 Admins' -Precedence 20 `
+New-HMADFineGrainedPasswordPolicy -Server $Server -Name 'PSO - Tier 2 Admins' -Precedence 20 `
     -MinPasswordLength 14 -MaxPasswordAge 90.00:00:00 -LockoutThreshold 10 -LockoutDuration 0 `
     -AppliesTo 'GPO-Tier2-Admins' -Description 'Administrators of the workstations (Tier 2)'
-New-PSGPOFineGrainedPasswordPolicy -Server $Server -Name 'PSO - Domain Users' -Precedence 50 `
+New-HMADFineGrainedPasswordPolicy -Server $Server -Name 'PSO - Domain Users' -Precedence 50 `
     -MinPasswordLength 12 -PasswordHistoryCount 12 -AppliesTo 'Domain Users' `
     -Description 'Every user of the domain' -ProtectedFromAccidentalDeletion $false
 ```
@@ -120,7 +120,7 @@ Selected, a group shows what its members get through it:
 From the command line:
 
 ```powershell
-Get-PSGPOResultantPasswordPolicy -Server dc.hardenbox.labo -Identity tiers1 |
+Get-HMADResultantPasswordPolicy -Server dc.hardenbox.labo -Identity tiers1 |
     Select-Object -ExpandProperty Candidates | Format-Table Order, Name, Precedence, AppliesThrough, Status, Reason
 ```
 
@@ -135,12 +135,12 @@ protected from accidental deletion is kept:
 Uncheck **Protect from accidental deletion** in its properties first, or:
 
 ```powershell
-Set-PSGPOFineGrainedPasswordPolicy -Server dc.hardenbox.labo -Name 'PSO - Tier 1 Admins' -ProtectedFromAccidentalDeletion $false
-Remove-PSGPOFineGrainedPasswordPolicy -Server dc.hardenbox.labo -Name 'PSO - Tier 1 Admins'
+Set-HMADFineGrainedPasswordPolicy -Server dc.hardenbox.labo -Name 'PSO - Tier 1 Admins' -ProtectedFromAccidentalDeletion $false
+Remove-HMADFineGrainedPasswordPolicy -Server dc.hardenbox.labo -Name 'PSO - Tier 1 Admins'
 ```
 
 Every change is in the audit log of HMAD:
 
 ```powershell
-Get-PSGPOAuditLog -Action '*PasswordPolicy' | Format-Table Time, Account, Action, Target
+Get-HMADAuditLog -Action '*PasswordPolicy' | Format-Table Time, Account, Action, Target
 ```

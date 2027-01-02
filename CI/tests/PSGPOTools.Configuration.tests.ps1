@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# Configuration of HMAD (Get-PSGPOConfiguration): the defaults of the module, the
+# Configuration of HMAD (Get-HMADConfiguration): the defaults of the module, the
 # configuration of the domain over them (SYSVOL\<domain>\PSGPOTools\Configuration.psd1, here in a
 # directory in memory), and what they set for a new GPO.
 BeforeDiscovery {
@@ -15,7 +15,7 @@ InModuleScope -ModuleName HMAD {
         # A domain in memory with the configuration $Content (none when empty), in use.
         function Set-DomainConfiguration {
             param([string]$Content)
-            $script:Domain = Import-PSGPODirectory -Path $SamplePath
+            $script:Domain = Import-HMADDirectory -Path $SamplePath
             if ($Content) { $script:Domain.WriteConfigurationFile([System.Text.Encoding]::UTF8.GetBytes($Content)) }
             Use-PSGPODomainConfiguration -Directory $script:Domain -Force
             $script:Domain
@@ -26,9 +26,9 @@ InModuleScope -ModuleName HMAD {
     Describe 'Configuration of PSGPOTools' {
         It 'Has the defaults of the module when the domain has no configuration, or without a domain' {
             Use-PSGPODomainConfiguration -Directory $null
-            (Get-PSGPOConfiguration).Domain | Should -BeNullOrEmpty
+            (Get-HMADConfiguration).Domain | Should -BeNullOrEmpty
             $Domain = Set-DomainConfiguration $null
-            $Read = Get-PSGPOConfiguration
+            $Read = Get-HMADConfiguration
             $Read.Domain | Should -Be 'hardenbox.labo'
             $Read.DomainFileExists | Should -BeFalse
             $Read.DefaultPath | Should -BeLike '*Resources*Configuration.psd1'
@@ -51,7 +51,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Takes the keys of the configuration of the domain, the others keeping their default' {
             $Domain = Set-DomainConfiguration "@{ NewGpo = @{ Status = 'ComputerOnly'; SecurityFilteringGroups = @{ Create = `$true; ApplyPrefix = 'GPO-A-'; Scope = 'DomainLocal' } } }"
-            $Read = Get-PSGPOConfiguration
+            $Read = Get-HMADConfiguration
             $Read.DomainFileExists | Should -BeTrue
             $Read.DomainPath | Should -BeLike 'SYSVOL\hardenbox.labo\PSGPOTools\Configuration.psd1*'
 
@@ -76,14 +76,14 @@ InModuleScope -ModuleName HMAD {
         ) {
             $Output = @(Set-DomainConfiguration $Content 3>&1)
             "$($Output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })" | Should -BeLike "The configuration of the domain SYSVOL\hardenbox.labo\PSGPOTools\Configuration.psd1*is not used:$Message"
-            (Get-PSGPOConfiguration).Problem | Should -Not -BeNullOrEmpty
+            (Get-HMADConfiguration).Problem | Should -Not -BeNullOrEmpty
             (Get-PSGPOConfigurationData).NewGpo.SecurityFilteringGroups.Scope | Should -Be 'Global' -Because 'the defaults apply'
         }
 
         It 'Leaves out the settings a newer console wrote, uses the others, and keeps them when it saves' {
             $Output = @(Set-DomainConfiguration "@{ NewGpo = @{ Status = 'UserOnly'; Colour = 'blue' }; Future = @{ Mode = 'Strict'; Level = 3 } }" 3>&1)
             "$($Output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })" | Should -BeLike '*has settings this console does not know, left out*Future.Level, Future.Mode, NewGpo.Colour.'
-            (Get-PSGPOConfiguration).Problem | Should -BeNullOrEmpty
+            (Get-HMADConfiguration).Problem | Should -BeNullOrEmpty
             (Get-PSGPOConfigurationData).NewGpo.Status | Should -Be 'UserOnly' -Because 'the settings it knows are used'
             $script:PSGPOConfigurationState.Unknown['Future.Mode'] | Should -Be 'Strict'
 
@@ -98,7 +98,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Changes the roles and the DHCP servers the domain has now, not those read before' {
             $First = Set-DomainConfiguration '@{ }'
-            $Second = Import-PSGPODirectory -Path $SamplePath
+            $Second = Import-HMADDirectory -Path $SamplePath
             # Another console: it reads and writes the same file.
             $Other = {
                 param([scriptblock]$Change)
@@ -108,26 +108,26 @@ InModuleScope -ModuleName HMAD {
                 # What this console read before.
                 $script:PSGPOConfigurationState = $Read
             }
-            New-PSGPODelegationRole -Directory $First -Name 'R1' -Task ReadUsers -Confirm:$false
+            New-HMADDelegationRole -Directory $First -Name 'R1' -Task ReadUsers -Confirm:$false
             $Read = $script:PSGPOConfigurationState
-            & $Other { New-PSGPODelegationRole -Directory $Second -Name 'R2' -Task ReadUsers -Confirm:$false }
-            New-PSGPODelegationRole -Directory $First -Name 'R3' -Task ReadUsers -Confirm:$false
-            (Get-PSGPODelegationRole -Directory $First).Name | Should -Be @('R1', 'R2', 'R3')
+            & $Other { New-HMADDelegationRole -Directory $Second -Name 'R2' -Task ReadUsers -Confirm:$false }
+            New-HMADDelegationRole -Directory $First -Name 'R3' -Task ReadUsers -Confirm:$false
+            (Get-HMADDelegationRole -Directory $First).Name | Should -Be @('R1', 'R2', 'R3')
             $Read = $script:PSGPOConfigurationState
-            & $Other { New-PSGPODelegationRole -Directory $Second -Name 'R4' -Task ReadUsers -Confirm:$false }
-            Set-PSGPODelegationRole -Directory $First -Name 'R1' -Description 'One' -Confirm:$false
+            & $Other { New-HMADDelegationRole -Directory $Second -Name 'R4' -Task ReadUsers -Confirm:$false }
+            Set-HMADDelegationRole -Directory $First -Name 'R1' -Description 'One' -Confirm:$false
             $Read = $script:PSGPOConfigurationState
-            & $Other { New-PSGPODelegationRole -Directory $Second -Name 'R5' -Task ReadUsers -Confirm:$false }
-            'R2', 'R3' | ForEach-Object { [pscustomobject]@{ Name = $_ } } | Remove-PSGPODelegationRole -Directory $First -Confirm:$false
-            (Get-PSGPODelegationRole -Directory $First).Name | Should -Be @('R1', 'R4', 'R5')
+            & $Other { New-HMADDelegationRole -Directory $Second -Name 'R5' -Task ReadUsers -Confirm:$false }
+            'R2', 'R3' | ForEach-Object { [pscustomobject]@{ Name = $_ } } | Remove-HMADDelegationRole -Directory $First -Confirm:$false
+            (Get-HMADDelegationRole -Directory $First).Name | Should -Be @('R1', 'R4', 'R5')
 
-            Register-PSGPODhcpServer -Directory $First -Name 'kea1' -KeaUri 'http://dhcp1.contoso.com:8000/' -Confirm:$false
+            Register-HMADDhcpServer -Directory $First -Name 'kea1' -KeaUri 'http://dhcp1.contoso.com:8000/' -Confirm:$false
             $Read = $script:PSGPOConfigurationState
-            & $Other { Register-PSGPODhcpServer -Directory $Second -Name 'kea2' -KeaUri 'http://dhcp2.contoso.com:8000/' -Confirm:$false }
-            Register-PSGPODhcpServer -Directory $First -Name 'kea3' -KeaUri 'http://dhcp3.contoso.com:8000/' -Confirm:$false
+            & $Other { Register-HMADDhcpServer -Directory $Second -Name 'kea2' -KeaUri 'http://dhcp2.contoso.com:8000/' -Confirm:$false }
+            Register-HMADDhcpServer -Directory $First -Name 'kea3' -KeaUri 'http://dhcp3.contoso.com:8000/' -Confirm:$false
             $Read = $script:PSGPOConfigurationState
-            & $Other { Register-PSGPODhcpServer -Directory $Second -Name 'kea4' -KeaUri 'http://dhcp4.contoso.com:8000/' -Confirm:$false }
-            Unregister-PSGPODhcpServer -Directory $First -Name 'kea1' -Confirm:$false
+            & $Other { Register-HMADDhcpServer -Directory $Second -Name 'kea4' -KeaUri 'http://dhcp4.contoso.com:8000/' -Confirm:$false }
+            Unregister-HMADDhcpServer -Directory $First -Name 'kea1' -Confirm:$false
             $Saved = ConvertFrom-PSGPOConfigurationByte -Bytes $First.ReadConfigurationFile()
             $Saved.Dhcp.Servers.Name | Should -Be @('kea2', 'kea3', 'kea4')
             @($Saved.Delegation.Roles).Count | Should -Be 3
@@ -143,12 +143,12 @@ InModuleScope -ModuleName HMAD {
 
         It 'Keeps the settings of the add-ons as they are, when the Settings window saves too' {
             $Domain = Set-DomainConfiguration "@{ NewGpo = @{ Status = 'UserOnly' }; AddOns = @{ Contoso = @{ Required = `$true; Pattern = '^CHG\d+$' } } }"
-            (Get-PSGPOConfiguration).Problem | Should -BeNullOrEmpty
+            (Get-HMADConfiguration).Problem | Should -BeNullOrEmpty
             $script:PSGPOConfigurationState.Unknown.Count | Should -Be 0 -Because 'the settings of the add-ons are known as they are, each add-on checks its own'
-            $Settings = Get-PSGPOAddOnConfiguration -Name 'Contoso'
+            $Settings = Get-HMADAddOnConfiguration -Name 'Contoso'
             $Settings.Required | Should -BeTrue
             $Settings.Pattern | Should -Be '^CHG\d+$'
-            (Get-PSGPOAddOnConfiguration -Name 'Fabrikam').Count | Should -Be 0
+            (Get-HMADAddOnConfiguration -Name 'Fabrikam').Count | Should -Be 0
             @(Get-PSGPOConfigurationSetting | Where-Object Key -Like 'AddOns*') | Should -BeNullOrEmpty -Because 'the Settings window does not show them'
 
             # The Settings window saves the settings it shows: those of the add-ons stay.
@@ -158,25 +158,25 @@ InModuleScope -ModuleName HMAD {
             $Saved.AddOns.Contoso.Pattern | Should -Be '^CHG\d+$'
 
             # An add-on writes its own settings, the others as the domain has them.
-            Save-PSGPOAddOnConfiguration -Directory $Domain -Name 'Fabrikam' -Settings @{ Level = 2 }
+            Save-HMADAddOnConfiguration -Directory $Domain -Name 'Fabrikam' -Settings @{ Level = 2 }
             $Saved = ConvertFrom-PSGPOConfigurationByte -Bytes $Domain.ReadConfigurationFile()
             $Saved.NewGpo.Status | Should -Be 'ComputerOnly'
             $Saved.AddOns.Contoso.Required | Should -BeTrue
             $Saved.AddOns.Fabrikam.Level | Should -Be 2
-            (Get-PSGPOAddOnConfiguration -Name 'Fabrikam').Level | Should -Be 2 -Because 'the configuration is read again'
-            Save-PSGPOAddOnConfiguration -Directory $Domain -Name 'Fabrikam' -Settings @{ Level = 3 } -WhatIf
+            (Get-HMADAddOnConfiguration -Name 'Fabrikam').Level | Should -Be 2 -Because 'the configuration is read again'
+            Save-HMADAddOnConfiguration -Directory $Domain -Name 'Fabrikam' -Settings @{ Level = 3 } -WhatIf
             (ConvertFrom-PSGPOConfigurationByte -Bytes $Domain.ReadConfigurationFile()).AddOns.Fabrikam.Level | Should -Be 2 -Because '-WhatIf writes nothing'
-            $Copy = Get-PSGPOAddOnConfiguration -Name 'Fabrikam' -Directory $Domain
+            $Copy = Get-HMADAddOnConfiguration -Name 'Fabrikam' -Directory $Domain
             $Copy.Level = 9
-            (Get-PSGPOAddOnConfiguration -Name 'Fabrikam').Level | Should -Be 2 -Because 'the add-on gets a copy: its change is not a change of the configuration in use'
-            Save-PSGPOAddOnConfiguration -Directory $Domain -Name 'Fabrikam' -Settings @{ Rule = @{ Required = $true }; Groups = @('Tier1-Admins') }
-            $Copy = Get-PSGPOAddOnConfiguration -Name 'Fabrikam'
+            (Get-HMADAddOnConfiguration -Name 'Fabrikam').Level | Should -Be 2 -Because 'the add-on gets a copy: its change is not a change of the configuration in use'
+            Save-HMADAddOnConfiguration -Directory $Domain -Name 'Fabrikam' -Settings @{ Rule = @{ Required = $true }; Groups = @('Tier1-Admins') }
+            $Copy = Get-HMADAddOnConfiguration -Name 'Fabrikam'
             $Copy.Rule.Required = $false
             $Copy.Groups[0] = 'Other'
-            $Kept = Get-PSGPOAddOnConfiguration -Name 'Fabrikam'
+            $Kept = Get-HMADAddOnConfiguration -Name 'Fabrikam'
             $Kept.Rule.Required | Should -BeTrue -Because 'its tables are copied too'
             @($Kept.Groups) | Should -Be @('Tier1-Admins') -Because 'its lists are copied too, a list of one kept a list'
-            Save-PSGPOAddOnConfiguration -Directory $Domain -Name 'Contoso' -Settings $null
+            Save-HMADAddOnConfiguration -Directory $Domain -Name 'Contoso' -Settings $null
             @((ConvertFrom-PSGPOConfigurationByte -Bytes $Domain.ReadConfigurationFile()).AddOns.Keys) | Should -Be @('Fabrikam')
 
             $Output = @(Set-DomainConfiguration "@{ AddOns = @{ Contoso = 'yes' } }" 3>&1)
@@ -227,7 +227,7 @@ InModuleScope -ModuleName HMAD {
 
             Initialize-PSGPODomainConfiguration -Directory $Domain | Should -BeTrue
             (ConvertFrom-PSGPOConfigurationByte -Bytes $Domain.ReadConfigurationFile()).Count | Should -Be 0 -Because 'every setting has its default'
-            (Get-PSGPOConfiguration).DomainFileExists | Should -BeTrue
+            (Get-HMADConfiguration).DomainFileExists | Should -BeTrue
 
             # Created once: the settings saved later are kept.
             Save-PSGPODomainConfiguration -Directory $Domain -Values @{ 'NewGpo.Status' = 'UserOnly' }
@@ -259,7 +259,7 @@ InModuleScope -ModuleName HMAD {
 
         It 'Reads the configuration of the domain of the directory used, not of another' {
             $First = Set-DomainConfiguration "@{ NewGpo = @{ DefaultName = 'First' } }"
-            $Second = Import-PSGPODirectory -Path $SamplePath
+            $Second = Import-HMADDirectory -Path $SamplePath
             (Get-PSGPOConfigurationData).NewGpo.DefaultName | Should -Be 'New Group Policy Object' -Because 'the directory read last has no configuration'
             Use-PSGPODomainConfiguration -Directory $First
             (Get-PSGPOConfigurationData).NewGpo.DefaultName | Should -Be 'First'
@@ -285,7 +285,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Makes the container of the groups a distinguished name of the domain' {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             Resolve-PSGPOGroupContainer -Directory $Directory -Container '' | Should -Be 'CN=Users,DC=hardenbox,DC=labo'
             Resolve-PSGPOGroupContainer -Directory $Directory -Container 'OU=GPO,OU=Groups' | Should -Be 'OU=GPO,OU=Groups,DC=hardenbox,DC=labo'
             Resolve-PSGPOGroupContainer -Directory $Directory -Container 'OU=GPO,DC=other,DC=com' | Should -Be 'OU=GPO,DC=other,DC=com'
@@ -323,7 +323,7 @@ InModuleScope -ModuleName HMAD {
             # The domain of the consoles of the objects, with a configuration.
             function Set-ObjectConfiguration {
                 param([string]$Text)
-                $Domain = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'UsersAndComputers.sample.json')
+                $Domain = Import-HMADDirectory -Path (Join-Path $PSScriptRoot '..' '..' 'HMAD' 'Samples' 'UsersAndComputers.sample.json')
                 $Domain.WriteConfigurationFile([System.Text.Encoding]::UTF8.GetBytes($Text))
                 Use-PSGPODomainConfiguration -Directory $Domain -Force
                 $Domain

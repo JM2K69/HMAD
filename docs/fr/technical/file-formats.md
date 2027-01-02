@@ -67,7 +67,7 @@ sont gardées. L'extension des scripts est `{42B5FAAE-6536-11D2-AE5A-0000F87571E
 
 ## Le rapport d'une GPO
 
-`Get-PSGPOReport -ReportType Xml` écrit un document XML de HMAD, en anglais (pas le schéma des
+`Get-HMADReport -ReportType Xml` écrit un document XML de HMAD, en anglais (pas le schéma des
 rapports de GPMC), dans l'espace de noms `https://jm2k69.github.io/HMAD/schemas/gpo-report/1` :
 
 ```xml

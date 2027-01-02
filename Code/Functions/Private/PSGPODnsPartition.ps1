@@ -3,7 +3,7 @@
     domain the permissions of their objects refer to, msDS-SDReferenceDomain of their crossRef in
     the configuration of the forest. Samba leaves it out when it makes a domain, and does without. A
     domain controller of Windows does not: it refuses an object created there without permissions
-    (0000217F), and its DNS server a new name or a zone (9005). Repair-PSGPODnsPartition writes it.
+    (0000217F), and its DNS server a new name or a zone (9005). Repair-HMADDnsPartition writes it.
 #>
 
 # The partitions of the DNS of the domain and of its forest, with the domain of reference each one
@@ -88,5 +88,5 @@ function Assert-PSGPODnsReferenceDomain {
         return
     }
     if (-not $found -or $found.ReferenceDomain) { return }
-    throw (Get-PSGPOText 'Nothing is changed: the partition {0} has no domain of reference for its permissions, and a DNS server of Windows cannot put a zone there. Samba leaves it out when it makes a domain (dcdiag /test:CheckSDRefDom says it too). An enterprise administrator sets it once: {1}' $found.Name "Repair-PSGPODnsPartition -Server $($Directory.Server)")
+    throw (Get-PSGPOText 'Nothing is changed: the partition {0} has no domain of reference for its permissions, and a DNS server of Windows cannot put a zone there. Samba leaves it out when it makes a domain (dcdiag /test:CheckSDRefDom says it too). An enterprise administrator sets it once: {1}' $found.Name "Repair-HMADDnsPartition -Server $($Directory.Server)")
 }

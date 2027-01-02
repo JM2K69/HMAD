@@ -2,7 +2,7 @@
     The reports of a GPO as Get-GPOReport of Microsoft gives them. The XML one follows the schema of
     GPMC (http://www.microsoft.com/GroupPolicy/Settings), which scripts read: the GPO, its permissions,
     its links, and the settings of the extensions HMAD knows, under the names GPMC gives them. The HTML
-    one is the report of HMAD (Get-PSGPOReport).
+    one is the report of HMAD (Get-HMADReport).
 #>
 
 # The name of each type of preferences in the report of GPMC: the type and the namespace of its
@@ -117,7 +117,7 @@ function Initialize-PSGPOGpoReportAdmx {
         $source = Get-PSGPOAdmxStartSource -DomainName $Directory.DomainName -Server $Directory.Server
         if (-not $source.Path) { Write-Verbose 'No ADMX files found: the report shows the Administrative Templates as registry values.'; return }
         $culture = if ($source.UICulture) { @{ UICulture = $source.UICulture } } else { @{} }
-        Initialize-PSGPOAdmx -Path $source.Path @culture -WarningAction SilentlyContinue -Verbose:$false
+        Initialize-HMADAdmx -Path $source.Path @culture -WarningAction SilentlyContinue -Verbose:$false
     } catch {
         Write-Verbose "The ADMX files are not loaded, the report shows the Administrative Templates as registry values: $($_.Exception.GetBaseException().Message)"
     }

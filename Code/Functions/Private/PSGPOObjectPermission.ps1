@@ -133,7 +133,7 @@ $script:PSGPOAppliesTo = [ordered]@{ This = 0x00; ThisAndDescendants = 0x02; Des
 # The rights named as a whole: Full control, Read, Write of Active Directory Users and Computers.
 $script:PSGPORightAlias = @{ GenericAll = 0x000F01FF; FullControl = 0x000F01FF; GenericRead = 0x00020094; GenericWrite = 0x00020028 }
 
-# The permissions an entry of a JSON description gives (Import-PSGPODirectory): its owner, whether it
+# The permissions an entry of a JSON description gives (Import-HMADDirectory): its owner, whether it
 # does not inherit those of its container, its entries as described (turned into ACEs when they are
 # read, once its accounts are there); $null when it gives none.
 function ConvertFrom-PSGPOMemorySecurityEntry {
@@ -199,7 +199,7 @@ function Find-PSGPOSchemaGuid {
 }
 
 # An access control entry from its description (a permission of a JSON description,
-# Add-PSGPOObjectPermission): its account, Allow or Deny, its rights, the class, attribute,
+# Add-HMADObjectPermission): its account, Allow or Deny, its rights, the class, attribute,
 # property set, extended right or validated write it is for, what it applies to and the class of
 # the descendants it applies to.
 function ConvertTo-PSGPOAce {

@@ -72,9 +72,9 @@ The consoles open take the configuration saved when they read the domain again (
 
 ## When it is read
 
-With the domain (`Get-PSGPODirectory`), when the window or the Settings window opens, and by each
-command given a directory. `Get-PSGPOConfiguration` shows where it comes from:
+With the domain (`Get-HMADDirectory`), when the window or the Settings window opens, and by each
+command given a directory. `Get-HMADConfiguration` shows where it comes from:
 
 ```powershell
-Get-PSGPOConfiguration -Server dc.hardenbox.labo | Format-List DefaultPath, Domain, DomainPath, DomainFileExists, Problem
+Get-HMADConfiguration -Server dc.hardenbox.labo | Format-List DefaultPath, Domain, DomainPath, DomainFileExists, Problem
 ```

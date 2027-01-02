@@ -5,7 +5,7 @@ function Show-ConfigurationAvalonia {
         saved in SYSVOL, on Windows and Linux.
     .DESCRIPTION
         The configuration of the domain (Configuration.psd1 in SYSVOL\<domain>\HMAD, read by every
-        console of the domain) in a window, as Get-PSGPOConfiguration gives it:
+        console of the domain) in a window, as Get-HMADConfiguration gives it:
 
         - The list: each setting (NewGpo, Backup, Workflow, Audit, Log, Password, View, Console)
           with its value, its default and where the value comes from: Set for the domain, or
@@ -42,7 +42,7 @@ function Show-ConfigurationAvalonia {
     .PARAMETER UseSsl
         LDAPS (port 636): the certificate of the server must be trusted by the system.
     .PARAMETER Directory
-        The domain (Get-PSGPODirectory, Import-PSGPODirectory), already read.
+        The domain (Get-HMADDirectory, Import-HMADDirectory), already read.
     .PARAMETER Language
         Language of the interface: en-US, or a language of Resources/Strings (fr-FR); by default the
         language of the session, English when the module has no translation for it.
@@ -55,7 +55,7 @@ function Show-ConfigurationAvalonia {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/show-configurationavalonia/
     .LINK
-        Get-PSGPOConfiguration
+        Get-HMADConfiguration
     .LINK
         Start-HMAD
     #>
@@ -84,13 +84,13 @@ function Show-ConfigurationAvalonia {
         $window.Directory = $Directory
     } elseif ($Server -or (Get-PSGPOPlatform).DomainName) {
         try {
-            $window.Directory = Get-PSGPODirectory @parameters -SkipGpo -ErrorAction Stop
+            $window.Directory = Get-HMADDirectory @parameters -SkipGpo -ErrorAction Stop
         } catch {
             $window.DirectoryError = $_.Exception.GetBaseException().Message
         }
     } else {
         # No domain: the sample of HMAD, as a demonstration.
-        $sample = Import-PSGPODirectory -Path (Join-Path $PSScriptRoot 'Samples' 'UsersAndComputers.sample.json')
+        $sample = Import-HMADDirectory -Path (Join-Path $PSScriptRoot 'Samples' 'UsersAndComputers.sample.json')
         $sample.IsDemonstration = $true
         $window.Directory = $sample
     }

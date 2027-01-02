@@ -7,8 +7,8 @@ function Set-ADReplicationConnection {
     .DESCRIPTION
         Changes the source or the schedule of a connection. One the KCC made becomes one made by
         hand: the KCC would put it back as it wants it. Microsoft's module has no command that makes
-        or deletes a connection: New-PSGPOReplicationConnection and
-        Remove-PSGPOReplicationConnection of HMAD do. What has a parameter is changed by it; the
+        or deletes a connection: New-HMADReplicationConnection and
+        Remove-HMADReplicationConnection of HMAD do. What has a parameter is changed by it; the
         other attributes by their LDAP names with -Add, -Remove, -Replace and -Clear. An empty value
         ('' or $null) empties an attribute.
 
@@ -77,7 +77,7 @@ function Set-ADReplicationConnection {
         https://jm2k69.github.io/HMAD/en/reference/commands/set-adreplicationconnection/
 
     .LINK
-        Set-PSGPOReplicationConnection
+        Set-HMADReplicationConnection
 
     .LINK
         Get-ADReplicationConnection

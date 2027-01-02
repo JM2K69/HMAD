@@ -58,7 +58,7 @@ illisible est laissé de côté : le bandeau le nomme.
 Vous pouvez aussi les charger à l'avance :
 
 ```powershell
-Initialize-PSGPOAdmx -Path \\hardenbox.labo\SYSVOL\hardenbox.labo\Policies\PolicyDefinitions -UICulture en-US
+Initialize-HMADAdmx -Path \\hardenbox.labo\SYSVOL\hardenbox.labo\Policies\PolicyDefinitions -UICulture en-US
 Show-GPOManagerAvalonia
 ```
 
@@ -103,9 +103,9 @@ Voir [stratégies de mot de passe](../features/password-policies.md).
 Tout ce que fait la fenêtre est aussi une commande, pour les scripts et les tâches planifiées :
 
 ```powershell
-$Directory = Get-PSGPODirectory -Server dc.hardenbox.labo
-Backup-PSGPO -Directory $Directory -Path /srv/gpo-backups
-Get-PSGPODrift -Directory $Directory -Path /srv/gpo-backups | Where-Object State -EQ Drifted
+$Directory = Get-HMADDirectory -Server dc.hardenbox.labo
+Backup-HMADGpo -Directory $Directory -Path /srv/gpo-backups
+Get-HMADDrift -Directory $Directory -Path /srv/gpo-backups | Where-Object State -EQ Drifted
 ```
 
 Voir [les commandes](../reference/commands.md).

@@ -25,22 +25,22 @@ of a newer one is left out by an older one.
 | # | Step | Who | Command or place | Check |
 |---|---|---|---|---|
 | 1 | Install the module on each admin workstation | each account | `Install-PSResource HMAD` | `Get-Module HMAD -ListAvailable` |
-| 2 | The ADMX files: the central store of the domain (before step 5: a creator could create it), or a copy next to the module | Tier 0 | the console [proposes the central store](installation.md#central-store-proposed) when it opens (step 3), or `Install-PSGPOAdmx -CentralStore`; a copy: `Install-PSGPOAdmx` | the console lists the policies |
-| 3 | The configuration of the domain: open the console once | a Domain Admin | `Start-HMAD`: its Group Policy tool creates `SYSVOL\<domain>\PSGPOTools\Configuration.psd1` | `Get-PSGPOConfiguration` |
-| 4 | The roles of the workflow | a Domain Admin | **Settings**: `Workflow.Enabled`, `Workflow.Approvers`, `Workflow.Creators`, `Workflow.ApprovedOwner`, `Workflow.CreatorRights` | `Get-PSGPOConfiguration`: no problem; a role in both lists is refused |
-| 5 | The creation of GPOs for the creators | a Domain Admin | `Initialize-PSGPOWorkflow -Apply` | `Initialize-PSGPOWorkflow`: every right `Present`, the central store owned by Tier 0 |
+| 2 | The ADMX files: the central store of the domain (before step 5: a creator could create it), or a copy next to the module | Tier 0 | the console [proposes the central store](installation.md#central-store-proposed) when it opens (step 3), or `Install-HMADAdmx -CentralStore`; a copy: `Install-HMADAdmx` | the console lists the policies |
+| 3 | The configuration of the domain: open the console once | a Domain Admin | `Start-HMAD`: its Group Policy tool creates `SYSVOL\<domain>\PSGPOTools\Configuration.psd1` | `Get-HMADConfiguration` |
+| 4 | The roles of the workflow | a Domain Admin | **Settings**: `Workflow.Enabled`, `Workflow.Approvers`, `Workflow.Creators`, `Workflow.ApprovedOwner`, `Workflow.CreatorRights` | `Get-HMADConfiguration`: no problem; a role in both lists is refused |
+| 5 | The creation of GPOs for the creators | a Domain Admin | `Initialize-HMADWorkflow -Apply` | `Initialize-HMADWorkflow`: every right `Present`, the central store owned by Tier 0 |
 | 6 | The links of each tier on its OUs | a Domain Admin | the Delegation tab of the OUs, as GPMC (the lab script `Grant-PSGPOTierDelegation.ps1` is an example) | a technician sees its OUs, the others greyed |
 | 7 | The share of the audit log | the administrator of the file server | `New-PSGPOShare.ps1` (Windows) or `New-PSGPOShare.sh` (Samba) ([audit log](../features/audit-log.md#1-the-share)) | the share exists, only the administrators have full control |
-| 8 | The audit log: its share and its roles | a Domain Admin | **Settings**: `Audit.Path`, `Audit.Tiers`, `Audit.Readers`, `Audit.TierReaders`, `Audit.Purgers`; then `Initialize-PSGPOAuditShare` | the Audit Log tool of a technician: its tier only, its changes *Verified* |
-| 9 | The central backups, for Tier 0 | a Domain Admin | **Settings**: `Backup.Path`; `Initialize-PSGPOBackupShare`; on Linux `New-PSGPOShareMount.sh --fstab` | the History tab of Tier 0; none for the technicians |
-| 10 | The log of the system, for a SIEM | an administrator of each Windows workstation | `Register-PSGPOEventSource` (Linux: journald, nothing to do) | the events of source HMAD ([event IDs](../features/audit-log.md#the-log-of-the-system-for-a-siem)) |
-| 11 | The retention of the audit log | a Domain Admin | a gMSA in a group of `Audit.Purgers`, a monthly task ([retention](../features/audit-log.md#retention-and-archives)) | `Invoke-PSGPOAuditRetention -WhatIf` as the gMSA |
+| 8 | The audit log: its share and its roles | a Domain Admin | **Settings**: `Audit.Path`, `Audit.Tiers`, `Audit.Readers`, `Audit.TierReaders`, `Audit.Purgers`; then `Initialize-HMADAuditShare` | the Audit Log tool of a technician: its tier only, its changes *Verified* |
+| 9 | The central backups, for Tier 0 | a Domain Admin | **Settings**: `Backup.Path`; `Initialize-HMADBackupShare`; on Linux `New-PSGPOShareMount.sh --fstab` | the History tab of Tier 0; none for the technicians |
+| 10 | The log of the system, for a SIEM | an administrator of each Windows workstation | `Register-HMADEventSource` (Linux: journald, nothing to do) | the events of source HMAD ([event IDs](../features/audit-log.md#the-log-of-the-system-for-a-siem)) |
+| 11 | The retention of the audit log | a Domain Admin | a gMSA in a group of `Audit.Purgers`, a monthly task ([retention](../features/audit-log.md#retention-and-archives)) | `Invoke-HMADAuditRetention -WhatIf` as the gMSA |
 | 12 | The version of the consoles | a Domain Admin, once every console is updated | **Settings**: `Console.MinimumVersion` | an older console creates no GPO |
-| 13 | The posture of the domain, each day | a Domain Admin, then a gMSA | `Test-PSGPOSecurityPosture`, then a daily task with `-SystemLog` ([below](#the-posture-each-day)) | no *High* finding; the events 4000 and 4001 in the SIEM |
+| 13 | The posture of the domain, each day | a Domain Admin, then a gMSA | `Test-HMADSecurityPosture`, then a daily task with `-SystemLog` ([below](#the-posture-each-day)) | no *High* finding; the events 4000 and 4001 in the SIEM |
 
 ## The posture, each day { #the-posture-each-day }
 
-`Test-PSGPOSecurityPosture` says who can create, change and link GPOs outside of Tier 0 and the
+`Test-HMADSecurityPosture` says who can create, change and link GPOs outside of Tier 0 and the
 workflow ([hardening](../technical/hardening.md#posture)). It only reads: plan it as an account of
 no group, each day, with `-SystemLog`; the SIEM alerts on the event 4001 (a *High* finding).
 
@@ -50,10 +50,10 @@ no group, each day, with `-SystemLog`; the SIEM alerts on the event 4001 (a *Hig
     # Once, as an administrator of the domain
     New-ADServiceAccount -Name hmad-posture -DNSHostName hmad-posture.contoso.com -PrincipalsAllowedToRetrieveManagedPassword 'ADMIN-SERVER$'
     Install-ADServiceAccount hmad-posture                                     # on ADMIN-SERVER
-    Register-PSGPOEventSource                                                 # on ADMIN-SERVER, as an administrator
+    Register-HMADEventSource                                                 # on ADMIN-SERVER, as an administrator
 
     # Each day, as the gMSA: -LogonType Password with no password, Windows gets it
-    $action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -Command "Import-Module HMAD; Test-PSGPOSecurityPosture -SystemLog | Out-Null"'
+    $action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -Command "Import-Module HMAD; Test-HMADSecurityPosture -SystemLog | Out-Null"'
     $principal = New-ScheduledTaskPrincipal -UserId 'CONTOSO\hmad-posture$' -LogonType Password
     Register-ScheduledTask -TaskName 'HMAD posture' -Action $action -Principal $principal -Trigger (New-ScheduledTaskTrigger -Daily -At 6am)
     ```
@@ -68,7 +68,7 @@ no group, each day, with `-SystemLog`; the SIEM alerts on the event 4001 (a *Hig
     sudo install -o hmad -g hmad -m 600 hmad-posture.keytab /etc/hmad/hmad-posture.keytab
 
     # Each day
-    echo '0 6 * * * hmad kinit -k -t /etc/hmad/hmad-posture.keytab hmad-posture && pwsh -NoProfile -Command "Import-Module HMAD; Test-PSGPOSecurityPosture -Server dc.contoso.com -SystemLog | Out-Null"' | sudo tee /etc/cron.d/hmad-posture
+    echo '0 6 * * * hmad kinit -k -t /etc/hmad/hmad-posture.keytab hmad-posture && pwsh -NoProfile -Command "Import-Module HMAD; Test-HMADSecurityPosture -Server dc.contoso.com -SystemLog | Out-Null"' | sudo tee /etc/cron.d/hmad-posture
     ```
 
 ## The acceptance test
@@ -102,9 +102,9 @@ Before the technicians use it, as in the [lab](lab.md#3-the-console-as-a-technic
 
 | To remove | How |
 |---|---|
-| The workflow | **Settings**: `Workflow.Enabled` = `False`; then remove the rights `Initialize-PSGPOWorkflow -Apply` added: the right to create `groupPolicyContainer` objects on `CN=Policies,CN=System` and the right to create folders in `SYSVOL\<domain>\Policies`, for each group of creators (`dsacls` on Windows, `samba-tool dsacl` and `smbcacls` on Samba). While they are there, a console without the configuration creates no GPO ([fails closed](../technical/hardening.md#configuration-fails-closed)) |
+| The workflow | **Settings**: `Workflow.Enabled` = `False`; then remove the rights `Initialize-HMADWorkflow -Apply` added: the right to create `groupPolicyContainer` objects on `CN=Policies,CN=System` and the right to create folders in `SYSVOL\<domain>\Policies`, for each group of creators (`dsacls` on Windows, `samba-tool dsacl` and `smbcacls` on Samba). While they are there, a console without the configuration creates no GPO ([fails closed](../technical/hardening.md#configuration-fails-closed)) |
 | The configuration of the domain | delete `SYSVOL\<domain>\PSGPOTools`, once the delegation is removed |
-| The forms of the domain | `Remove-PSGPOForm`, or delete `SYSVOL\<domain>\PSGPOTools` |
+| The forms of the domain | `Remove-HMADForm`, or delete `SYSVOL\<domain>\PSGPOTools` |
 | The audit log and the backups | keep the shares as long as the company keeps its evidence, then delete them |
 | The log of the system | `Remove-EventLog -Source HMAD`, on each Windows workstation |
 | The module | `Uninstall-PSResource HMAD`; the data of each account: `%LOCALAPPDATA%\PSGPOTools`, `~/.local/share/PSGPOTools` |

@@ -237,7 +237,7 @@ function Read-PSGPOSysvolTree {
     } else {
         Assert-PSGPOKerberosOnly -Directory $Directory
         $local = Join-Path ([System.IO.Path]::GetTempPath()) "PSGPOTools-$([guid]::NewGuid())"
-        # Even under -WhatIf (Approve-PSGPO -WhatIf reads the GPO): a copy to read, no change.
+        # Even under -WhatIf (Approve-HMADGpo -WhatIf reads the GPO): a copy to read, no change.
         $null = New-Item -ItemType Directory -Path $local -WhatIf:$false -Confirm:$false
         $root = $local
     }

@@ -16,7 +16,7 @@ A backup is written only when the GPO changed, so the same command can run every
     # A keytab gives the account its Kerberos ticket without a password: a dedicated account of
     # the domain, its keytab owned by gpo-backup, mode 600 (install -o gpo-backup -m 600 ...).
     ExecStartPre=/usr/bin/kinit -k -t /etc/hmad/gpo-backup.keytab gpo-backup@HARDENBOX.LABO
-    ExecStart=/usr/bin/pwsh -NoProfile -Command "Backup-PSGPO -Server dc.hardenbox.labo -Path /srv/gpo-backups"
+    ExecStart=/usr/bin/pwsh -NoProfile -Command "Backup-HMADGpo -Server dc.hardenbox.labo -Path /srv/gpo-backups"
 
     # /etc/systemd/system/psgpo-backup.timer
     [Timer]
@@ -28,7 +28,7 @@ A backup is written only when the GPO changed, so the same command can run every
 === "Windows (scheduled task)"
 
     ```powershell
-    $Action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -Command "Backup-PSGPO -Path D:\GPO_Backup"'
+    $Action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -Command "Backup-HMADGpo -Path D:\GPO_Backup"'
     $Trigger = New-ScheduledTaskTrigger -Once -At 00:00 -RepetitionInterval (New-TimeSpan -Hours 1)
     # A gMSA (New-ADServiceAccount, Install-ADServiceAccount): no password stored in the task
     $Principal = New-ScheduledTaskPrincipal -UserId 'CONTOSO\hmad-backup$' -LogonType Password
@@ -46,7 +46,7 @@ Before or after a change, back up with the reason, from the History tab (the com
 the timeline) or the command line:
 
 ```powershell
-Backup-PSGPO -Path /srv/gpo-backups -Name 'T1 - Servers - Baseline' -Comment 'CHG-1024: SMB signing required'
+Backup-HMADGpo -Path /srv/gpo-backups -Name 'T1 - Servers - Baseline' -Comment 'CHG-1024: SMB signing required'
 ```
 
 ## 3. See what changed
@@ -55,8 +55,8 @@ Backup-PSGPO -Path /srv/gpo-backups -Name 'T1 - Servers - Baseline' -Comment 'CH
 before and after. Between any two backups:
 
 ```powershell
-$Backups = Get-PSGPOBackup -Path /srv/gpo-backups -Name 'T1 - Servers - Baseline'
-Compare-PSGPOBackup -ReferenceBackup $Backups[-1] -DifferenceBackup $Backups[0] |
+$Backups = Get-HMADBackup -Path /srv/gpo-backups -Name 'T1 - Servers - Baseline'
+Compare-HMADBackup -ReferenceBackup $Backups[-1] -DifferenceBackup $Backups[0] |
     Format-Table Change, Path, Name, Before, After
 ```
 
@@ -68,8 +68,8 @@ Select the node > **Restore this version...** > **Restore**. The GPO as it is no
 first: the restore can be undone the same way.
 
 ```powershell
-Get-PSGPOBackup -Path /srv/gpo-backups -Name 'T1 - Servers - Baseline' | Select-Object -Last 1 |
-    Restore-PSGPO -Server dc.hardenbox.labo
+Get-HMADBackup -Path /srv/gpo-backups -Name 'T1 - Servers - Baseline' | Select-Object -Last 1 |
+    Restore-HMADGpo -Server dc.hardenbox.labo
 ```
 
 !!! tip

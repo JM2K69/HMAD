@@ -26,7 +26,7 @@ Les préfixes ne peuvent être ni vides, ni contenir un caractère interdit dans
 
 | Réglage | Par défaut | |
 |---|---|---|
-| `Backup.Path` | vide | les [sauvegardes centrales](../features/backup-history.md#les-sauvegardes-centrales-pour-le-tier-0), les mêmes pour toutes les consoles : un partage d'un serveur de fichiers (`\\serveur\gpo-backups`), pas SYSVOL, préparé par `Initialize-PSGPOBackupShare`, pour le Tier 0 seulement ; vide : le dossier de l'onglet Historique de chaque compte |
+| `Backup.Path` | vide | les [sauvegardes centrales](../features/backup-history.md#les-sauvegardes-centrales-pour-le-tier-0), les mêmes pour toutes les consoles : un partage d'un serveur de fichiers (`\\serveur\gpo-backups`), pas SYSVOL, préparé par `Initialize-HMADBackupShare`, pour le Tier 0 seulement ; vide : le dossier de l'onglet Historique de chaque compte |
 | `Backup.ApprovedLabel` | `Approved` | étiquette des versions approuvées : la sauvegarde la plus récente qui la porte est la référence de l'écart |
 | `Backup.TemplateLabel` | `Template` | étiquette des modèles de nouvelles GPO |
 
@@ -38,13 +38,13 @@ Une étiquette fait au plus 64 caractères, sans virgule, tabulation ni saut de 
 | Réglage | Défaut | |
 |---|---|---|
 | `Audit.Enabled` | `$true` | les modifications sont écrites dans le [journal d'audit](../features/audit-log.md) ; `$false` : elles ne le sont pas (les modifications sont toujours faites) |
-| `Audit.Path` | vide | le [journal d'audit central](../features/audit-log.md#le-journal-central-un-dossier-par-tier), le même pour toutes les consoles : un partage d'un serveur de fichiers (`\\serveur\gpo-audit`), pas SYSVOL, préparé par `Initialize-PSGPOAuditShare` ; vide : le dossier `Audit` des sauvegardes du compte |
+| `Audit.Path` | vide | le [journal d'audit central](../features/audit-log.md#le-journal-central-un-dossier-par-tier), le même pour toutes les consoles : un partage d'un serveur de fichiers (`\\serveur\gpo-audit`), pas SYSVOL, préparé par `Initialize-HMADAuditShare` ; vide : le dossier `Audit` des sauvegardes du compte |
 | `Audit.Tiers.Tier1` | vide | groupes du Tier 1, séparés par des virgules : ils écrivent dans le dossier `Tier1` du journal central et lisent les modifications de leur tier |
 | `Audit.Tiers.Tier2` | vide | groupes du Tier 2 : le dossier `Tier2` |
 | `Audit.Readers` | vide | groupes qui lisent tous les tiers sans écrire (auditeurs) |
 | `Audit.TierReaders.Tier1`, `Audit.TierReaders.Tier2` | vide | groupes qui lisent le dossier d'un tier seulement, sans écrire, jamais celui du Tier 0 : un auditeur d'un tier, le compte d'un service qui envoie les modifications hors du Tier 0 |
-| `Audit.Purgers` | vide | groupes qui lancent la rétention (`Invoke-PSGPOAuditRetention`) : ils lisent tous les tiers, suppriment les fichiers des anciens mois et écrivent les archives, sans être administrateurs du domaine (le groupe d'un gMSA) |
-| `Audit.RetentionMonths` | `13` | mois que garde le journal central : `Invoke-PSGPOAuditRetention` archive les plus anciens dans `Archive`, puis supprime leurs fichiers ; `0` garde tout |
+| `Audit.Purgers` | vide | groupes qui lancent la rétention (`Invoke-HMADAuditRetention`) : ils lisent tous les tiers, suppriment les fichiers des anciens mois et écrivent les archives, sans être administrateurs du domaine (le groupe d'un gMSA) |
+| `Audit.RetentionMonths` | `13` | mois que garde le journal central : `Invoke-HMADAuditRetention` archive les plus anciens dans `Archive`, puis supprime leurs fichiers ; `0` garde tout |
 
 ## Log
 
@@ -105,7 +105,7 @@ nom inconnu du domaine bloque la création de GPO, plutôt que de donner de mauv
 
 ## Password
 
-Les mots de passe que HMAD génère : `New-PSGPOPassword`, ainsi que la réinitialisation d'un mot de
+Les mots de passe que HMAD génère : `New-HMADPassword`, ainsi que la réinitialisation d'un mot de
 passe et les nouveaux comptes de la console. Chacun respecte la complexité d'un domaine et a au
 moins la longueur minimale de sa stratégie de mot de passe, quels que soient ces paramètres.
 
@@ -121,11 +121,11 @@ moins la longueur minimale de sa stratégie de mot de passe, quels que soient ce
 
 | Réglage | Par défaut | |
 |---|---|---|
-| `Delegation.Roles` | `@()` | les rôles du domaine : une table pour chacun, son `Name`, sa `Description`, ses `Tasks` (les noms de `Get-PSGPODelegationTask`) et ses `Permissions` (comme `Add-PSGPOObjectPermission` les décrit, sans `principal` : le compte est celui auquel le rôle est attribué) |
+| `Delegation.Roles` | `@()` | les rôles du domaine : une table pour chacun, son `Name`, sa `Description`, ses `Tasks` (les noms de `Get-HMADDelegationTask`) et ses `Permissions` (comme `Add-HMADObjectPermission` les décrit, sans `principal` : le compte est celui auquel le rôle est attribué) |
 
 La console [Délégation et rôles](../features/delegation-and-roles.md) et `New-`, `Set-` et
-`Remove-PSGPODelegationRole` les écrivent (un administrateur du domaine), les autres réglages tels
-qu'ils sont, avec ceux [d'OADUC](#oaduc) la première fois ; `Grant-PSGPODelegation -Role` les attribue. Un rôle a un nom qu'aucun autre rôle n'a,
+`Remove-HMADDelegationRole` les écrivent (un administrateur du domaine), les autres réglages tels
+qu'ils sont, avec ceux [d'OADUC](#oaduc) la première fois ; `Grant-HMADDelegation -Role` les attribue. Un rôle a un nom qu'aucun autre rôle n'a,
 une tâche ou une autorisation au moins.
 
 ```powershell
@@ -146,9 +146,9 @@ Delegation = @{
 
 Les serveurs DHCP de Windows n'y sont pas : ce sont ceux autorisés dans le domaine. Les secrets n'y
 sont jamais : la console du [DHCP](../features/dhcp.md) demande le mot de passe de l'API de Kea et le
-secret de la clé OMAPI, `Get-PSGPODhcpServer` les prend (`-KeaCredential`, `-OmapiKey`), gardés pour
-la session seulement ; un paramètre que HMAD ne connaît pas est refusé. `Register-PSGPODhcpServer` et
-`Unregister-PSGPODhcpServer` les écrivent (un administrateur du domaine), les autres paramètres tels
+secret de la clé OMAPI, `Get-HMADDhcpServer` les prend (`-KeaCredential`, `-OmapiKey`), gardés pour
+la session seulement ; un paramètre que HMAD ne connaît pas est refusé. `Register-HMADDhcpServer` et
+`Unregister-HMADDhcpServer` les écrivent (un administrateur du domaine), les autres paramètres tels
 qu'ils sont.
 
 ```powershell
@@ -171,7 +171,7 @@ domaine.
 | `Oaduc.Read` | `$true` | les rôles et les serveurs DHCP de `SYSVOL\<domaine>\OADUC\Configuration.psd1` sont utilisés avec ceux de HMAD, dont le rôle ou le serveur l'emporte quand les deux ont le même nom. La première modification d'un rôle ou d'un serveur les copie tous ici et écrit `$false` |
 | `Oaduc.AuditPath` | vide | le dossier du journal d'audit d'OADUC, quand ce n'est pas celui d'`Audit.Path` : ses modifications sont affichées avec celles de HMAD, ses anciens mois archivés. Vide : le dossier que nomme la configuration d'OADUC, sinon le sien sur l'ordinateur |
 
-HMAD n'écrit jamais la configuration d'OADUC. `(Get-PSGPOConfiguration).Oaduc` dit ce qui y a été trouvé,
+HMAD n'écrit jamais la configuration d'OADUC. `(Get-HMADConfiguration).Oaduc` dit ce qui y a été trouvé,
 ou pourquoi elle ne sert pas.
 
 ## AddOns

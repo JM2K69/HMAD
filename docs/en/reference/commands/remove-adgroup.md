@@ -88,6 +88,6 @@ Says which groups would be deleted.
 
 ## Related
 
-- [Remove-PSGPOObject](remove-psgpoobject.md)
+- [Remove-HMADObject](remove-hmadobject.md)
 - [Get-ADGroup](get-adgroup.md)
 - [All the commands](../commands.md)

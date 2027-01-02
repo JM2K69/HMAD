@@ -37,7 +37,7 @@ function Remove-ADReplicationSiteLinkBridge {
         https://jm2k69.github.io/HMAD/en/reference/commands/remove-adreplicationsitelinkbridge/
 
     .LINK
-        Remove-PSGPOReplicationSiteLinkBridge
+        Remove-HMADReplicationSiteLinkBridge
 
     .LINK
         Get-ADReplicationSiteLinkBridge
@@ -60,6 +60,6 @@ function Remove-ADReplicationSiteLinkBridge {
     process {
         Use-PSGPOActiveDirectoryCallerPreference -Cmdlet $PSCmdlet
         $target = Resolve-PSGPOActiveDirectoryTarget -Cmdlet $PSCmdlet -BoundParameters $PSBoundParameters -Identity $Identity -Type ReplicationSiteLinkBridge
-        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Remove')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Remove-PSGPOReplicationSiteLinkBridge }
+        if ($target -and $PSCmdlet.ShouldProcess($target.DistinguishedName, 'Remove')) { Invoke-PSGPOActiveDirectoryCommand -Cmdlet $PSCmdlet -Target $target -Command Remove-HMADReplicationSiteLinkBridge }
     }
 }

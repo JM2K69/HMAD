@@ -47,7 +47,7 @@ function Get-ADGroupMember {
         https://jm2k69.github.io/HMAD/en/reference/commands/get-adgroupmember/
 
     .LINK
-        Get-PSGPOObjectProperty
+        Get-HMADObjectProperty
 
     .LINK
         Add-ADGroupMember

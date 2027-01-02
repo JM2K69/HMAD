@@ -175,6 +175,6 @@ Says which site links would be changed.
 
 ## Related
 
-- [Set-PSGPOReplicationSiteLink](set-psgporeplicationsitelink.md)
+- [Set-HMADReplicationSiteLink](set-hmadreplicationsitelink.md)
 - [Get-ADReplicationSiteLink](get-adreplicationsitelink.md)
 - [All the commands](../commands.md)

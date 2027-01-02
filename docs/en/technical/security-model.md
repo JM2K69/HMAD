@@ -28,7 +28,7 @@ and is Tier 0's from then on.
 | The security filtering groups (`APPLY_`, `DENY_`) | whoever manages their members | a technician makes them before the approval, or adds its servers | proposes only groups Tier 0 owns | manage their members in Tier 0, or delegate them knowingly |
 | The configuration (`SYSVOL\<domain>\PSGPOTools`) | the administrators of the domain | another console, another version, a missing copy (Samba does not replicate SYSVOL) | reads it as data; fails closed when it cannot use it ([hardening](hardening.md#configuration-fails-closed)); checks the roles | only Tier 0 writes the folder; every domain controller has it; `Console.MinimumVersion` once the consoles are updated |
 | The forms (`SYSVOL\<domain>\PSGPOTools`) | the administrators of the domain | whoever writes the file runs its commands in the session of each administrator who opens a form | runs the commands of the domain of the computer, or of the account of the session, only; `Start-HMAD -FormCommand Never` runs none; the posture checks the folder ([forms](../features/forms.md#security)) | only Tier 0 writes the folder |
-| The delegation of the creation of GPOs | `Initialize-PSGPOWorkflow -Apply` | Group Policy Creator Owners, whose GPOs skip the workflow | never uses Group Policy Creator Owners | keep Group Policy Creator Owners empty |
+| The delegation of the creation of GPOs | `Initialize-HMADWorkflow -Apply` | Group Policy Creator Owners, whose GPOs skip the workflow | never uses Group Policy Creator Owners | keep Group Policy Creator Owners empty |
 | The audit log (`Audit.Path`) | each account, its own file | a technician rewrites its lines, writes in the name of another, a share down loses them | append only, chained lines checked when read, the log of the system first, a local queue ([hardening](hardening.md#audit-log)) | send the log of the system to a SIEM; the purgers in Tier 0 |
 | The backups (`Backup.Path`) | Tier 0 | a backup changed, then restored | checks their SHA-256 and their paths; Tier 0 only | only Tier 0 writes the share |
 | The admin workstation | its user | a malicious module, a stolen ticket | a signed LDAP, signed SMB on Linux, no password on plain LDAP; the Avalonia runtime checked file by file each time it is loaded; the files of a release attested ([supply chain](hardening.md#supply-chain)) | an admin workstation per tier, the module from the Gallery or an offline archive checked ([offline installation](../getting-started/offline.md)) |
@@ -41,7 +41,7 @@ and is Tier 0's from then on.
   HMAD. HMAD makes the workflow safe for those who follow it, and visible for those who do not
   (the approval rebuilds, the drift and the audit log show).
 - **SYSVOL, the shares and their permissions** are the file servers'. HMAD writes the permissions
-  it needs (`Initialize-PSGPOWorkflow`, `Initialize-PSGPOAuditShare`, `Initialize-PSGPOBackupShare`)
+  it needs (`Initialize-HMADWorkflow`, `Initialize-HMADAuditShare`, `Initialize-HMADBackupShare`)
   and checks them where it can.
 - **Kerberos**: the tickets of the accounts, on Linux too (`kinit`). HMAD keeps no password.
 

@@ -170,6 +170,6 @@ Says what would be changed, and changes nothing.
 
 ## Related
 
-- [Set-PSGPOObject](set-psgpoobject.md)
+- [Set-HMADObject](set-hmadobject.md)
 - [Get-ADDefaultDomainPasswordPolicy](get-addefaultdomainpasswordpolicy.md)
 - [All the commands](../commands.md)

@@ -1,5 +1,5 @@
 <#
-    The search of GPOs, as the Search of GPMC (Find-PSGPO, Search... in the console): the GPOs of a
+    The search of GPOs, as the Search of GPMC (Find-HMADGpo, Search... in the console): the GPOs of a
     directory that match every criterion given. What the domain read has (name, links, WMI filter,
     status, approval, client-side extensions) first; then what is read for each GPO left: its
     permissions in the directory, its settings and its comment in SYSVOL.

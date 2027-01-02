@@ -96,6 +96,6 @@ Puts a user in the groups of another one.
 
 ## Voir aussi
 
-- [Get-PSGPOObjectProperty](get-psgpoobjectproperty.md)
+- [Get-HMADObjectProperty](get-hmadobjectproperty.md)
 - [Add-ADPrincipalGroupMembership](add-adprincipalgroupmembership.md)
 - [Toutes les commandes](../commands.md)

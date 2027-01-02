@@ -4,7 +4,7 @@
         Installs the ADMX files of Windows the tests read into sources/PolicyDefinitions, from the package of Microsoft HMAD pins.
     .DESCRIPTION
         The repository keeps no file of Microsoft: the tests read the ADMX files of Windows from
-        sources/PolicyDefinitions (not in Git), which this script fills with Install-PSGPOAdmx,
+        sources/PolicyDefinitions (not in Git), which this script fills with Install-HMADAdmx,
         every language, from the package the module pins (HMAD/Resources/PolicyDefinitions.json).
         The package is kept in sources/package (the CI caches it), downloaded from Microsoft only
         when it is not there, and checked each time; its files are extracted again each time.
@@ -36,5 +36,5 @@ if (-not ((Test-Path -LiteralPath $msi) -and (Get-FileHash -LiteralPath $msi -Al
 
 $target = Join-Path $root 'sources' 'PolicyDefinitions'
 if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
-$result = Install-PSGPOAdmx -AllLanguages -Path $target -MsiPath $msi -Confirm:$false
+$result = Install-HMADAdmx -AllLanguages -Path $target -MsiPath $msi -Confirm:$false
 Write-Host "$($result.Files) files of $($result.Package) in $target."

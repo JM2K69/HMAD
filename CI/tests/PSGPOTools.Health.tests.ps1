@@ -1,7 +1,7 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# The health of the GPOs and their replication between the domain controllers (Test-PSGPOHealth,
-# Get-PSGPOReplicationStatus, the Status tab of the domain): three domain controllers simulated,
+# The health of the GPOs and their replication between the domain controllers (Test-HMADHealth,
+# Get-HMADReplicationStatus, the Status tab of the domain): three domain controllers simulated,
 # their directory over LDAP and their SYSVOL mocked (the labs have one domain controller each).
 # SYSVOL is read through Read-PSGPOSysvolItem on Windows and smbclient elsewhere: both mocked.
 BeforeDiscovery {
@@ -183,7 +183,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Compares each domain controller to the baseline, as the Status tab of GPMC' {
-            $Rows = @(Get-PSGPOReplicationStatus -Directory $Directory)
+            $Rows = @(Get-HMADReplicationStatus -Directory $Directory)
             $State = { param($Server) @($Rows | Where-Object DomainController -EQ $Server | ForEach-Object { '{0}={1}' -f $(if ($_.DisplayName) { $_.DisplayName } else { $_.Id }), $_.State }) }
             & $State $Dc1 | Should -Be @(
                 'Default Domain Controllers Policy=InSync'
@@ -218,7 +218,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Checks the GPOs on the baseline: their folder, their versions, their client-side extensions' {
-            $Findings = @(Test-PSGPOHealth -Directory $Directory | Where-Object DomainController -EQ $Dc1 | Where-Object Check -NE 'OrphanFolder')
+            $Findings = @(Test-HMADHealth -Directory $Directory | Where-Object DomainController -EQ $Dc1 | Where-Object Check -NE 'OrphanFolder')
             @($Findings | ForEach-Object { '{0} {1} {2}' -f $_.Severity, $_.Check, $_.Target }) | Should -Be @(
                 'Warning Extension Default Domain Controllers Policy'
                 'Error Version Workstations'
@@ -237,7 +237,7 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Reports the folders without a GPO, the other domain controllers and the one that cannot be read' {
-            $Findings = @(Test-PSGPOHealth -Directory $Directory | Where-Object { $_.DomainController -ne $Dc1 -or $_.Check -eq 'OrphanFolder' })
+            $Findings = @(Test-HMADHealth -Directory $Directory | Where-Object { $_.DomainController -ne $Dc1 -or $_.Check -eq 'OrphanFolder' })
             @($Findings | ForEach-Object { '{0} {1} {2} {3}' -f $_.Severity, $_.Check, $_.Target, $_.DomainController }) | Should -Be @(
                 "Warning OrphanFolder $Orphan $Dc1"
                 "Warning Replication Default Domain Controllers Policy $Dc2"
@@ -251,11 +251,11 @@ InModuleScope -ModuleName HMAD {
 
         It 'Throws when the baseline cannot be read' {
             $script:Down = @($Dc1)
-            { Test-PSGPOHealth -Directory $Directory } | Should -Throw "The baseline domain controller $Dc1 cannot be read: *unavailable*"
+            { Test-HMADHealth -Directory $Directory } | Should -Throw "The baseline domain controller $Dc1 cannot be read: *unavailable*"
         }
 
         It 'Checks only the GPOs named, without the folders and links, on the domain controllers given' {
-            $Findings = @(Test-PSGPOHealth -Directory $Directory -Name 'Default*' -DomainController $Dc2)
+            $Findings = @(Test-HMADHealth -Directory $Directory -Name 'Default*' -DomainController $Dc2)
             @($Findings | ForEach-Object { '{0} {1} {2}' -f $_.Check, $_.Target, $_.DomainController }) | Should -Be @(
                 "Extension Default Domain Controllers Policy $Dc1"
                 "Replication Default Domain Controllers Policy $Dc2"
@@ -270,19 +270,19 @@ InModuleScope -ModuleName HMAD {
             $script:Folders = @{ $Dc1 = New-TestFolderSet ([ordered]@{ $TestLdapDefaultDomainPolicy = 'GPT.INI' }) }
             $Healthy = ConvertTo-PSGPOLdapDirectory -Server $Dc1 -DomainEntry $Set.Domain -GpoEntry $script:Ldap[$Dc1]
             Mock Get-PSGPODomainController { $Dc1 }
-            @(Test-PSGPOHealth -Directory $Healthy) | Should -BeNullOrEmpty
-            @(Get-PSGPOReplicationStatus -Directory $Healthy).State | Should -Be @('InSync')
+            @(Test-HMADHealth -Directory $Healthy) | Should -BeNullOrEmpty
+            @(Get-HMADReplicationStatus -Directory $Healthy).State | Should -Be @('InSync')
         }
 
         It 'Reads SYSVOL again for the details of the GPOs' {
             $script:PSGPOSysvolVersions['kept'] = @{ Version = 1 }
-            $null = Get-PSGPOReplicationStatus -Directory $Directory -DomainController $Dc2
+            $null = Get-HMADReplicationStatus -Directory $Directory -DomainController $Dc2
             $script:PSGPOSysvolVersions.ContainsKey('kept') | Should -BeFalse
         }
 
         It 'Refuses a directory that is not read from a domain controller' {
-            { Test-PSGPOHealth -Directory ([GPOToolsDirectory]::new('contoso.com')) } | Should -Throw '*read over LDAP*'
-            { Get-PSGPOReplicationStatus -Directory ([GPOToolsDirectory]::new('contoso.com')) } | Should -Throw '*read over LDAP*'
+            { Test-HMADHealth -Directory ([GPOToolsDirectory]::new('contoso.com')) } | Should -Throw '*read over LDAP*'
+            { Get-HMADReplicationStatus -Directory ([GPOToolsDirectory]::new('contoso.com')) } | Should -Throw '*read over LDAP*'
         }
     }
 

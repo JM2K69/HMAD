@@ -2,8 +2,8 @@
     The roles of the delegation of control: what a helpdesk, a team or a service is given on the
     containers it manages, under a name, defined once for the domain in its configuration
     (Delegation.Roles of SYSVOL\<domain>\PSGPOTools\Configuration.psd1, for every console): tasks of the
-    Delegation of Control Wizard (Get-PSGPODelegationTask) and permissions of their own. A role is
-    granted to an account on a container as its tasks are (Grant-PSGPODelegation -Role); which roles
+    Delegation of Control Wizard (Get-HMADDelegationTask) and permissions of their own. A role is
+    granted to an account on a container as its tasks are (Grant-HMADDelegation -Role); which roles
     the containers give, and to whom, is read back from their entries: a role whose entries are all
     there is granted, one with some of them is partial (the drift from the role).
     The roles OADUC left in the domain are among them until HMAD changes one (PSGPOOaduc.ps1).
@@ -81,7 +81,7 @@ function Get-PSGPODelegationRoleByName {
     throw "No role '$Name' in the configuration of the domain$(if ($roles.Count) { ": $(@($roles.Name) -join ', ')" } else { ' (Delegation.Roles is empty)' })."
 }
 
-# The predefined roles HMAD offers (New-PSGPODelegationRole -Predefined, Add the predefined roles
+# The predefined roles HMAD offers (New-HMADDelegationRole -Predefined, Add the predefined roles
 # of the console Delegation and Roles): their name and description in English, written in the
 # language of the interface when they are added; once added, roles as the others.
 # After the roles of a helpdesk and its teams come those of a tiered administration, one for each

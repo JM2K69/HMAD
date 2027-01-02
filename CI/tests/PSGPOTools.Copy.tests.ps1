@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0' }
 
-# The copy of a GPO in its domain (Copy-PSGPO, PSGPOCopy.ps1), as Copy and Paste of GPMC: its
+# The copy of a GPO in its domain (Copy-HMADGpo, PSGPOCopy.ps1), as Copy and Paste of GPMC: its
 # settings, status, client-side extensions, WMI filter and comment, not its links; the permissions
 # of a new GPO, or those of the GPO copied. On the sample directory changed in memory.
 BeforeDiscovery {
@@ -19,9 +19,9 @@ InModuleScope -ModuleName HMAD {
         }
     }
 
-    Describe 'Copy-PSGPO' {
+    Describe 'Copy-HMADGpo' {
         BeforeEach {
-            $Directory = Import-PSGPODirectory -Path $SamplePath
+            $Directory = Import-HMADDirectory -Path $SamplePath
             $Directory.IsReadOnly = $false
             $Source = $Directory.FindGpo('C - Kiosks - Assigned Access')
             $Pol = [GPOToolsRegistryPol]::new()
@@ -34,7 +34,7 @@ InModuleScope -ModuleName HMAD {
         It 'Gives the new GPO the settings, the status, the extensions, the WMI filter and the comment of the GPO, not its links' {
             $Filter = $Directory.NewWmiFilter('Kiosks', 'Kiosk computers', @([pscustomobject]@{ Namespace = 'root\CIMv2'; Query = 'SELECT * FROM Win32_ComputerSystem' }))
             $Directory.SetWmiFilter($Source, $Filter)
-            $Copy = Copy-PSGPO -Directory $Directory -Name $Source.DisplayName -TargetName 'C - Kiosks - Assigned Access (test)' -Confirm:$false
+            $Copy = Copy-HMADGpo -Directory $Directory -Name $Source.DisplayName -TargetName 'C - Kiosks - Assigned Access (test)' -Confirm:$false
             $Copy | Should -BeOfType ([GPOToolsGpo])
             $Copy.Id | Should -Not -Be $Source.Id
             $Directory.FindGpo('C - Kiosks - Assigned Access (test)') | Should -Be $Copy
@@ -51,7 +51,7 @@ InModuleScope -ModuleName HMAD {
         It 'Copies a GPO without files: its status only' {
             $Empty = $Directory.NewGpo('C - Empty')
             $Directory.SetGpoStatus($Empty, 2)
-            $Copy = Copy-PSGPO -Directory $Directory -Name 'C - Empty' -TargetName 'C - Empty (copy)' -Confirm:$false
+            $Copy = Copy-HMADGpo -Directory $Directory -Name 'C - Empty' -TargetName 'C - Empty (copy)' -Confirm:$false
             $Copy.Flags -band 3 | Should -Be 2
             @($Directory.ReadGpoFolder($Copy).Keys | Where-Object { $_ -ne 'GPT.INI' }) | Should -BeNullOrEmpty
         }
@@ -59,7 +59,7 @@ InModuleScope -ModuleName HMAD {
         It 'Gives the copy the permissions of a new GPO by default' {
             $Directory.SetGpoPermission($Source, 'S-1-5-21-1-2-3-1500', 'GpoEdit')
             $New = $Directory.NewGpo('C - Reference')
-            $Copy = Copy-PSGPO -Directory $Directory -Name $Source.DisplayName -TargetName 'C - Copy' -Confirm:$false
+            $Copy = Copy-HMADGpo -Directory $Directory -Name $Source.DisplayName -TargetName 'C - Copy' -Confirm:$false
             Get-PermissionText $Directory $Copy | Should -Be (Get-PermissionText $Directory $New)
         }
 
@@ -69,7 +69,7 @@ InModuleScope -ModuleName HMAD {
             $Directory.SetGpoPermission($Source, 'S-1-5-21-1-2-3-1600', 'GpoApply')
             $Directory.SetGpoPermission($Source, 'Enterprise Admins', 'None')
             $Directory.SetGpoPermission($Source, 'S-1-5-11', 'GpoRead')
-            $Copy = Copy-PSGPO -Directory $Directory -Name $Source.DisplayName -TargetName 'C - Copy' -CopyAcl -Confirm:$false
+            $Copy = Copy-HMADGpo -Directory $Directory -Name $Source.DisplayName -TargetName 'C - Copy' -CopyAcl -Confirm:$false
             Get-PermissionText $Directory $Copy | Should -Be (Get-PermissionText $Directory $Source)
             Get-PermissionText $Directory $Copy | Should -Contain 'S-1-5-21-1-2-3-1500=GpoEdit/True'
             @(Get-PermissionText $Directory $Copy) -like 'Enterprise Admins=*' | Should -BeNullOrEmpty -Because 'what a new GPO gives and the GPO does not is taken back'
@@ -78,7 +78,7 @@ InModuleScope -ModuleName HMAD {
         It 'Says the permissions -CopyAcl cannot give (denied, custom), and gives the others' {
             $Descriptor = $Directory.LoadGpoDescriptor($Source)
             $Descriptor.AddAce([GPOToolsAce]::new([GPOToolsAce]::AccessDeniedObject, [GPOToolsAce]::ContainerInherit, [GPOToolsSecurityDescriptor]::ControlAccess, 'S-1-5-21-1-2-3-1700', [GPOToolsSecurityDescriptor]::ApplyGroupPolicy))
-            $Copy = Copy-PSGPO -Directory $Directory -Name $Source.DisplayName -TargetName 'C - Copy' -CopyAcl -Confirm:$false -WarningVariable Warnings 3>$null
+            $Copy = Copy-HMADGpo -Directory $Directory -Name $Source.DisplayName -TargetName 'C - Copy' -CopyAcl -Confirm:$false -WarningVariable Warnings 3>$null
             $Copy | Should -Not -BeNullOrEmpty
             @($Warnings).Count | Should -Be 1
             "$($Warnings[0])" | Should -BeLike "*Permission not copied to 'C - Copy': S-1-5-21-1-2-3-1700 (Custom, denied)*"
@@ -86,15 +86,15 @@ InModuleScope -ModuleName HMAD {
         }
 
         It 'Refuses a name taken, a GPO it does not find, and a name that gives several GPOs' {
-            { Copy-PSGPO -Directory $Directory -Name $Source.DisplayName -TargetName 'U - Lyon - Printers' -Confirm:$false } | Should -Throw "*A GPO named 'U - Lyon - Printers' already exists*"
-            { Copy-PSGPO -Directory $Directory -Name 'No such GPO' -TargetName 'C - Copy' -Confirm:$false } | Should -Throw "*No GPO named 'No such GPO'*"
-            { Copy-PSGPO -Directory $Directory -Name 'U - * - Printers' -TargetName 'C - Copy' -Confirm:$false } | Should -Throw '*gives 2*'
+            { Copy-HMADGpo -Directory $Directory -Name $Source.DisplayName -TargetName 'U - Lyon - Printers' -Confirm:$false } | Should -Throw "*A GPO named 'U - Lyon - Printers' already exists*"
+            { Copy-HMADGpo -Directory $Directory -Name 'No such GPO' -TargetName 'C - Copy' -Confirm:$false } | Should -Throw "*No GPO named 'No such GPO'*"
+            { Copy-HMADGpo -Directory $Directory -Name 'U - * - Printers' -TargetName 'C - Copy' -Confirm:$false } | Should -Throw '*gives 2*'
             $Directory.FindGpo('C - Copy') | Should -BeNullOrEmpty
         }
 
         It 'Changes nothing with -WhatIf' {
             $Count = $Directory.Gpos.Count
-            Copy-PSGPO -Directory $Directory -Name $Source.DisplayName -TargetName 'C - Copy' -WhatIf 6>$null | Should -BeNullOrEmpty
+            Copy-HMADGpo -Directory $Directory -Name $Source.DisplayName -TargetName 'C - Copy' -WhatIf 6>$null | Should -BeNullOrEmpty
             $Directory.Gpos.Count | Should -Be $Count
         }
 
@@ -104,15 +104,15 @@ InModuleScope -ModuleName HMAD {
                 Approvers = @('Domain Admins'); ApproverSids = @('S-1-5-21-1-2-3-512'); Creators = @('GPO-Tier1-Admins'); CreatorSids = @('S-1-5-21-1-2-3-1500')
                 AccountCreatorSids = @('S-1-5-21-1-2-3-1500'); ApprovedOwner = 'Domain Admins'; ApprovedOwnerSid = 'S-1-5-21-1-2-3-512'; CreatorRights = 'ReadOnly'
             }
-            { Copy-PSGPO -Directory $Directory -Name $Source.DisplayName -TargetName 'C - Copy' -CopyAcl -Confirm:$false } | Should -Throw '*without -CopyAcl*'
-            $Copy = Copy-PSGPO -Directory $Directory -Name $Source.DisplayName -TargetName 'C - Copy' -Confirm:$false
+            { Copy-HMADGpo -Directory $Directory -Name $Source.DisplayName -TargetName 'C - Copy' -CopyAcl -Confirm:$false } | Should -Throw '*without -CopyAcl*'
+            $Copy = Copy-HMADGpo -Directory $Directory -Name $Source.DisplayName -TargetName 'C - Copy' -Confirm:$false
             $Copy.ApprovalState | Should -Be 'Pending'
             $Directory.ReadGpoComment($Copy) | Should -BeExactly 'Kiosks of the halls'
         }
 
         It 'Returns the GPO created, and says what failed after its creation' {
             Mock Copy-PSGPOContent { throw 'SYSVOL unreachable' }
-            $Copy = Copy-PSGPO -Directory $Directory -Name $Source.DisplayName -TargetName 'C - Copy' -Confirm:$false -ErrorVariable Problems -ErrorAction SilentlyContinue
+            $Copy = Copy-HMADGpo -Directory $Directory -Name $Source.DisplayName -TargetName 'C - Copy' -Confirm:$false -ErrorVariable Problems -ErrorAction SilentlyContinue
             $Copy.DisplayName | Should -Be 'C - Copy'
             @($Problems | ForEach-Object { "$_" }) -like '*is created, but not completed*' | Should -BeLike "*The GPO 'C - Copy' is created, but not completed: SYSVOL unreachable*"
         }

@@ -293,7 +293,7 @@ InModuleScope -ModuleName HMAD {
             $script:PSGPOAdmxStoreProblem.Reason | Should -BeLike '*NT_STATUS_ACCESS_DENIED*'
             Should -Invoke Write-PSGPOLogEntry -Times 1 -Exactly -ParameterFilter { $Level -eq 'Warning' -and $Message -like '*cannot be read through SMB from dc01.hbox.lab*' }
 
-            # Without the domain controller (Initialize-PSGPOAdmx): the copy made last, nothing read.
+            # Without the domain controller (Initialize-HMADAdmx): the copy made last, nothing read.
             Mock Sync-PSGPOAdmxStoreCopy { }
             @(Get-PSGPOAdmxCentralStore @Read) | Should -Be $Found
             Should -Invoke Sync-PSGPOAdmxStoreCopy -Times 0 -Exactly
@@ -337,12 +337,12 @@ InModuleScope -ModuleName HMAD {
             { Resolve-PSGPOAdmxCulture -Path $Path } | Should -Throw -ExpectedMessage '*No language folder with .adml files*'
         }
 
-        It 'Asks Initialize-PSGPOAdmx for -UICulture when several languages fit' {
+        It 'Asks Initialize-HMADAdmx for -UICulture when several languages fit' {
             $Path = New-PolicyDefinitions 'Ambiguous' 'es-ES', 'fr-FR'
             $Before = [cultureinfo]::CurrentUICulture
             try {
                 [cultureinfo]::CurrentUICulture = [cultureinfo]::GetCultureInfo('ja-JP')
-                { Initialize-PSGPOAdmx -Path $Path } | Should -Throw -ExpectedMessage '*Several languages*es-ES, fr-FR*give -UICulture*'
+                { Initialize-HMADAdmx -Path $Path } | Should -Throw -ExpectedMessage '*Several languages*es-ES, fr-FR*give -UICulture*'
             } finally {
                 [cultureinfo]::CurrentUICulture = $Before
             }
@@ -392,12 +392,12 @@ InModuleScope -ModuleName HMAD {
             @(Get-PSGPOAdmxCentralStore -SambaSysvol $Sysvol -Mounts @()) | Should -Be @([System.IO.Path]::GetFullPath((Join-Path $Sysvol 'hardenbox.labo' 'Policies' 'PolicyDefinitions')))
         }
 
-        It 'Loads the central store when Initialize-PSGPOAdmx has no -Path' {
+        It 'Loads the central store when Initialize-HMADAdmx has no -Path' {
             $Store = [System.IO.Path]::GetFullPath((New-PolicyDefinitions 'CentralStoreDefault' 'en-US'))
             Mock Get-PSGPOAdmxCentralStore { $Store }
             # Stops before the files are read: the folder chosen is what is checked.
             Mock Resolve-PSGPOAdmxCulture { throw 'stop' }
-            { Initialize-PSGPOAdmx } | Should -Throw 'stop'
+            { Initialize-HMADAdmx } | Should -Throw 'stop'
             Should -Invoke Resolve-PSGPOAdmxCulture -Times 1 -Exactly -ParameterFilter { $Path -eq $Store }
         }
 

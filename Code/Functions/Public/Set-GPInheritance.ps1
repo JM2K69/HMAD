@@ -23,7 +23,7 @@ Function Set-GPInheritance {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/set-gpinheritance/
     .LINK
-        Set-PSGPOInheritance
+        Set-HMADInheritance
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType('PSGPOSom')]

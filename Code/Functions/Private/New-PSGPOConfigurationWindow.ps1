@@ -1,5 +1,5 @@
 <#
-    Window of the configuration of HMAD (Get-PSGPOConfiguration), opened from the console of the
+    Window of the configuration of HMAD (Get-HMADConfiguration), opened from the console of the
     GPOs, and by Show-ConfigurationAvalonia (Start-PSGPOConfigurationConsole):
     every setting with its value, its default and where the value comes from. A value is set
     (created or changed) for a setting, or removed (the default applies again); Save writes the

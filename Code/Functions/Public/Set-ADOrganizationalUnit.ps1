@@ -98,7 +98,7 @@ function Set-ADOrganizationalUnit {
         https://jm2k69.github.io/HMAD/en/reference/commands/set-adorganizationalunit/
 
     .LINK
-        Set-PSGPOObject
+        Set-HMADObject
 
     .LINK
         Get-ADOrganizationalUnit

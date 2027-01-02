@@ -94,7 +94,7 @@ function Set-PSGPOKeaDhcpOptionDefinition {
     param([Parameter(Mandatory)] [GPOToolsKeaDhcpServer]$DhcpServer, [AllowNull()] [GPOToolsDhcpOptionDefinition]$Old, [AllowNull()] [GPOToolsDhcpOptionDefinition]$New)
 
     $shown = if ($New) { $New } else { $Old }
-    if ($New -and @($New.DefaultValue | Where-Object { "$_".Trim() }).Count) { throw 'Kea has no default value for an option: give its value with Set-PSGPODhcpOption.' }
+    if ($New -and @($New.DefaultValue | Where-Object { "$_".Trim() }).Count) { throw 'Kea has no default value for an option: give its value with Set-HMADDhcpOption.' }
     $what = "$(if (-not $Old) { 'Define' } elseif (-not $New) { 'Delete the definition of' } else { 'Change the definition of' }) the option $($shown.OptionId) ($($shown.Name))"
     if (-not $PSCmdlet.ShouldProcess($DhcpServer.Uri, $what)) { return }
     Save-PSGPOKeaConfiguration -DhcpServer $DhcpServer -What $what -Confirm:$false -Change {

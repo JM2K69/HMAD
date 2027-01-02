@@ -48,7 +48,7 @@ InModuleScope -ModuleName HMAD {
 
     Describe 'The registry values of a GPO, on a directory in memory' {
         BeforeEach {
-            $script:TestDirectory = Import-PSGPODirectory -Path $SamplePath
+            $script:TestDirectory = Import-HMADDirectory -Path $SamplePath
             $script:TestDirectory.IsReadOnly = $false
             $Directory = $script:TestDirectory
             Mock Get-PSGPOGpoDirectory { $script:TestDirectory }

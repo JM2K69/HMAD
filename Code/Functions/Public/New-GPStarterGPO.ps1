@@ -4,7 +4,7 @@ Function New-GPStarterGPO {
         Creates an empty Starter GPO.
     .DESCRIPTION
         Same name, parameters and output as New-GPStarterGPO of the GroupPolicy module of Microsoft. The
-        folder of the Starter GPOs is created in SYSVOL when the domain has none. New-PSGPOStarterGpo
+        folder of the Starter GPOs is created in SYSVOL when the domain has none. New-HMADStarterGpo
         -FromGpo gives a Starter GPO the Administrative Templates of a GPO, which this command cannot.
 
         A name another Starter GPO has already, whatever its case, is an error.
@@ -23,7 +23,7 @@ Function New-GPStarterGPO {
     .LINK
         https://jm2k69.github.io/HMAD/en/reference/commands/new-gpstartergpo/
     .LINK
-        New-PSGPOStarterGpo
+        New-HMADStarterGpo
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType('PSGPOStarterGpo')]
@@ -53,7 +53,7 @@ Function New-GPStarterGPO {
             }
             if (-not $PSCmdlet.ShouldProcess("Starter GPO '$title' in $($directory.DomainName)", 'Create it')) { return }
             # The names are checked: the command of HMAD asks nothing more.
-            $starter = New-PSGPOStarterGpo -Name $title -Description "$Comment" -Directory $directory -Confirm:$false
+            $starter = New-HMADStarterGpo -Name $title -Description "$Comment" -Directory $directory -Confirm:$false
             ConvertTo-PSGPOStarterGpo -Directory $directory -StarterGpo $starter
         } catch {
             $PSCmdlet.WriteError((ConvertTo-PSGPOGpoError -ErrorRecord $_ -Id 'NewStarterGpoFailed' -Target $title))
