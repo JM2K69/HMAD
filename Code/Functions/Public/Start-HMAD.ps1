@@ -29,7 +29,7 @@ function Start-HMAD {
         be closed for now (Later) or for good (Do not recommend again).
 
         The forms are those of the domain when it changes them (Forms.json in
-        SYSVOL\<domain>\PSGPOTools, Import-HMADForm): the fields, their labels, those required, read only or
+        SYSVOL\<domain>\HMAD, Import-HMADForm): the fields, their labels, those required, read only or
         hidden, the lists of values. Forms.json can have commands of PowerShell, which run with the
         account of this session.
 

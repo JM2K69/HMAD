@@ -6,7 +6,7 @@ se choisissent dans une liste. Une liste, une valeur, et le fait qu'un champ soi
 peuvent être calculés par une commande PowerShell qui connaît le contenu du formulaire.
 
 ```text
-\\<contrôleur de domaine>\SYSVOL\<domaine>\PSGPOTools\Forms.json
+\\<contrôleur de domaine>\SYSVOL\<domaine>\HMAD\Forms.json
 ```
 
 Chaque HMAD du domaine le lit. Sans ce fichier, ou pour un formulaire et un champ qu'il ne nomme pas, rien ne
@@ -250,7 +250,7 @@ vidé.
 ## Sécurité { #security }
 
 - **Les commandes de `Forms.json` s'exécutent avec le compte de l'administrateur qui ouvre le formulaire**, comme le ferait un
-  script d'ouverture de session. Qui peut écrire `SYSVOL\<domaine>\PSGPOTools` peut exécuter du code dans la session du
+  script d'ouverture de session. Qui peut écrire `SYSVOL\<domaine>\HMAD` peut exécuter du code dans la session du
   Tier 0. SYSVOL laisse les administrateurs du domaine y écrire, personne d'autre : gardez-le ainsi.
   `Test-HMADSecurityPosture` vérifie ce dossier avec les autres de HMAD.
 - HMAD n'exécute que les commandes du domaine de l'ordinateur, ou du compte de la session. Connecté à un autre domaine, il en utilise les formulaires

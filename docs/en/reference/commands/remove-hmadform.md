@@ -14,7 +14,7 @@ Remove-HMADForm [-Directory] <GPOToolsDirectory> [-WhatIf] [-Confirm] [<CommonPa
 
 ## Description
 
-Deletes SYSVOL\<domain>\PSGPOTools\Forms.json on the domain controller of -Directory. The change is in the audit log (SaveForms). Export-HMADForm -Directory saves the file first.
+Deletes SYSVOL\<domain>\HMAD\Forms.json on the domain controller of -Directory. The change is in the audit log (SaveForms). Export-HMADForm -Directory saves the file first.
 
 ## Parameters
 

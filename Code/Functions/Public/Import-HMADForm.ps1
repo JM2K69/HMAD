@@ -4,7 +4,7 @@ function Import-HMADForm {
         Gives a Forms.json to the domain: every HMAD of the domain uses its forms.
     .DESCRIPTION
         Checks the file (Test-HMADForm, with the schema of the forest), then writes it in
-        SYSVOL\<domain>\PSGPOTools\Forms.json on the domain controller of -Directory, instead of the one the
+        SYSVOL\<domain>\HMAD\Forms.json on the domain controller of -Directory, instead of the one the
         domain had. Nothing is written when one form of the file is not valid. The change is in the
         audit log (SaveForms).
 

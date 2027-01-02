@@ -3,7 +3,7 @@ function Remove-HMADForm {
     .SYNOPSIS
         Removes the Forms.json of the domain: its forms are those of HMAD again.
     .DESCRIPTION
-        Deletes SYSVOL\<domain>\PSGPOTools\Forms.json on the domain controller of -Directory. The change is in the
+        Deletes SYSVOL\<domain>\HMAD\Forms.json on the domain controller of -Directory. The change is in the
         audit log (SaveForms). Export-HMADForm -Directory saves the file first.
     .PARAMETER Directory
         Directory of the domain (Get-HMADDirectory).

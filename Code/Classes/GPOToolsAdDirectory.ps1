@@ -790,7 +790,7 @@ class GPOToolsAdDirectory {
     # The forms of HMAD as the domain changes them (Forms.json, PSGPOForm.ps1): where they are, and
     # their bytes ($null: none).
     [string] GetFormPath() {
-        return "SYSVOL\$($this.DomainName)\PSGPOTools\Forms.json ($($this.Source))"
+        return "SYSVOL\$($this.DomainName)\HMAD\Forms.json ($($this.Source))"
     }
 
     [byte[]] ReadFormFile() {

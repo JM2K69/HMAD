@@ -26,13 +26,13 @@ HMAD was named HGPM from 0.1.2-alpha to 0.5.2, and PSGPOTools before: the sectio
 
 ### Added
 
-* **The forms of HMAD can be those of the domain**: one JSON file, `SYSVOL\<domain>\PSGPOTools\Forms.json`, changes the fields of 79 forms ([Forms of the domain](https://jm2k69.github.io/HMAD/en/features/forms/)). A field gets another label, is required, is chosen in a drop-down list, has a default. An attribute the form does not have is added to it, for a user, a group, a computer, a contact and an organizational unit, in the new object and in its properties.
+* **The forms of HMAD can be those of the domain**: one JSON file, `SYSVOL\<domain>\HMAD\Forms.json`, changes the fields of 79 forms ([Forms of the domain](https://jm2k69.github.io/HMAD/en/features/forms/)). A field gets another label, is required, is chosen in a drop-down list, has a default. An attribute the form does not have is added to it, for a user, a group, a computer, a contact and an organizational unit, in the new object and in its properties.
 
 * A list, a default, and whether a field is shown (`visible`) or read only (`readOnly`, on a colour) can be calculated by a PowerShell command, which has what the form holds in `$Request`. The commands that read a field run again when it changes; `recalculate` has a field run them all, or none. The commands run beside the window, are stopped after their `timeout`, and never get a password.
 
 * `Get-HMADForm`, `Test-HMADForm`, `Export-HMADForm`, `Import-HMADForm` and `Remove-HMADForm`, and a JSON schema for the editors. `Start-HMAD -FormPath` tries a file before the domain has it. A change of the forms of the domain is in the audit log (`SaveForms`, event 1065).
 
-* The commands of `Forms.json` run with the account of the administrator who opens the form: whoever writes `SYSVOL\<domain>\PSGPOTools` runs code in Tier 0. Only those of the domain of the computer, or of the account of the session, run, read from a domain controller named in it, unless `Start-HMAD -FormCommand Always`; `Never` runs none. `Test-HMADSecurityPosture` checks the folder (`FormsFolder`).
+* The commands of `Forms.json` run with the account of the administrator who opens the form: whoever writes `SYSVOL\<domain>\HMAD` runs code in Tier 0. Only those of the domain of the computer, or of the account of the session, run, read from a domain controller named in it, unless `Start-HMAD -FormCommand Always`; `Never` runs none. `Test-HMADSecurityPosture` checks the folder (`FormsFolder`).
 
 * **HMAD installs with `apt` on Debian and Ubuntu**: each release has a Debian package `hmad`, for amd64 and arm64 (the module of the release with its Avalonia runtime, the command `hmad` that opens the window, an entry in the menu of the applications, the manual page `man hmad`), and the documentation has its signed APT repository beside it (https://jm2k69.github.io/HMAD/apt, the suites `stable` and `preview`). Every user of the computer has the module in PowerShell. The CI installs it with `apt` in Debian 12 and 13 and Ubuntu 24.04 and 26.04, and opens its window.
 

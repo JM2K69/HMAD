@@ -1441,19 +1441,19 @@ class GPOToolsLdapDirectory : GPOToolsDirectory {
 
     # The forms of the domain, beside its configuration.
     [string] GetFormPath() {
-        return "\\$($this.Server)\SYSVOL\$($this.DomainName)\PSGPOTools\Forms.json"
+        return "\\$($this.Server)\SYSVOL\$($this.DomainName)\HMAD\Forms.json"
     }
 
     hidden [byte[]] LoadFormFile() {
         # A form waits for it the first time: not the two minutes a policy may take.
-        return Read-PSGPOSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\PSGPOTools\Forms.json" -TimeoutSeconds 15
+        return Read-PSGPOSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\HMAD\Forms.json" -TimeoutSeconds 15
     }
 
     hidden [void] SaveFormFile([byte[]]$Bytes) {
         if ($Bytes -and $Bytes.Length) {
-            Write-PSGPOSysvolItem -Directory $this -Share 'SYSVOL' -Base $this.DomainName -Path 'PSGPOTools\Forms.json' -Bytes $Bytes
+            Write-PSGPOSysvolItem -Directory $this -Share 'SYSVOL' -Base $this.DomainName -Path 'HMAD\Forms.json' -Bytes $Bytes
         } else {
-            Remove-PSGPOSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\PSGPOTools\Forms.json"
+            Remove-PSGPOSysvolItem -Directory $this -Share 'SYSVOL' -Path "$($this.DomainName)\HMAD\Forms.json"
         }
         Write-PSGPOAuditEntry -Directory $this -Action 'SaveForms' -Target $this.GetFormPath() -Details @{ Removed = -not ($Bytes -and $Bytes.Length) }
     }

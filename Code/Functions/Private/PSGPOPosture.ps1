@@ -341,12 +341,12 @@ function Get-PSGPOPostureData {
             }
         }
 
-        # 6 to 8. The folders of SYSVOL: Policies, the central store, the configuration of HMAD.
+        # 6 to 9. The folders of SYSVOL: Policies, the central store, the configuration and the forms of HMAD.
         $folders = @(
             @{ Check = 'PoliciesFolder'; Path = "$($Directory.DomainName)\Policies"; Why = 'the folders of the GPOs, which the computers apply' }
             @{ Check = 'CentralStore'; Path = "$($Directory.DomainName)\Policies\PolicyDefinitions"; Why = 'the central store, the ADMX files every console reads' }
             @{ Check = 'ConfigurationFolder'; Path = "$($Directory.DomainName)\PSGPOTools"; Why = 'the configuration of HMAD: its workflow, its roles' }
-            @{ Check = 'FormsFolder'; Path = "$($Directory.DomainName)\PSGPOTools"; Why = 'the forms of HMAD, whose commands run in the session of each administrator who opens one' }
+            @{ Check = 'FormsFolder'; Path = "$($Directory.DomainName)\HMAD"; Why = 'the forms of HMAD, whose commands run in the session of each administrator who opens one' }
         )
         foreach ($folder in $folders) {
             $target = "\\$($Directory.Server)\SYSVOL\$($folder.Path)"

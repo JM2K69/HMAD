@@ -270,6 +270,14 @@ InModuleScope -ModuleName HMAD {
                 (Get-TestFinding 'PoliciesFolder').Principal | Should -Be 'helpdesk'
                 (Get-TestFinding 'PoliciesFolder').Detail | Should -BeLike 'It creates folders in Policies, and is not a group of creators*'
                 (Get-TestFinding 'ConfigurationFolder').Detail | Should -BeLike 'A group of every account. It can change the configuration of HMAD*'
+                @(Get-TestFinding 'FormsFolder').Count | Should -Be 0 -Because 'there is no folder HMAD: there are no forms of the domain'
+
+                # The forms have a folder of their own, HMAD.
+                $script:TestPosture.Folders['hardenbox.labo\HMAD'] = New-TestDescriptor 'S-1-5-32-544' @(New-TestAce 'S-1-5-32-544' 0x001F01FF 0x03; New-TestAce "$D-513" 0x001301BF 0x03)
+                $script:Result = Get-PSGPOPostureData -Directory $Directory
+                $Forms = Get-TestFinding 'FormsFolder'
+                $Forms.Target | Should -BeLike '*\SYSVOL\hardenbox.labo\HMAD'
+                $Forms.Detail | Should -BeLike 'A group of every account. It can change the forms of HMAD*'
             }
 
             It 'Says when there is no central store while the creators create folders, or when a folder cannot be read' {

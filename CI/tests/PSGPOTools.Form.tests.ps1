@@ -236,6 +236,22 @@ InModuleScope -ModuleName HMAD {
             (Get-PSGPOFormState -Directory $Directory).Forms.Count | Should -Be 0
         }
 
+        It 'Reads and writes the forms in SYSVOL\<domain>\HMAD of the domain controller' {
+            $Directory = [GPOToolsLdapDirectory]::new('hardenbox.labo', 'DC=hardenbox,DC=labo', 'dc1.hardenbox.labo', 'Samba AD')
+            $Directory.GetFormPath() | Should -Be '\\dc1.hardenbox.labo\SYSVOL\hardenbox.labo\HMAD\Forms.json'
+            Mock Read-PSGPOSysvolItem { , [byte[]](123, 125) }
+            Mock Write-PSGPOSysvolItem { }
+            Mock Remove-PSGPOSysvolItem { }
+            Mock Write-PSGPOAuditEntry { }
+            [System.Text.Encoding]::ASCII.GetString($Directory.LoadFormFile()) | Should -Be '{}'
+            Should -Invoke Read-PSGPOSysvolItem -Times 1 -Exactly -ParameterFilter { $Share -eq 'SYSVOL' -and $Path -eq 'hardenbox.labo\HMAD\Forms.json' }
+            $Directory.SaveFormFile([byte[]](123, 125))
+            Should -Invoke Write-PSGPOSysvolItem -Times 1 -Exactly -ParameterFilter { $Share -eq 'SYSVOL' -and $Base -eq 'hardenbox.labo' -and $Path -eq 'HMAD\Forms.json' }
+            Should -Invoke Write-PSGPOAuditEntry -Times 1 -Exactly -ParameterFilter { $Action -eq 'SaveForms' -and $Target -like '*\HMAD\Forms.json' }
+            $Directory.SaveFormFile($null)
+            Should -Invoke Remove-PSGPOSysvolItem -Times 1 -Exactly -ParameterFilter { $Path -eq 'hardenbox.labo\HMAD\Forms.json' }
+        }
+
         It 'Import-HMADForm writes nothing when a form is not valid' {
             $Directory = Import-HMADDirectory -Path $SamplePath
             $Wrong = Join-Path $TestDrive 'Refused.json'

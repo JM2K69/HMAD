@@ -1,6 +1,6 @@
 <#
     Forms.json: what an administrator changes in the forms of HMAD, without changing its code. One
-    file for every console of the domain, SYSVOL\<domain>\PSGPOTools\Forms.json on the domain controller;
+    file for every console of the domain, SYSVOL\<domain>\HMAD\Forms.json on the domain controller;
     Start-HMAD -FormPath takes a local file instead, to try one.
 
         { "version": 1,

@@ -24,7 +24,7 @@ The window opens on the Group Policy tool, or on the one of -View. The command o
 
 When the DNS partitions of the domain have no domain of reference for their permissions, which Samba leaves out when it makes a domain, a banner recommends Repair-HMADDnsPartition to an account that may write it. It is optional: HMAD writes nothing by itself, and the banner can be closed for now (Later) or for good (Do not recommend again).
 
-The forms are those of the domain when it changes them (Forms.json in SYSVOL\<domain>\PSGPOTools, Import-HMADForm): the fields, their labels, those required, read only or hidden, the lists of values. Forms.json can have commands of PowerShell, which run with the account of this session.
+The forms are those of the domain when it changes them (Forms.json in SYSVOL\<domain>\HMAD, Import-HMADForm): the fields, their labels, those required, read only or hidden, the lists of values. Forms.json can have commands of PowerShell, which run with the account of this session.
 
 HMAD (Harden Box for Samba AD - Management Tools) was named HGPM up to 0.5.2: Start-HGPM is an alias of this command.
 

@@ -6,7 +6,7 @@ in a list. A list, a value, and whether a field is shown or read only, can be ca
 PowerShell command that knows what the form holds.
 
 ```text
-\\<domain controller>\SYSVOL\<domain>\PSGPOTools\Forms.json
+\\<domain controller>\SYSVOL\<domain>\HMAD\Forms.json
 ```
 
 Every HMAD of the domain reads it. Without this file, or for a form and a field it does not name, nothing
@@ -251,7 +251,7 @@ cannot be emptied.
 ## Security
 
 - **The commands of `Forms.json` run with the account of the administrator who opens the form**, as a logon script
-  would. Whoever can write `SYSVOL\<domain>\PSGPOTools` can run code in the session of Tier 0. SYSVOL lets the
+  would. Whoever can write `SYSVOL\<domain>\HMAD` can run code in the session of Tier 0. SYSVOL lets the
   administrators of the domain write it, nobody else: keep it so. `Test-HMADSecurityPosture` checks the
   folder with the others of HMAD.
 - HMAD runs only the commands of the domain of the computer, or of the account of the session. Connected to another domain, it uses its forms without
